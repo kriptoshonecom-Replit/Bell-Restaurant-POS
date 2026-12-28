@@ -8,6 +8,11 @@ import { PinScreen } from '@/pin-screen';
 import { Cloche } from '@/ready-alert';
 
 export default function Kitchen() {
+  useEffect(() => {
+    document.title = 'Bell POS KDS';
+    return () => { document.title = 'Bell POS'; };
+  }, []);
+
   const queryClient = useQueryClient();
   const signIn = useSignIn();
   const [signedIn, setSignedIn] = useKept('signedIn', false);
