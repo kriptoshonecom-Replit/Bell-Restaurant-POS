@@ -69,6 +69,7 @@ function Home() {
   const [section, setSection] = useState('All sections');
   const [notice, setNotice] = useState('');
   const [menuSearch, setMenuSearch] = useState('');
+  const [screen, setScreen] = useState<'floor' | 'order'>('floor');
   const [modifierItem, setModifierItem] = useState<MenuItem | null>(null);
   const [modifierSelections, setModifierSelections] = useState<Record<string, string[]>>({});
 
@@ -104,20 +105,15 @@ function Home() {
     void qc.invalidateQueries({ queryKey: getGetPosBootstrapQueryKey() });
     void qc.invalidateQueries({ queryKey: getListPosActivityQueryKey() });
   };
-  const clearOrderSelection = () => {
-    setQuickOrder(null);
-    setQuickItems([]);
-    setSelectedTableId(null);
-    setActiveSeat(1);
-    setNotice('');
-  };
   const chooseTable = (table: PosTable) => {
     setQuickOrder(null);
     setQuickItems([]);
     setSelectedTableId(table.id);
     setActiveSeat(1);
     setNotice('');
-    if (table.status !== 'occupied') {
+    if (table.status === 'occupied') {
+      setScreen('order');
+    } else {
       setGuestCount(Math.max(1, Math.min(table.seats, 2)));
       setOpenDialog(true);
     }
@@ -128,9 +124,11 @@ function Home() {
       onSuccess: (order) => {
         setOpenDialog(false);
         setNotice(`${selectedTable.label} is open for ${guestCount} guests.`);
+        qc.setQueryData(getGetTableOrderQueryKey(selectedTable.id), { order, items: [] });
         refreshPos();
         void qc.invalidateQueries({ queryKey: getGetTableOrderQueryKey(selectedTable.id) });
         setActiveSeat(1);
+        setScreen('order');
         if (order.id) setTimeout(() => void qc.invalidateQueries({ queryKey: getGetTableOrderQueryKey(selectedTable.id) }), 100);
       },
       onError: () => setNotice('Could not open this table. Try again.'),
@@ -146,6 +144,7 @@ function Home() {
         setQuickDialog(false);
         setNotice(`${quickMode === 'takeaway' ? 'Takeaway' : 'Quick-service'} order started.`);
         refreshPos();
+        setScreen('order');
       },
       onError: () => setNotice('Could not start the order. Try again.'),
     });
@@ -238,6 +237,7 @@ function Home() {
           setReceiptPrintMessage('');
           setTerminalOpen(false);
           setQuickOrder((order) => order ? { ...order, status: 'paid' } : order);
+           setScreen('floor');
         }
       },
       onError: () => setNotice('Simulator request failed. Please try again.'),
@@ -247,13 +247,13 @@ function Home() {
   const iconFor = (kind: string) => kind === 'kitchen' ? <ChefHat /> : kind === 'payment' ? <CreditCard /> : <ReceiptText />;
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${screen === 'order' ? 'order-mode' : ''}`}>
       <aside className="sidebar">
         <div className="brand"><img src="/bell-mark.png" alt="Bell mark" data-testid="img-bell-mark" /><div className="brand-copy"><div className="brand-name">bell</div><div className="brand-tag">READY. SET. RING.</div></div></div>
         <div className="side-caption">SERVICE FLOOR</div>
         <nav className="side-nav" aria-label="Service floor">
-          <button className="nav-button active" data-testid="nav-floor" aria-current="page"><Utensils /><span className="nav-text">Floor & orders</span></button>
-          <button className="nav-button" data-testid="nav-activity" onClick={() => document.getElementById('recent-activity')?.scrollIntoView({ behavior: 'smooth' })}><Activity /><span className="nav-text">Recent activity</span></button>
+          <button className={`nav-button ${screen === 'floor' ? 'active' : ''}`} data-testid="nav-floor" aria-current={screen === 'floor' ? 'page' : undefined} onClick={() => setScreen('floor')}><Utensils /><span className="nav-text">Floor & orders</span></button>
+          <button className="nav-button" data-testid="nav-activity" onClick={() => { setScreen('floor'); window.setTimeout(() => document.getElementById('recent-activity')?.scrollIntoView({ behavior: 'smooth' }), 30); }}><Activity /><span className="nav-text">Recent activity</span></button>
         </nav>
         <div className="side-bottom">
           <div className="service-card"><div className="service-indicator"><i className="live-dot" /> Demo service</div><div className="service-small">Sample orders only. No kitchen printer or live payment processor is connected.</div></div>
@@ -263,10 +263,11 @@ function Home() {
 
       <main className="main-area">
         <header className="topbar">
-          <div className="topbar-left"><span className="crumb-dot" /> Restaurant floor <ChevronDown size={13} /></div>
+          <div className="topbar-left"><span className="crumb-dot" /> {screen === 'order' ? 'Order entry' : 'Restaurant floor'} <ChevronDown size={13} /></div>
           <div className="topbar-right"><span className="shift-chip"><Clock3 size={13} /> Lunch service</span><button className="theme-toggle" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme">{isDark ? <Sun size={15} /> : <Moon size={15} />}</button><div className="avatar" aria-label="Staff member">AM</div></div>
         </header>
 
+        {screen === 'floor' && <>
         <section className="page-heading">
           <div><div className="eyebrow">Service floor&nbsp; / &nbsp;Demo</div><h1>Let’s keep the room moving.</h1><div className="page-subtitle">Tables, seats and tickets. Sample menu and demo prices.</div></div>
           <div className="heading-actions"><button className="button" data-testid="button-quick-order" onClick={() => { setGuestCount(1); setQuickDialog(true); }}><ShoppingBag size={14} /> Quick order</button><button className="button primary" data-testid="button-open-table" onClick={() => { if (selectedTable && selectedTable.status !== 'occupied') setOpenDialog(true); else { const first = tables.find((table) => table.status === 'available'); if (first) chooseTable(first); else setNotice('Choose an available table to begin.'); } }}><Plus size={15} /> Open a table</button></div>
@@ -291,7 +292,7 @@ function Home() {
             </div>
           </div>
 
-          <div className="panel order-panel">
+          {/*
             <div className="panel-head"><div><div className="panel-title">Build an order</div><div className="panel-subtitle">Assign each item to its seat, then send the ticket.</div></div>{currentOrder && <button className="close-button" aria-label="Clear current order" data-testid="button-clear-order" onClick={clearOrderSelection}><X size={15} /></button>}</div>
             <div className="panel-body order-layout">
               {!currentOrder ? <div className="order-empty"><div><Utensils size={20} style={{ margin: '0 auto 8px', opacity: .55 }} /><strong>Choose a table to get started</strong><br />Or start a quick-service / takeaway order.</div></div> : (
@@ -306,13 +307,87 @@ function Home() {
                 </>
               )}
             </div>
-          </div>
+          */}
         </section>
 
         <section className="panel activity-panel" id="recent-activity">
           <div className="panel-head"><div><div className="panel-title">On the floor</div><div className="panel-subtitle">A quick read on what’s moving right now.</div></div><Activity size={16} color="hsl(var(--muted-foreground))" /></div>
           <div className="activity-list">{activityQuery.isLoading && !activity.length ? <div className="activity-item"><div className="skeleton" style={{ width: '100%' }} /></div> : activity.length ? activity.slice(0, 3).map((item) => <div className="activity-item" key={item.id} data-testid={`activity-${item.id}`}><div className="activity-icon">{iconFor(item.kind)}</div><div><div className="activity-label">{item.label}</div><div className="activity-detail">{item.detail}</div><div className="activity-time">{new Date(item.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div></div></div>) : <div className="activity-item"><div className="order-empty">No service activity yet.</div></div>}</div>
         </section>
+        </>}
+
+        {screen === 'order' && currentOrder && <section className="order-screen" data-testid="order-entry-screen">
+          <header className="order-screen-head">
+            <button className="back-floor-button" data-testid="button-back-to-floor" onClick={() => setScreen('floor')}><ChevronDown size={18} /> Floor</button>
+            <div className="order-context">
+              <div className="order-context-kicker">BELL&nbsp; / &nbsp;{currentOrder.mode === 'table' ? 'TABLE SERVICE' : 'COUNTER SERVICE'}</div>
+              <h1>{currentOrder.label || 'Quick order'}</h1>
+              <div className="order-context-meta">
+                <span>{currentOrder.guestCount} {currentOrder.guestCount === 1 ? 'guest' : 'guests'}</span>
+                <span className="context-divider" />
+                <span>{currentOrder.mode === 'table' ? selectedTable?.section ?? 'Dining room' : currentOrder.mode === 'takeaway' ? 'Takeaway' : 'Quick service'}</span>
+                <span className={`order-state ${currentOrder.status}`}>{currentOrder.status === 'paid' ? 'Paid' : currentOrder.status === 'sent' ? 'Sent to kitchen' : 'In progress'}</span>
+              </div>
+            </div>
+            <div className="order-header-tools"><span className="order-elapsed"><Clock3 size={15} /> {since(currentOrder.openedAt)}</span><button className="theme-toggle order-theme" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-order">{isDark ? <Sun size={18} /> : <Moon size={18} />}</button></div>
+          </header>
+
+          {notice && <div className="order-notice" role="status" data-testid="status-notice">{notice}</div>}
+
+          <div className="order-workspace">
+            <aside className="ticket-sheet" data-testid="order-ticket">
+              <div className="ticket-titlebar">
+                <div><div className="ticket-overline">ACTIVE TICKET</div><h2>{currentOrder.label}</h2></div>
+                <span className="ticket-count">{orderItems.length} {orderItems.length === 1 ? 'item' : 'items'}</span>
+              </div>
+              <div className="seat-assignment">
+                <div className="ticket-section-label">Assign to seat</div>
+                <div className="seat-strip" aria-label="Assign order items by seat">{Array.from({ length: Math.max(1, currentOrder.guestCount) }, (_, index) => index + 1).map((seat) => <button key={seat} className={`seat-button ${activeSeat === seat ? 'active' : ''}`} data-testid={`seat-${seat}`} aria-pressed={activeSeat === seat} onClick={() => setActiveSeat(seat)}>Seat {seat}</button>)}</div>
+              </div>
+              <div className="ticket-items" data-testid="order-items">
+                {orderItems.length === 0 ? <div className="ticket-empty"><ShoppingBag size={23} /><strong>Your ticket is ready</strong><span>Tap a menu item to add it to Seat {activeSeat}.</span></div> :
+                  Array.from({ length: Math.max(1, currentOrder.guestCount) }, (_, index) => index + 1).map((seat) => {
+                    const seatItems = orderItems.filter((item) => item.seatNumber === seat);
+                    if (!seatItems.length) return null;
+                    return <section className="ticket-seat-group" key={seat} data-testid={`ticket-seat-${seat}`}>
+                      <div className="ticket-seat-heading"><span className="seat-marker" />Seat {seat}<span>{seatItems.length}</span></div>
+                      {seatItems.map((item) => <div className="ticket-line" key={item.id} data-testid={`order-item-${item.id}`}>
+                        <div className="ticket-line-main"><div className="ticket-line-name">{item.quantity} × {item.name}</div><div className="ticket-line-price">{money((item.unitPriceCents + item.modifierPriceCents) * item.quantity)}</div></div>
+                        {item.modifierSelections?.length > 0 && <div className="line-modifiers">{item.modifierSelections.map((modifier) => modifier.optionName).join(' · ')}{item.modifierPriceCents > 0 ? ` · +${money(item.modifierPriceCents)}` : ' · included'}</div>}
+                        {item.notes && <div className="line-modifiers">{item.notes}</div>}
+                        <div className="ticket-line-bottom"><span>{item.status === 'new' ? 'Not sent' : 'Sent to kitchen'}</span>{item.status === 'new' && <button className="remove-line" aria-label={`Remove ${item.name}`} data-testid={`remove-item-${item.id}`} onClick={() => removeItem(item)}><Trash2 size={15} /> Remove</button>}</div>
+                      </div>)}
+                    </section>;
+                  })}
+              </div>
+              <div className="ticket-total-area">
+                <div className="ticket-total-row"><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
+                <div className="ticket-total-row"><span>Tax</span><span className="muted-total">Not configured</span></div>
+                <div className="ticket-total-row amount-due"><span>Due</span><strong data-testid="value-order-total">{money(grandTotal)}</strong></div>
+              </div>
+              <div className="ticket-actions">
+                <button className="button kitchen-action" data-testid="button-send-kitchen" onClick={sendToKitchen} disabled={!orderItems.some((item) => item.status === 'new') || busy || currentOrder.status === 'paid'}><ChefHat size={18} /> {sendMutation.isPending ? 'Sending…' : 'Send to kitchen'}</button>
+                <button className="button primary checkout-action" data-testid="button-checkout" onClick={() => setTerminalOpen(true)} disabled={orderItems.length === 0 || orderItems.some((item) => item.status === 'new') || currentOrder.status === 'paid'}><CreditCard size={18} /> Checkout <span>{money(grandTotal)}</span></button>
+                <button className="ticket-clear" data-testid="button-clear-order" onClick={() => setScreen('floor')}><ChevronDown size={15} /> Back to floor · keep ticket</button>
+              </div>
+            </aside>
+
+            <section className="menu-station" aria-label="Menu">
+              <div className="menu-station-head">
+                <div><div className="eyebrow">SERVICE MENU</div><h2>Choose items</h2><p>{menuItems.length} available in this view · Tap to add to Seat {activeSeat}</p></div>
+                <label className="menu-search-wrap"><Search size={18} /><input className="menu-search" type="search" placeholder="Search dishes, drinks…" aria-label="Search menu" data-testid="input-menu-search" value={menuSearch} onChange={(event) => setMenuSearch(event.target.value)} /></label>
+              </div>
+              <div className="category-scroll menu-categories" aria-label="Menu categories">{categories.map((name) => <button key={name} className={`category-chip ${category === name ? 'active' : ''}`} data-testid={`filter-category-${name.toLowerCase().replace(/\W+/g, '-')}`} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}</div>
+              {waiting ? <div className="menu-grid-loading" aria-label="Loading menu">{Array.from({ length: 12 }, (_, index) => <div className="menu-skeleton" key={index} />)}</div> :
+                loadError ? <div className="menu-error" role="alert">Menu couldn't load. <button className="button small" data-testid="button-retry-menu" onClick={() => void bootstrap.refetch()}>Retry</button></div> :
+                <div className="menu-grid" data-testid="menu-list">{menuItems.map((item, index) => <button key={item.id} className="menu-tile" disabled={!item.available || busy || currentOrder.status === 'paid'} data-testid={`menu-item-${item.id}`} onClick={() => requestMenuItem(item)}>
+                  <span className="menu-tile-index">{String(index + 1).padStart(2, '0')}</span><span className="menu-tile-category">{item.category}</span><span className="menu-tile-name">{item.name}</span><span className="menu-tile-description">{item.description}</span><span className="menu-tile-bottom"><span>{item.modifierGroups?.length ? 'Customize' : item.station}</span><strong>{money(item.priceCents)}</strong></span>
+                </button>)}{menuItems.length === 0 && <div className="menu-empty">No items match this view.<br />Try a different category or search.</div>}</div>}
+            </section>
+          </div>
+        </section>}
+
+        {screen === 'order' && !currentOrder && <section className="order-loading-state" data-testid="order-loading">{tableOrderQuery.isError ? <><strong>Could not load this ticket.</strong><button className="button" data-testid="button-retry-order" onClick={() => void tableOrderQuery.refetch()}>Retry</button></> : <><div className="skeleton" /><span>Opening your ticket…</span></>}<button className="button" data-testid="button-back-loading-order" onClick={() => setScreen('floor')}>Back to floor</button></section>}
       </main>
 
       {openDialog && selectedTable && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpenDialog(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="seat-modal-title"><div className="dialog-head"><div><h2 id="seat-modal-title">Seat {selectedTable.label}</h2><div className="dialog-copy">How many guests are joining this table?</div></div><button className="close-button" data-testid="button-close-seat-dialog" onClick={() => setOpenDialog(false)} aria-label="Close"><X size={15} /></button></div><div className="guest-stepper"><button className="step-button" data-testid="button-guests-decrement" onClick={() => setGuestCount((count) => Math.max(1, count - 1))} aria-label="Remove a guest"><Minus size={14} /></button><div><div className="guest-number" data-testid="value-guest-count">{guestCount}</div><div className="eyebrow" style={{ textAlign: 'center' }}>Guests</div></div><button className="step-button" data-testid="button-guests-increment" onClick={() => setGuestCount((count) => Math.min(selectedTable.seats, count + 1))} aria-label="Add a guest"><Plus size={14} /></button></div><div className="dialog-copy">This table seats up to {selectedTable.seats}. Seats will be ready for individual ordering.</div><div className="dialog-actions"><button className="button" data-testid="button-cancel-open-table" onClick={() => setOpenDialog(false)}>Not now</button><button className="button primary" data-testid="button-confirm-open-table" onClick={openTable} disabled={openTableMutation.isPending}>{openTableMutation.isPending ? 'Opening…' : 'Seat guests'} <Check size={14} /></button></div></section></div>}

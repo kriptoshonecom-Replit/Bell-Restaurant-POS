@@ -45,6 +45,7 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 - Brand: Bell. Slogan: “Ready. Set. Ring.” Do not add ™; name clearance has not been completed.
 - Use the supplied Bell mark and orange accent over charcoal, with both dark and light themes.
 - Keep table-service and quick-service POS in one product.
+- Keep the floor plan separate from order entry. After selecting a table or starting a quick order, show a dedicated full-screen order view with the ticket and seat sheet on the left and the menu taking roughly the right two-thirds; categories sit above the menu grid. Do not embed ticket entry in the floor dashboard.
 - Keep payments provider-agnostic; Stripe is the intended first processor, with NCR/Verifone as a possible later adapter.
 - The virtual payment terminal is simulation-only until a real payment integration is connected.
 
