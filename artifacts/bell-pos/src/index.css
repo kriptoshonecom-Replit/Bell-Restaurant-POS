@@ -887,5 +887,5 @@ button { cursor: pointer; }
 /* Idle screensaver */
 .screensaver { position:fixed; inset:0; z-index:200; background:#0d0b0a; overflow:hidden; cursor:pointer; }
 .screensaver img { position:absolute; top:0; left:0; width:min(220px,40vw); will-change:transform; }
-.screensaver-info { position:absolute; left:0; right:0; bottom:18px; display:flex; flex-direction:column; align-items:center; gap:3px; color:#b9b0a6; font-size:12px; }
-.screensaver-info strong { color:#f3eee8; font-size:22px; }
+.screensaver-info { position:absolute; left:0; right:0; bottom:18px; display:flex; flex-wrap:wrap; justify-content:center; gap:0 6px; color:#b9b0a6; font-size:12px; }
+.screensaver-info strong { font-weight:700; }

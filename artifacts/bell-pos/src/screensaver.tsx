@@ -32,7 +32,7 @@ export function Screensaver({ terminal }: { terminal: string }) {
     setNow(new Date());
     const clock = window.setInterval(() => setNow(new Date()), 1000);
     // Keeps the logo clear of the information line at the bottom.
-    const footer = 90;
+    const footer = 50;
     let x = Math.random() * Math.max(0, window.innerWidth - 220);
     let y = Math.random() * Math.max(0, window.innerHeight - footer - 100);
     const angle = () => (25 + Math.random() * 40) * (Math.PI / 180);
@@ -64,7 +64,9 @@ export function Screensaver({ terminal }: { terminal: string }) {
     <img ref={logo} src="/bell-logo.png" alt="Bell" />
     <div className="screensaver-info" data-testid="screensaver-info">
       <span>{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
+      <span aria-hidden="true">·</span>
       <strong>{now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</strong>
+      <span aria-hidden="true">·</span>
       <span>Bell POS v{version} · {terminal}</span>
     </div>
   </div>;
