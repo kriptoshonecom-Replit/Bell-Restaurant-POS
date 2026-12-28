@@ -1075,8 +1075,274 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/PosActivity"
+  /office:
+    get:
+      operationId: getOffice
+      tags: [pos]
+      summary: getOffice
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Office" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /office/stores/{storeId}/settings:
+    get:
+      operationId: getStoreSettings
+      tags: [pos]
+      summary: getStoreSettings
+      parameters:
+        - { in: path, name: storeId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreSettings" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    post:
+      operationId: saveStoreSettings
+      tags: [pos]
+      summary: saveStoreSettings
+      parameters:
+        - { in: path, name: storeId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoreSettings" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /office/stores/{storeId}/nodes:
+    post:
+      operationId: registerNode
+      tags: [pos]
+      summary: registerNode
+      parameters:
+        - { in: path, name: storeId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NodeInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PairingCode" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /office/nodes/{nodeId}/rename:
+    post:
+      operationId: renameNode
+      tags: [pos]
+      summary: renameNode
+      parameters:
+        - { in: path, name: nodeId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NodeNameInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /office/nodes/{nodeId}/code:
+    post:
+      operationId: renewNodeCode
+      tags: [pos]
+      summary: renewNodeCode
+      parameters:
+        - { in: path, name: nodeId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PairingCode" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /office/nodes/{nodeId}/unpair:
+    post:
+      operationId: unpairNode
+      tags: [pos]
+      summary: unpairNode
+      parameters:
+        - { in: path, name: nodeId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /nodes/pair:
+    post:
+      operationId: pairNode
+      tags: [pos]
+      summary: pairNode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PairInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PairedNode" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /nodes/heartbeat:
+    post:
+      operationId: nodeHeartbeat
+      tags: [pos]
+      summary: nodeHeartbeat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HeartbeatInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NodeIdentity" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
 components:
   schemas:
+    NodeType:
+      type: string
+      enum: [terminal, kiosk, boh, kds]
+    OfficeNode:
+      type: object
+      properties:
+        id: { type: string }
+        type: { $ref: "#/components/schemas/NodeType" }
+        name: { type: string }
+        use: { type: string }
+        status: { type: string, enum: [waiting, online, offline] }
+        lastSeenAt: { type: [string, "null"] }
+        pairedAt: { type: [string, "null"] }
+      required: [id, type, name, use, status, lastSeenAt, pairedAt]
+    OfficeStore:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        address: { type: string }
+        phone: { type: string }
+        current: { type: boolean }
+        areas: { type: array, items: { type: string } }
+        nodes: { type: array, items: { $ref: "#/components/schemas/OfficeNode" } }
+      required: [id, name, address, phone, current, areas, nodes]
+    OfficeBanner:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        legal: { type: string }
+        stores: { type: array, items: { $ref: "#/components/schemas/OfficeStore" } }
+      required: [id, name, legal, stores]
+    Office:
+      type: object
+      properties:
+        banners: { type: array, items: { $ref: "#/components/schemas/OfficeBanner" } }
+      required: [banners]
+    StoreSettings:
+      type: object
+      properties:
+        locals: { type: object, additionalProperties: true }
+      required: [locals]
+    NodeInput:
+      type: object
+      properties:
+        type: { $ref: "#/components/schemas/NodeType" }
+        name: { type: string, minLength: 1, maxLength: 28 }
+        config: { type: object, additionalProperties: true }
+      required: [type, name, config]
+    NodeNameInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 28 }
+      required: [name]
+    PairingCode:
+      type: object
+      properties:
+        nodeId: { type: string }
+        code: { type: string }
+        expiresAt: { type: string }
+      required: [nodeId, code, expiresAt]
+    PairInput:
+      type: object
+      properties:
+        code: { type: string, minLength: 6, maxLength: 12 }
+      required: [code]
+    HeartbeatInput:
+      type: object
+      properties:
+        token: { type: string, minLength: 20, maxLength: 100 }
+      required: [token]
+    NodeIdentity:
+      type: object
+      properties:
+        nodeId: { type: string }
+        name: { type: string }
+        type: { $ref: "#/components/schemas/NodeType" }
+        storeName: { type: string }
+      required: [nodeId, name, type, storeName]
+    PairedNode:
+      type: object
+      properties:
+        token: { type: string }
+        node: { $ref: "#/components/schemas/NodeIdentity" }
+      required: [token, node]
     HealthStatus:
       type: object
       properties:

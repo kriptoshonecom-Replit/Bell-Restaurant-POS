@@ -1,0 +1,244 @@
+// Back office (stores, settings, nodes) and the calls a physical unit makes.
+import { randomBytes, randomInt } from "node:crypto";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { Router, type IRouter, type Request, type RequestHandler } from "express";
+import { NodeHeartbeatBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveStoreSettingsBody } from "@workspace/api-zod";
+import { db, posBanners, posNodes, posSettings, posStores } from "@workspace/db";
+import { defaultArea, problem, SETTINGS, type Area, type Locals } from "@workspace/db/store-settings";
+import { audit, credentialHash, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
+import { storeTaxBps } from "../lib/orders";
+
+const router: IRouter = Router();
+const CODE_MS = 15 * 60 * 1000;
+const ONLINE_MS = 90 * 1000;
+const COLUMNS = ["name", "address", "phone"] as const;
+
+const valid = <T>(result: { success: boolean; data?: T }): T => {
+  if (!result.success) throw new Refusal("Check the details and try again.", 400);
+  return result.data as T;
+};
+
+// name, address, phone, areas the store does not have
+const SAMPLE: [string, string, string, [string, string, string, string[]][]][] = [
+  ["Copper Lane Kitchens", "Copper Lane Kitchens Sample LLC", "current", [
+    ["Riverside", "12 Sample Street, Riverside", "555-0142", []],
+    ["Old Mill", "48 Example Road, Old Mill", "555-0167", ["Takeaway"]],
+    ["Station Square", "3 Placeholder Plaza, Station Square", "555-0119", ["Bar"]],
+    ["Northgate", "210 Demo Avenue, Northgate", "555-0183", []],
+    ["Pier B", "Unit 7, Sample Terminal, Pier B", "555-0128", ["Dining room", "Bar"]],
+  ]],
+  ["Saffron Yard", "Saffron Yard Sample LLC", "", [
+    ["Canal Side", "9 Example Wharf, Canal Side", "555-0155", ["Takeaway"]],
+    ["Market Hall", "Stall 22, Sample Market Hall", "555-0174", ["Dining room", "Bar"]],
+  ]],
+];
+
+/** A new installation gets one store to run; development also gets sample banners. */
+async function ensureOffice(): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('bell-office-seed'))`);
+    if ((await tx.select().from(posBanners).limit(1)).length) return;
+    const sample = process.env.NODE_ENV === "development" ? SAMPLE
+      : [["My business", "", "current", [["My store", "", "", []]]]] as typeof SAMPLE;
+    for (const [name, legal, current, stores] of sample) {
+      const bannerId = `banner-${randomUUID()}`;
+      await tx.insert(posBanners).values({ id: bannerId, name, legal });
+      await tx.insert(posStores).values(stores.map(([store, address, phone, without], index) => ({
+        id: `store-${randomUUID()}`, bannerId, name: store, address, phone,
+        settings: Object.fromEntries(without.map((area) => [`area:${area}`, { ...defaultArea(area), on: false }])),
+        isCurrent: current === "current" && index === 0,
+      })));
+    }
+  });
+}
+
+/** The tax the POS charges is the single source for the current store's rate. */
+async function localsOf(store: typeof posStores.$inferSelect): Promise<Locals> {
+  const locals: Locals = { ...(store.settings as Locals), name: store.name, address: store.address, phone: store.phone };
+  if (store.isCurrent) {
+    const rate = String((await storeTaxBps()) / 100);
+    if (rate === SETTINGS.find((def) => def.id === "tax-rate")!.banner) delete locals["tax-rate"];
+    else locals["tax-rate"] = rate;
+  }
+  return locals;
+}
+
+const areasOf = (settings: Record<string, unknown>) => {
+  const names = new Set(SETTINGS.filter((def) => def.kind === "area").map((def) => def.label));
+  for (const key of Object.keys(settings)) if (key.startsWith("area:")) names.add(key.slice(5));
+  return [...names].filter((name) => (settings[`area:${name}`] as Area | undefined)?.on ?? true);
+};
+
+const useOf = (node: typeof posNodes.$inferSelect) => {
+  const config = node.config as { area?: string; stations?: string[]; reports?: string[]; eod?: boolean };
+  if (node.type === "kds") return config.stations?.join(", ") || "Kitchen";
+  if (node.type === "boh") return [config.reports?.length ? "Reports" : "", config.eod ? "end of day" : ""].filter(Boolean).join(", ") || "Back office";
+  return node.type === "kiosk" ? "Self-order" : config.area || "Orders";
+};
+
+async function findStore(id: string) {
+  const [store] = await db.select().from(posStores).where(eq(posStores.id, id));
+  if (!store) throw new Refusal("Store not found.", 404);
+  return store;
+}
+async function findNode(id: string) {
+  const [node] = await db.select().from(posNodes).where(eq(posNodes.id, id));
+  if (!node) throw new Refusal("Node not found.", 404);
+  return node;
+}
+async function freeName(storeId: string, name: string, except?: string) {
+  const clean = name.trim();
+  if (!clean) throw new Refusal("Give this node a name.", 400);
+  const nodes = await db.select().from(posNodes).where(eq(posNodes.storeId, storeId));
+  if (nodes.some((node) => node.id !== except && node.name.toLowerCase() === clean.toLowerCase())) throw new Refusal("Another node in this store already has this name.");
+  return clean;
+}
+
+function newCode() {
+  const set = "ACDEFGHJKMNPQRTUVWXY34679";
+  const pick = () => Array.from({ length: 3 }, () => set[randomInt(set.length)]).join("");
+  const code = `${pick()}-${pick()}`;
+  return { code, pairCodeHash: credentialHash(code.replace("-", "")), pairExpiresAt: new Date(Date.now() + CODE_MS) };
+}
+
+const requireManager: RequestHandler = (_req, res, next) => {
+  if (!staffOf(res).isManager) {
+    res.status(403).json({ error: "Manager account required." });
+    return;
+  }
+  next();
+};
+router.use("/office", requireStaff, requireManager);
+
+router.get("/office", async (_req, res): Promise<void> => {
+  await ensureOffice();
+  const [banners, stores, nodes] = await Promise.all([
+    db.select().from(posBanners).orderBy(asc(posBanners.name)),
+    db.select().from(posStores).orderBy(sql`${posStores.isCurrent} desc`, asc(posStores.name)),
+    db.select().from(posNodes).orderBy(asc(posNodes.createdAt)),
+  ]);
+  res.json({
+    banners: banners.map(({ id, name, legal }) => ({
+      id, name, legal,
+      stores: stores.filter((store) => store.bannerId === id).map((store) => ({
+        id: store.id, name: store.name, address: store.address, phone: store.phone, current: store.isCurrent,
+        areas: areasOf(store.settings),
+        nodes: nodes.filter((node) => node.storeId === store.id).map((node) => ({
+          id: node.id, type: node.type, name: node.name, use: useOf(node),
+          status: !node.tokenHash ? "waiting" : node.lastSeenAt && Date.now() - node.lastSeenAt.getTime() < ONLINE_MS ? "online" : "offline",
+          lastSeenAt: node.lastSeenAt?.toISOString() ?? null,
+          pairedAt: node.pairedAt?.toISOString() ?? null,
+        })),
+      })),
+    })).sort((a, b) => Number(b.stores.some((s) => s.current)) - Number(a.stores.some((s) => s.current))),
+  });
+});
+
+router.get("/office/stores/:storeId/settings", async (req, res): Promise<void> => {
+  res.json({ locals: await localsOf(await findStore(String(req.params.storeId))) });
+});
+
+router.post("/office/stores/:storeId/settings", async (req, res): Promise<void> => {
+  const { locals } = valid(SaveStoreSettingsBody.safeParse(req.body));
+  const store = await findStore(String(req.params.storeId));
+  for (const [key, value] of Object.entries(locals)) {
+    const custom = key.startsWith("area:") && key.length > 5 && key.length <= 29;
+    const def = SETTINGS.find((entry) => entry.id === key) ?? (custom ? { kind: "area" as const, label: key.slice(5), locked: false } : null);
+    if (!def || def.locked) throw new Refusal("That setting cannot be changed here.", 400);
+    const error = problem(def, value);
+    if (error) throw new Refusal(error, 400);
+  }
+  if (COLUMNS.some((key) => typeof locals[key] !== "string")) throw new Refusal("Store name, address and phone are required.", 400);
+  const name = String(locals.name).trim();
+  const others = await db.select().from(posStores).where(eq(posStores.bannerId, store.bannerId));
+  if (others.some((other) => other.id !== store.id && other.name.toLowerCase() === name.toLowerCase())) throw new Refusal("Another store already has this name.");
+  const settings = Object.fromEntries(Object.entries(locals).filter(([key]) => !(COLUMNS as readonly string[]).includes(key)));
+  await db.update(posStores).set({ name, address: String(locals.address).trim(), phone: String(locals.phone).trim(), settings }).where(eq(posStores.id, store.id));
+  if (store.isCurrent) {
+    const taxRateBps = Math.round(Number(locals["tax-rate"] ?? SETTINGS.find((def) => def.id === "tax-rate")!.banner) * 100);
+    if (taxRateBps !== await storeTaxBps()) {
+      await db.insert(posSettings).values({ id: "store", taxRateBps }).onConflictDoUpdate({ target: posSettings.id, set: { taxRateBps } });
+      await audit(staffOf(res).id, "tax-rate", "store", String(taxRateBps));
+    }
+  }
+  await audit(staffOf(res).id, "store-settings", store.id, name);
+  res.json({ message: `${name} settings saved.` });
+});
+
+router.post("/office/stores/:storeId/nodes", async (req, res): Promise<void> => {
+  const body = valid(RegisterNodeBody.safeParse(req.body));
+  const store = await findStore(String(req.params.storeId));
+  const name = await freeName(store.id, body.name);
+  if (JSON.stringify(body.config).length > 2000) throw new Refusal("Those node settings are too large.", 400);
+  const { code, ...pairing } = newCode();
+  const id = `ND-${randomBytes(4).toString("hex").toUpperCase()}`;
+  await db.insert(posNodes).values({ id, storeId: store.id, type: body.type, name, config: body.config, ...pairing });
+  await audit(staffOf(res).id, "node-add", id, `${name} in ${store.name}`);
+  res.json({ nodeId: id, code, expiresAt: pairing.pairExpiresAt.toISOString() });
+});
+
+router.post("/office/nodes/:nodeId/rename", async (req, res): Promise<void> => {
+  const body = valid(RenameNodeBody.safeParse(req.body));
+  const node = await findNode(String(req.params.nodeId));
+  const name = await freeName(node.storeId, body.name, node.id);
+  await db.update(posNodes).set({ name }).where(eq(posNodes.id, node.id));
+  await audit(staffOf(res).id, "node-rename", node.id, `${node.name} to ${name}`);
+  res.json({ message: `Renamed to ${name}.` });
+});
+
+router.post("/office/nodes/:nodeId/code", async (req, res): Promise<void> => {
+  const node = await findNode(String(req.params.nodeId));
+  if (node.tokenHash) throw new Refusal("This node is already paired. Unpair it first.");
+  const { code, ...pairing } = newCode();
+  await db.update(posNodes).set(pairing).where(eq(posNodes.id, node.id));
+  res.json({ nodeId: node.id, code, expiresAt: pairing.pairExpiresAt.toISOString() });
+});
+
+router.post("/office/nodes/:nodeId/unpair", async (req, res): Promise<void> => {
+  const node = await findNode(String(req.params.nodeId));
+  await db.delete(posNodes).where(eq(posNodes.id, node.id));
+  await audit(staffOf(res).id, "node-unpair", node.id, node.name);
+  res.json({ message: `${node.name} unpaired.` });
+});
+
+// A unit has no staff sign-in yet when it pairs, so wrong codes are rate limited.
+const misses = new Map<string, { count: number; until: number }>();
+function limit(req: Request) {
+  const entry = misses.get(req.ip ?? "unknown");
+  if (entry && entry.count >= 8 && Date.now() < entry.until) throw new Refusal("Too many wrong codes. Wait one minute.", 429);
+  if (entry && Date.now() >= entry.until) misses.delete(req.ip ?? "unknown");
+}
+
+const identity = (node: typeof posNodes.$inferSelect, storeName: string) => ({ nodeId: node.id, name: node.name, type: node.type, storeName });
+
+router.post("/nodes/pair", async (req, res): Promise<void> => {
+  limit(req);
+  const { code } = valid(PairNodeBody.safeParse(req.body));
+  const hash = credentialHash(code.replace(/[^a-z0-9]/gi, ""));
+  const live = and(eq(posNodes.pairCodeHash, hash), gt(posNodes.pairExpiresAt, new Date()));
+  const [found] = await db.select().from(posNodes).where(live);
+  if (!found) {
+    const key = req.ip ?? "unknown";
+    misses.set(key, { count: (misses.get(key)?.count ?? 0) + 1, until: Date.now() + 60_000 });
+    throw new Refusal("That code is wrong or has expired.");
+  }
+  const store = await findStore(found.storeId);
+  if (!store.isCurrent) throw new Refusal(`This node belongs to ${store.name}. This Bell takes orders for another store.`);
+  const token = randomBytes(32).toString("base64url");
+  const now = new Date();
+  const [node] = await db.update(posNodes)
+    .set({ tokenHash: credentialHash(token), pairCodeHash: null, pairExpiresAt: null, pairedAt: now, lastSeenAt: now })
+    .where(live)
+    .returning();
+  if (!node) throw new Refusal("That code was just used.");
+  res.json({ token, node: identity(node, store.name) });
+});
+
+router.post("/nodes/heartbeat", async (req, res): Promise<void> => {
+  const { token } = valid(NodeHeartbeatBody.safeParse(req.body));
+  const [node] = await db.update(posNodes).set({ lastSeenAt: new Date() }).where(eq(posNodes.tokenHash, credentialHash(token))).returning();
+  if (!node) throw new Refusal("This unit is no longer paired.", 404);
+  res.json(identity(node, (await findStore(node.storeId)).name));
+});
+
+export default router;

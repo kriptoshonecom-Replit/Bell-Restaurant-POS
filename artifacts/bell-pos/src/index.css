@@ -940,3 +940,4 @@ button { cursor: pointer; }
 @keyframes held-blink { 50% { opacity:.15; } }
 @keyframes held-swing { 0%,60%,100% { transform:rotate(0); } 10% { transform:rotate(22deg); } 20% { transform:rotate(-18deg); } 30% { transform:rotate(13deg); } 40% { transform:rotate(-8deg); } 50% { transform:rotate(4deg); } }
 @media (prefers-reduced-motion:reduce) { .held-dot,.held-bell { animation:none; } }
+.pair-link { position:absolute; right:24px; top:24px; z-index:2; min-height:40px; padding:0 14px; border:1px solid hsl(var(--border)); border-radius:8px; background:transparent; color:hsl(var(--muted-foreground)); font-size:12px; }

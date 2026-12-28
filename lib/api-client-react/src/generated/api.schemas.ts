@@ -5,6 +5,118 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+export type NodeType = typeof NodeType[keyof typeof NodeType];
+
+
+export const NodeType = {
+  terminal: 'terminal',
+  kiosk: 'kiosk',
+  boh: 'boh',
+  kds: 'kds',
+} as const;
+
+export type OfficeNodeStatus = typeof OfficeNodeStatus[keyof typeof OfficeNodeStatus];
+
+
+export const OfficeNodeStatus = {
+  waiting: 'waiting',
+  online: 'online',
+  offline: 'offline',
+} as const;
+
+export interface OfficeNode {
+  id: string;
+  type: NodeType;
+  name: string;
+  use: string;
+  status: OfficeNodeStatus;
+  /** @nullable */
+  lastSeenAt: string | null;
+  /** @nullable */
+  pairedAt: string | null;
+}
+
+export interface OfficeStore {
+  id: string;
+  name: string;
+  address: string;
+  phone: string;
+  current: boolean;
+  areas: string[];
+  nodes: OfficeNode[];
+}
+
+export interface OfficeBanner {
+  id: string;
+  name: string;
+  legal: string;
+  stores: OfficeStore[];
+}
+
+export interface Office {
+  banners: OfficeBanner[];
+}
+
+export type StoreSettingsLocals = { [key: string]: unknown };
+
+export interface StoreSettings {
+  locals: StoreSettingsLocals;
+}
+
+export type NodeInputConfig = { [key: string]: unknown };
+
+export interface NodeInput {
+  type: NodeType;
+  /**
+     * @minLength 1
+     * @maxLength 28
+     */
+  name: string;
+  config: NodeInputConfig;
+}
+
+export interface NodeNameInput {
+  /**
+     * @minLength 1
+     * @maxLength 28
+     */
+  name: string;
+}
+
+export interface PairingCode {
+  nodeId: string;
+  code: string;
+  expiresAt: string;
+}
+
+export interface PairInput {
+  /**
+     * @minLength 6
+     * @maxLength 12
+     */
+  code: string;
+}
+
+export interface HeartbeatInput {
+  /**
+     * @minLength 20
+     * @maxLength 100
+     */
+  token: string;
+}
+
+export interface NodeIdentity {
+  nodeId: string;
+  name: string;
+  type: NodeType;
+  storeName: string;
+}
+
+export interface PairedNode {
+  token: string;
+  node: NodeIdentity;
+}
+
 export interface HealthStatus {
   status: string;
 }

@@ -50,7 +50,7 @@ The POS supports a manager-editable visual floor plan and menu, table and seat a
 - Use the supplied Bell mark and orange accent over charcoal, with both dark and light themes.
 - Use the supplied Bell wordmark in the interface and Poppins as the application sans-serif font.
 - Keep table-service and quick-service POS in one product.
-- Bell is designed as multi-level enterprise software: Banner (legal entity) → Cluster (a store in that banner) → Node (a physical unit: terminal, kiosk, back-of-house computer, KDS, etc.). The current build is still single-store.
+- Bell is designed as multi-level enterprise software: Banner (legal entity) → Cluster (a store in that banner) → Node (a physical unit: terminal, kiosk, back-of-house computer, KDS, etc.). The POS itself is still single-store; the back office records the other stores.
 - Kiosk flow: Bell welcome screen → staff PIN/card sign-in → choose the role assigned for today → floor plan. Selecting a table or starting a quick order opens the dedicated full-screen order view.
 - A page reload must keep the person on the same page and signed in; only typed entry starts over.
 - Locking/exiting from the floor or order screen preserves the checked-in staff member and role for the browser session. Unlock requires only the PIN/card credential and returns directly to the floor; it must not repeat clock-in or role selection.
@@ -75,6 +75,7 @@ The POS supports a manager-editable visual floor plan and menu, table and seat a
 
 ## Gotchas
 
+- Back office (`/office`, manager accounts): banners → stores → nodes. This installation runs one store (`is_current`); other stores are configuration only. Only the current store's tax rate and a paired node's name affect the POS; other store and node settings are saved but not applied. Banner values and locks are fixed in `lib/db/src/store-settings.ts`. Adding banners or stores is not built.
 - Demo prices are illustrative; the tax rate starts at 0 until a manager sets it.
 - The current workspace did not expose a Stripe integration when the initial build started. Do not imply live card processing is active.
 - The Bell name has known same-category uses from a preliminary web search; trademark clearance remains unresolved.

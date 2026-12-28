@@ -32,6 +32,8 @@ import type { ReportData } from '@workspace/db/report';
 import { downloadReport } from '@/report-pdf';
 import { ReportSummaryView } from '@/report-summary';
 import Kitchen from '@/kitchen';
+import Office from '@/office';
+import { NodeHeartbeat, PairUnit, useNode } from '@/node';
 import { seatsOwing, splitCents } from '@workspace/db/split';
 import { TicketLines } from '@/ticket-lines';
 import { LineDialog } from '@/line-dialog';
@@ -111,7 +113,10 @@ function Home() {
   const [cardPending, setCardPending] = useState(false);
 
   const [isDark, setIsDark] = useState(() => localStorage.getItem('bell-theme') !== 'light');
-  const [terminal, setTerminal] = useState<TerminalIdentity>(readTerminalIdentity);
+  const [localTerminal, setTerminal] = useState<TerminalIdentity>(readTerminalIdentity);
+  // A paired unit takes its identity from the back office.
+  const node = useNode();
+  const terminal = node ? { id: node.nodeId, name: node.name } : localTerminal;
   const [tenderType, setTenderType] = useState<'cash' | 'card'>('card');
   const [floorClock, setFloorClock] = useState(() => new Date());
   const [selectedTableId, setSelectedTableId] = useKept<string | null>('selectedTableId', null);
@@ -737,6 +742,7 @@ function Home() {
         <div className="welcome-copy"><div className="eyebrow">SERVICE TERMINAL&nbsp; / &nbsp;{terminal.id}</div><h1>Service,<br /><em>answered.</em></h1><p>Your shift starts here.</p></div>
         <button className="welcome-start" data-testid="button-begin-shift" onClick={() => { clearCodes(); setPinPurpose('clock-in'); setKioskStep('pin'); }}>Begin shift <ArrowLeft size={19} /></button>
         <div className="welcome-foot"><span><i /> Terminal ready</span><span>Bell POS · Staff station</span></div>
+        <PairUnit />
       </section>}
 
       {kioskStep === 'pin' && <section className="kiosk-screen pin-screen" data-testid="screen-pin">
@@ -972,6 +978,7 @@ function Home() {
         onClose={() => { setManagerOpen(false); refreshOrder(); }}
         onDayClosed={(report) => { signOut(); setStatement(report); }}
         terminal={terminal}
+        paired={Boolean(node)}
         onTerminalChange={(next) => {
           localStorage.setItem('bell-terminal-id', next.id);
           localStorage.setItem('bell-terminal-name', next.name);
@@ -1089,6 +1096,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/kitchen" component={Kitchen} />
+        <Route path="/office" component={Office} />
         <Route component={NotFound} />
       </Switch>
     </RoutedErrorBoundary>
@@ -1108,6 +1116,7 @@ function App() {
           <Router />
         </WouterRouter>
         <Toaster />
+        <NodeHeartbeat />
       </TooltipProvider>
     </QueryClientProvider>
   );

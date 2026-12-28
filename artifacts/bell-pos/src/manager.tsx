@@ -19,7 +19,8 @@ const kinds: Record<DeviceInputKind, string> = {
 
 type TerminalIdentity = { id: string; name: string };
 
-export function ManagerScreen({ onClose, onDayClosed, terminal, onTerminalChange }: {
+export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTerminalChange }: {
+  paired: boolean;
   onClose: () => void;
   onDayClosed: (report: { name: string; data: ReportData }) => void;
   terminal: TerminalIdentity;
@@ -39,6 +40,7 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, onTerminalChange
   const [device, setDevice] = useState({ kind: 'receipt_printer' as DeviceInputKind, name: '', station: '', address: '' });
   const [tax, setTax] = useState('');
   const [terminalName, setTerminalName] = useState(terminal.name);
+  const officeUrl = `${import.meta.env.BASE_URL}office`;
   const handlers = {
     onSuccess: (result: { message: string }) => { setMessage(result.message); void overview.refetch(); },
     onError: (error: unknown) => setMessage(errorText(error)),
@@ -69,7 +71,7 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, onTerminalChange
   return <div className="shade" role="presentation">
     <section className="dialog manager-dialog" role="dialog" aria-modal="true" aria-labelledby="manager-title" data-testid="dialog-manager">
       <div className="dialog-head">
-        <div><h2 id="manager-title">Manage store</h2><div className="dialog-copy"><a href={`${import.meta.env.BASE_URL}kitchen`} target="_blank" rel="noreferrer">Open the kitchen display</a></div></div>
+        <div><h2 id="manager-title">Manage store</h2><div className="dialog-copy"><a href={`${import.meta.env.BASE_URL}kitchen`} target="_blank" rel="noreferrer">Open the kitchen display</a> · <a href={officeUrl} target="_blank" rel="noreferrer">Open the back office</a></div></div>
         <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
       </div>
       <div className="section-tabs">{(['reports', 'tips', 'checks', 'menu', 'floor', 'devices', 'staff', 'store', 'terminal'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'menu' ? 'Menu' : name === 'floor' ? 'Floor plan' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'store' ? 'Tax' : 'Terminal'}</button>)}</div>
@@ -128,8 +130,8 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, onTerminalChange
       {tab === 'terminal' && <form className="manager-form terminal-manager-form" onSubmit={saveTerminal}>
         <div className="dialog-copy">Each browser keeps its own terminal identity, so the same POS can identify separate service stations.</div>
         <label className="field-label">Terminal ID<input className="field-input" aria-label="Terminal ID" value={terminal.id} readOnly /></label>
-        <label className="field-label">Terminal name<input className="field-input" aria-label="Terminal name" placeholder="Example: Patio register" required maxLength={40} value={terminalName} onChange={(event) => setTerminalName(event.target.value)} /></label>
-        <button className="button primary">Save terminal name</button>
+        <label className="field-label">Terminal name<input className="field-input" aria-label="Terminal name" placeholder="Example: Patio register" required maxLength={40} readOnly={paired} value={paired ? terminal.name : terminalName} onChange={(event) => setTerminalName(event.target.value)} /></label>
+        {paired ? <div className="dialog-copy">This unit is paired. Rename it in the back office.</div> : <button className="button primary">Save terminal name</button>}
       </form>}
     </section>
   </div>;

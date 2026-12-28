@@ -1,0 +1,316 @@
+import { useEffect, useRef, useState } from "react";
+import { CornerDownRight, Lock, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { useGetStoreSettings, useSaveStoreSettings, getGetStoreSettingsQueryKey } from "@workspace/api-client-react";
+import { ORDER_TYPES, problem, SETTINGS as BASE, TIMES, type Locals, type SettingDef as Def, type SettingValue as Val } from "@workspace/db/store-settings";
+import { errorText } from "@/session";
+import { Select, Shell, Switch } from "./shell";
+import type { PageProps } from "./index";
+
+type Origin = "inherited" | "local" | "locked";
+
+const SECTIONS = [
+  { id: "Details", note: "Who and where this store is" },
+  { id: "Opening hours", note: "When guests can order" },
+  { id: "Business day", note: "When one day's sales become the next" },
+  { id: "Tax", note: "Applied to every order in this store" },
+  { id: "Service charge", note: "Added to the bill before tips" },
+  { id: "Tips", note: "What guests see when they pay" },
+  { id: "Service areas", note: "Parts of this store that take orders" },
+];
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+function show(def: Def, v: Val): string {
+  if (typeof v === "boolean") return v ? "Yes" : "No";
+  if (typeof v === "string") return def.kind === "percent" ? `${v}%` : v;
+  if ("order" in v) return v.on ? `On, ${v.order.toLowerCase()} orders` : "Off";
+  return v.closed ? "Closed" : `${v.open} to ${v.close}`;
+}
+
+const ORIGIN = {
+  inherited: { icon: CornerDownRight, text: "Inherited from banner" },
+  local: { icon: Pencil, text: "Set locally" },
+  locked: { icon: Lock, text: "Locked by banner" },
+};
+
+function Control({ def, value, onChange }: { def: Def; value: Val; onChange: (v: Val) => void }) {
+  if (typeof value === "boolean") return <Switch on={value} label={def.label} text={value ? "Yes" : "No"} onChange={onChange} />;
+  if (typeof value === "object" && "order" in value)
+    return (
+      <div className="bo-area">
+        <Switch on={value.on} label={`${def.label} takes orders`} onChange={(on) => onChange({ ...value, on })} />
+        <Select label={`${def.label} order type`} value={value.order} options={ORDER_TYPES} disabled={!value.on} onChange={(order) => onChange({ ...value, order })} />
+      </div>
+    );
+  if (typeof value === "object")
+    return (
+      <div className="bo-hours">
+        <Select label={`${def.label} opens`} value={value.open} options={TIMES} disabled={value.closed} onChange={(open) => onChange({ ...value, open })} />
+        <Select label={`${def.label} closes`} value={value.close} options={TIMES} disabled={value.closed} onChange={(close) => onChange({ ...value, close })} />
+        <button type="button" aria-pressed={value.closed} onClick={() => onChange({ ...value, closed: !value.closed })}>
+          Closed
+        </button>
+      </div>
+    );
+  if (def.kind === "select") return <Select label={def.label} value={value} options={def.options ?? [value]} onChange={onChange} />;
+  const input = (
+    <input
+      className="bo-input"
+      aria-label={def.label}
+      aria-invalid={!!problem(def, value)}
+      inputMode={def.kind === "percent" ? "decimal" : undefined}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+  return def.kind === "percent" ? (
+    <div className="bo-suffix">
+      {input}
+      <span>%</span>
+    </div>
+  ) : (
+    input
+  );
+}
+
+export function StoreSettings(props: PageProps) {
+  const settings = useGetStoreSettings(props.store.id, { query: { queryKey: getGetStoreSettingsQueryKey(props.store.id), gcTime: 0, refetchOnWindowFocus: false } });
+  if (!settings.data) return <Shell {...props} page="StoreSettings"><p className="muted">{settings.isError ? errorText(settings.error) : "Loading settings…"}</p></Shell>;
+  return <SettingsForm key={props.store.id} {...props} initial={settings.data.locals as Locals} />;
+}
+
+function SettingsForm({ initial, ...props }: PageProps & { initial: Locals }) {
+  const { banner, store, go, refresh } = props;
+  const [saved, setSaved] = useState<Locals>(initial);
+  const [draft, setDraft] = useState<Locals>(initial);
+  const [filter, setFilter] = useState<Origin | "all">("all");
+  const [active, setActive] = useState(SECTIONS[0].id);
+  const [adding, setAdding] = useState(false);
+  const [areaName, setAreaName] = useState("");
+  const [justSaved, setJustSaved] = useState(false);
+  const [error, setError] = useState("");
+  const saving = useSaveStoreSettings();
+  const holdUntil = useRef(0);
+
+  const custom: Def[] = Object.keys(draft)
+    .filter((k) => k.startsWith("area:") && !BASE.some((d) => d.id === k))
+    .map((k) => ({ id: k, section: "Service areas", label: k.slice(5), help: "Only in this store", kind: "area", banner: null }));
+  const defs = [...BASE, ...custom];
+
+  const originOf = (d: Def): Origin => (d.locked ? "locked" : d.id in draft ? "local" : "inherited");
+  const count = (o: Origin) => defs.filter((d) => originOf(d) === o).length;
+  const changed = [...new Set([...Object.keys(saved), ...Object.keys(draft)])].filter((k) => !same(saved[k], draft[k])).length;
+  const invalid = defs.some((d) => d.id in draft && problem(d, draft[d.id]));
+  const dirty = changed > 0;
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (performance.now() < holdUntil.current) return;
+        const hit = entries.find((e) => e.isIntersecting);
+        if (hit) setActive((hit.target as HTMLElement).dataset.section ?? "");
+      },
+      { rootMargin: "-25% 0px -65% 0px" },
+    );
+    document.querySelectorAll("[data-section]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [filter]);
+
+  const set = (id: string, v: Val) => {
+    setDraft((d) => ({ ...d, [id]: v }));
+    setJustSaved(false);
+  };
+  const reset = (id: string) => {
+    setDraft((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)));
+    setJustSaved(false);
+  };
+
+  const save = () => {
+    setError("");
+    saving.mutate({ storeId: store.id, data: { locals: draft } }, {
+      onSuccess: () => { setSaved(draft); setJustSaved(true); refresh(); },
+      onError: (e) => setError(errorText(e)),
+    });
+  };
+
+  const newArea = areaName.trim();
+  const areaTaken = defs.some((d) => d.kind === "area" && d.label.toLowerCase() === newArea.toLowerCase());
+
+  const footer = dirty ? (
+    <div className="bo-savebar">
+      <span role="status">
+        {error ? error : invalid ? "Fix the highlighted value to save." : `${changed} unsaved ${changed === 1 ? "change" : "changes"} in ${store.name}`}
+      </span>
+      <div>
+        <button type="button" className="bo-btn quiet" onClick={() => setDraft(saved)}>
+          Discard
+        </button>
+        <button type="button" className="bo-btn primary" disabled={invalid || saving.isPending} onClick={save}>
+          Save changes
+        </button>
+      </div>
+    </div>
+  ) : justSaved ? (
+    <div className="bo-savebar">
+      <span role="status">{store.name} settings saved.</span>
+      <div>
+        <button type="button" className="bo-btn quiet" onClick={() => setJustSaved(false)}>
+          Dismiss
+        </button>
+      </div>
+    </div>
+  ) : null;
+
+  return (
+    <Shell {...props} page="StoreSettings" footer={footer} dirty={dirty}>
+      <header className="bo-head">
+        <div>
+          <h1>{store.name} settings</h1>
+          <p>Values come from {banner.name} unless this store sets its own.</p>
+        </div>
+        <div style={{ width: 220 }} title={dirty ? "Save or discard your changes to switch store" : undefined}>
+          <Select label="Store" value={store.name} options={banner.stores.map((s) => s.name)} disabled={dirty} onChange={(name) => go("StoreSettings", banner.stores.find((s) => s.name === name)!.id)} />
+        </div>
+      </header>
+
+      <p className="bo-note">{store.current ? "Saving the sales tax rate changes what this POS charges on open and new bills. Bell saves the other settings but does not apply them yet." : "This store is not run by this Bell, so its settings are saved for later and not applied yet."}</p>
+
+      <div className="bo-set">
+        <nav className="bo-secnav" aria-label="Settings sections">
+          {SECTIONS.map((s) => {
+            const inSection = defs.filter((d) => d.section === s.id);
+            const local = inSection.filter((d) => originOf(d) === "local").length;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                aria-current={active === s.id ? "true" : undefined}
+                disabled={filter !== "all" && !inSection.some((d) => originOf(d) === filter)}
+                onClick={() => {
+                  setActive(s.id);
+                  holdUntil.current = performance.now() + 900;
+                  document.querySelector(`[data-section="${s.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              >
+                {s.id}
+                {local > 0 && (
+                  <span className="mono" title={`${local} set locally`}>
+                    {local}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="bo-secs">
+          <div className="bo-seg" role="group" aria-label="Show settings by source">
+            <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
+              All <span className="mono">{defs.length}</span>
+            </button>
+            {(["inherited", "local", "locked"] as const).map((o) => {
+              const Icon = ORIGIN[o].icon;
+              return (
+                <button key={o} type="button" aria-pressed={filter === o} onClick={() => setFilter(o)}>
+                  <Icon size={15} /> {ORIGIN[o].text} <span className="mono">{count(o)}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {SECTIONS.map((s) => {
+            const rows = defs.filter((d) => d.section === s.id && (filter === "all" || originOf(d) === filter));
+            if (!rows.length) return null;
+            return (
+              <section key={s.id} className="bo-panel" data-section={s.id} aria-label={s.id}>
+                <div className="bo-sechead">
+                  <h2>{s.id}</h2>
+                  <p>{s.note}</p>
+                </div>
+                {rows.map((d) => {
+                  const origin = originOf(d);
+                  const value = (d.id in draft ? draft[d.id] : d.banner) as Val;
+                  const Icon = ORIGIN[origin].icon;
+                  const error = origin === "local" ? problem(d, value) : null;
+                  return (
+                    <div key={d.id} className={`bo-row ${origin}`}>
+                      <div className="bo-label">
+                        {d.label}
+                        {d.help && <small>{d.help}</small>}
+                      </div>
+                      <div>
+                        {origin === "local" ? (
+                          <>
+                            <Control def={d} value={value} onChange={(v) => set(d.id, v)} />
+                            {error && <p className="bo-error">{error}</p>}
+                            {d.banner !== null && <p className="bo-was">Banner value: {show(d, d.banner)}</p>}
+                          </>
+                        ) : (
+                          <span className={`bo-val ${origin}`}>{show(d, value)}</span>
+                        )}
+                      </div>
+                      <span className={`bo-origin ${origin}`}>
+                        <Icon size={15} />
+                        {ORIGIN[origin].text}
+                      </span>
+                      {origin === "inherited" ? (
+                        <button type="button" className="bo-btn" aria-label={`Override ${d.label}`} onClick={() => set(d.id, value)}>
+                          Override
+                        </button>
+                      ) : origin === "local" && d.banner !== null ? (
+                        <button type="button" className="bo-btn quiet" aria-label={`Reset ${d.label} to banner value`} onClick={() => reset(d.id)}>
+                          <RotateCcw size={15} /> Reset
+                        </button>
+                      ) : origin === "local" && d.kind === "area" ? (
+                        <button type="button" className="bo-btn quiet danger" aria-label={`Remove ${d.label}`} onClick={() => reset(d.id)}>
+                          <Trash2 size={15} /> Remove
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                    </div>
+                  );
+                })}
+                {s.id === "Service areas" && filter === "all" && (
+                  <form
+                    className="bo-addarea"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!newArea || areaTaken) return;
+                      set(`area:${newArea}`, { on: true, order: "Dine in" });
+                      setAreaName("");
+                      setAdding(false);
+                    }}
+                  >
+                    {adding ? (
+                      <>
+                        <input autoFocus className="bo-input" aria-label="New service area name" placeholder="Terrace" maxLength={24} aria-invalid={areaTaken} value={areaName} onChange={(e) => setAreaName(e.target.value)} />
+                        <button className="bo-btn primary" disabled={!newArea || areaTaken}>
+                          {areaTaken ? "Already exists" : "Add area"}
+                        </button>
+                        <button type="button" className="bo-btn quiet" onClick={() => setAdding(false)}>
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className="bo-btn" onClick={() => setAdding(true)}>
+                        <Plus size={16} /> Add service area
+                      </button>
+                    )}
+                  </form>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </Shell>
+  );
+}

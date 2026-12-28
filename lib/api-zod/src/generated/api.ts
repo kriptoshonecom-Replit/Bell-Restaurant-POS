@@ -1470,3 +1470,175 @@ export const ListPosActivityResponseItem = zod.object({
 export const ListPosActivityResponse = zod.array(ListPosActivityResponseItem)
 
 
+/**
+ * @summary getOffice
+ */
+export const GetOfficeResponse = zod.object({
+  "banners": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "legal": zod.string(),
+  "stores": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "address": zod.string(),
+  "phone": zod.string(),
+  "current": zod.boolean(),
+  "areas": zod.array(zod.string()),
+  "nodes": zod.array(zod.object({
+  "id": zod.string(),
+  "type": zod.enum(['terminal', 'kiosk', 'boh', 'kds']),
+  "name": zod.string(),
+  "use": zod.string(),
+  "status": zod.enum(['waiting', 'online', 'offline']),
+  "lastSeenAt": zod.string().nullable(),
+  "pairedAt": zod.string().nullable()
+}))
+}))
+}))
+})
+
+
+/**
+ * @summary getStoreSettings
+ */
+export const GetStoreSettingsParams = zod.object({
+  "storeId": zod.coerce.string()
+})
+
+export const GetStoreSettingsResponse = zod.object({
+  "locals": zod.record(zod.string(), zod.unknown())
+})
+
+
+/**
+ * @summary saveStoreSettings
+ */
+export const SaveStoreSettingsParams = zod.object({
+  "storeId": zod.coerce.string()
+})
+
+export const SaveStoreSettingsBody = zod.object({
+  "locals": zod.record(zod.string(), zod.unknown())
+})
+
+export const SaveStoreSettingsResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary registerNode
+ */
+export const RegisterNodeParams = zod.object({
+  "storeId": zod.coerce.string()
+})
+
+export const registerNodeBodyNameMin = 1;
+export const registerNodeBodyNameMax = 28;
+
+
+
+export const RegisterNodeBody = zod.object({
+  "type": zod.enum(['terminal', 'kiosk', 'boh', 'kds']),
+  "name": zod.string().min(registerNodeBodyNameMin).max(registerNodeBodyNameMax),
+  "config": zod.record(zod.string(), zod.unknown())
+})
+
+export const RegisterNodeResponse = zod.object({
+  "nodeId": zod.string(),
+  "code": zod.string(),
+  "expiresAt": zod.string()
+})
+
+
+/**
+ * @summary renameNode
+ */
+export const RenameNodeParams = zod.object({
+  "nodeId": zod.coerce.string()
+})
+
+export const renameNodeBodyNameMin = 1;
+export const renameNodeBodyNameMax = 28;
+
+
+
+export const RenameNodeBody = zod.object({
+  "name": zod.string().min(renameNodeBodyNameMin).max(renameNodeBodyNameMax)
+})
+
+export const RenameNodeResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary renewNodeCode
+ */
+export const RenewNodeCodeParams = zod.object({
+  "nodeId": zod.coerce.string()
+})
+
+export const RenewNodeCodeResponse = zod.object({
+  "nodeId": zod.string(),
+  "code": zod.string(),
+  "expiresAt": zod.string()
+})
+
+
+/**
+ * @summary unpairNode
+ */
+export const UnpairNodeParams = zod.object({
+  "nodeId": zod.coerce.string()
+})
+
+export const UnpairNodeResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary pairNode
+ */
+export const pairNodeBodyCodeMin = 6;
+export const pairNodeBodyCodeMax = 12;
+
+
+
+export const PairNodeBody = zod.object({
+  "code": zod.string().min(pairNodeBodyCodeMin).max(pairNodeBodyCodeMax)
+})
+
+export const PairNodeResponse = zod.object({
+  "token": zod.string(),
+  "node": zod.object({
+  "nodeId": zod.string(),
+  "name": zod.string(),
+  "type": zod.enum(['terminal', 'kiosk', 'boh', 'kds']),
+  "storeName": zod.string()
+})
+})
+
+
+/**
+ * @summary nodeHeartbeat
+ */
+export const nodeHeartbeatBodyTokenMin = 20;
+export const nodeHeartbeatBodyTokenMax = 100;
+
+
+
+export const NodeHeartbeatBody = zod.object({
+  "token": zod.string().min(nodeHeartbeatBodyTokenMin).max(nodeHeartbeatBodyTokenMax)
+})
+
+export const NodeHeartbeatResponse = zod.object({
+  "nodeId": zod.string(),
+  "name": zod.string(),
+  "type": zod.enum(['terminal', 'kiosk', 'boh', 'kds']),
+  "storeName": zod.string()
+})
+
+

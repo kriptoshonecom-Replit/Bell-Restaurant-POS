@@ -253,3 +253,37 @@ export const posAudit = pgTable("pos_audit", {
   detail: text("detail").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Back office: a banner (legal entity) has stores, and a store has nodes (physical units).
+export const posBanners = pgTable("pos_banners", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  legal: text("legal").notNull().default(""),
+});
+
+export const posStores = pgTable("pos_stores", {
+  id: text("id").primaryKey(),
+  bannerId: text("banner_id").notNull().references(() => posBanners.id, { onDelete: "restrict" }),
+  name: text("name").notNull(),
+  address: text("address").notNull().default(""),
+  phone: text("phone").notNull().default(""),
+  // Only what this store overrides; everything else is inherited from the banner.
+  settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}),
+  // The one store this Bell installation takes orders for.
+  isCurrent: boolean("is_current").notNull().default(false),
+});
+
+export const posNodes = pgTable("pos_nodes", {
+  id: text("id").primaryKey(),
+  storeId: text("store_id").notNull().references(() => posStores.id, { onDelete: "cascade" }),
+  type: text("type").notNull(),
+  name: text("name").notNull(),
+  config: jsonb("config").$type<Record<string, unknown>>().notNull().default({}),
+  // Keyed hashes; the pairing code and the unit's token are never stored.
+  pairCodeHash: text("pair_code_hash"),
+  pairExpiresAt: timestamp("pair_expires_at", { withTimezone: true }),
+  tokenHash: text("token_hash"),
+  pairedAt: timestamp("paired_at", { withTimezone: true }),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("pos_nodes_store_id_idx").on(table.storeId)]);

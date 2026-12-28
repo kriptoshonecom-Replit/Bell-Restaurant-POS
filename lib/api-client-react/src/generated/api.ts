@@ -36,14 +36,22 @@ import type {
   DeviceInput,
   DiscountInput,
   HealthStatus,
+  HeartbeatInput,
   ItemHoldInput,
   KitchenTicket,
   LoginInput,
   ManagerInput,
   Message,
   ModifierChangeInput,
+  NodeIdentity,
+  NodeInput,
+  NodeNameInput,
+  Office,
   OpenTableInput,
   OrderItemInput,
+  PairInput,
+  PairedNode,
+  PairingCode,
   PaymentSimulationInput,
   PaymentTransaction,
   PosActivity,
@@ -60,6 +68,7 @@ import type {
   SettingsInput,
   Shift,
   StaffInput,
+  StoreSettings,
   TableGroupInput,
   TableOrderSnapshot,
   TakeOverInput,
@@ -4253,4 +4262,713 @@ export function useListPosActivity<TData = Awaited<ReturnType<typeof listPosActi
 
 
 
+
+export const getGetOfficeUrl = () => {
+
+
+
+
+  return `/api/office`
+}
+
+/**
+ * @summary getOffice
+ */
+export const getOffice = async ( options?: Parameters<typeof customFetch>[1]): Promise<Office> => {
+
+  return customFetch<Office>(getGetOfficeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOfficeQueryKey = () => {
+    return [
+    `/api/office`
+    ] as const;
+    }
+
+
+export const getGetOfficeQueryOptions = <TData = Awaited<ReturnType<typeof getOffice>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOffice>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOfficeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOffice>>> = ({ signal }) => getOffice({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOffice>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOfficeQueryResult = NonNullable<Awaited<ReturnType<typeof getOffice>>>
+export type GetOfficeQueryError = ErrorType<ApiError>
+
+
+/** @summary getOffice */
+export function useGetOffice<TData = Awaited<ReturnType<typeof getOffice>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOffice>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOffice>>,
+          TError,
+          Awaited<ReturnType<typeof getOffice>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getOffice */
+export function useGetOffice<TData = Awaited<ReturnType<typeof getOffice>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOffice>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOffice>>,
+          TError,
+          Awaited<ReturnType<typeof getOffice>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getOffice */
+export function useGetOffice<TData = Awaited<ReturnType<typeof getOffice>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOffice>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getOffice */
+export function useGetOffice<TData = Awaited<ReturnType<typeof getOffice>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOffice>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOfficeQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetStoreSettingsUrl = (storeId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/settings`
+}
+
+/**
+ * @summary getStoreSettings
+ */
+export const getStoreSettings = async (storeId: string, options?: Parameters<typeof customFetch>[1]): Promise<StoreSettings> => {
+
+  return customFetch<StoreSettings>(getGetStoreSettingsUrl(storeId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStoreSettingsQueryKey = (storeId: string,) => {
+    return [
+    `/api/office/stores/${storeId}/settings`
+    ] as const;
+    }
+
+
+export const getGetStoreSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getStoreSettings>>, TError = ErrorType<ApiError>>(storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStoreSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStoreSettingsQueryKey(storeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStoreSettings>>> = ({ signal }) => getStoreSettings(storeId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: storeId !== null && storeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStoreSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetStoreSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getStoreSettings>>>
+export type GetStoreSettingsQueryError = ErrorType<ApiError>
+
+
+/** @summary getStoreSettings */
+export function useGetStoreSettings<TData = Awaited<ReturnType<typeof getStoreSettings>>, TError = ErrorType<ApiError>>(
+ storeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStoreSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStoreSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getStoreSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getStoreSettings */
+export function useGetStoreSettings<TData = Awaited<ReturnType<typeof getStoreSettings>>, TError = ErrorType<ApiError>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStoreSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStoreSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getStoreSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getStoreSettings */
+export function useGetStoreSettings<TData = Awaited<ReturnType<typeof getStoreSettings>>, TError = ErrorType<ApiError>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStoreSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getStoreSettings */
+export function useGetStoreSettings<TData = Awaited<ReturnType<typeof getStoreSettings>>, TError = ErrorType<ApiError>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStoreSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetStoreSettingsQueryOptions(storeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveStoreSettingsUrl = (storeId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/settings`
+}
+
+/**
+ * @summary saveStoreSettings
+ */
+export const saveStoreSettings = async (storeId: string,
+    storeSettings: StoreSettings, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getSaveStoreSettingsUrl(storeId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(storeSettings)
+  }
+);}
+
+
+
+
+
+export const getSaveStoreSettingsMutationKey = () => ['saveStoreSettings'] as const;
+
+export const getSaveStoreSettingsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStoreSettings>>, TError,SaveStoreSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveStoreSettings>>, TError,SaveStoreSettingsMutationVariables, TContext> => {
+
+const mutationKey = getSaveStoreSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveStoreSettings>>, SaveStoreSettingsMutationVariables> = (props) => {
+          const {storeId,data} = props ?? {};
+
+          return  saveStoreSettings(storeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveStoreSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof saveStoreSettings>>>
+    export type SaveStoreSettingsMutationBody = BodyType<StoreSettings>
+    export type SaveStoreSettingsMutationError = ErrorType<ApiError>
+    export type SaveStoreSettingsMutationVariables = {storeId: string;data: BodyType<StoreSettings>}
+
+    /** @summary saveStoreSettings */
+export const useSaveStoreSettings = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStoreSettings>>, TError,SaveStoreSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveStoreSettings>>,
+        TError,
+        SaveStoreSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveStoreSettingsMutationOptions(options), queryClient);
+    }
+
+export const getRegisterNodeUrl = (storeId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/nodes`
+}
+
+/**
+ * @summary registerNode
+ */
+export const registerNode = async (storeId: string,
+    nodeInput: NodeInput, options?: Parameters<typeof customFetch>[1]): Promise<PairingCode> => {
+
+  return customFetch<PairingCode>(getRegisterNodeUrl(storeId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nodeInput)
+  }
+);}
+
+
+
+
+
+export const getRegisterNodeMutationKey = () => ['registerNode'] as const;
+
+export const getRegisterNodeMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerNode>>, TError,RegisterNodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerNode>>, TError,RegisterNodeMutationVariables, TContext> => {
+
+const mutationKey = getRegisterNodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerNode>>, RegisterNodeMutationVariables> = (props) => {
+          const {storeId,data} = props ?? {};
+
+          return  registerNode(storeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterNodeMutationResult = NonNullable<Awaited<ReturnType<typeof registerNode>>>
+    export type RegisterNodeMutationBody = BodyType<NodeInput>
+    export type RegisterNodeMutationError = ErrorType<ApiError>
+    export type RegisterNodeMutationVariables = {storeId: string;data: BodyType<NodeInput>}
+
+    /** @summary registerNode */
+export const useRegisterNode = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerNode>>, TError,RegisterNodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerNode>>,
+        TError,
+        RegisterNodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterNodeMutationOptions(options), queryClient);
+    }
+
+export const getRenameNodeUrl = (nodeId: string,) => {
+
+
+
+
+  return `/api/office/nodes/${nodeId}/rename`
+}
+
+/**
+ * @summary renameNode
+ */
+export const renameNode = async (nodeId: string,
+    nodeNameInput: NodeNameInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getRenameNodeUrl(nodeId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nodeNameInput)
+  }
+);}
+
+
+
+
+
+export const getRenameNodeMutationKey = () => ['renameNode'] as const;
+
+export const getRenameNodeMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renameNode>>, TError,RenameNodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof renameNode>>, TError,RenameNodeMutationVariables, TContext> => {
+
+const mutationKey = getRenameNodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof renameNode>>, RenameNodeMutationVariables> = (props) => {
+          const {nodeId,data} = props ?? {};
+
+          return  renameNode(nodeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RenameNodeMutationResult = NonNullable<Awaited<ReturnType<typeof renameNode>>>
+    export type RenameNodeMutationBody = BodyType<NodeNameInput>
+    export type RenameNodeMutationError = ErrorType<ApiError>
+    export type RenameNodeMutationVariables = {nodeId: string;data: BodyType<NodeNameInput>}
+
+    /** @summary renameNode */
+export const useRenameNode = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renameNode>>, TError,RenameNodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof renameNode>>,
+        TError,
+        RenameNodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRenameNodeMutationOptions(options), queryClient);
+    }
+
+export const getRenewNodeCodeUrl = (nodeId: string,) => {
+
+
+
+
+  return `/api/office/nodes/${nodeId}/code`
+}
+
+/**
+ * @summary renewNodeCode
+ */
+export const renewNodeCode = async (nodeId: string, options?: Parameters<typeof customFetch>[1]): Promise<PairingCode> => {
+
+  return customFetch<PairingCode>(getRenewNodeCodeUrl(nodeId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRenewNodeCodeMutationKey = () => ['renewNodeCode'] as const;
+
+export const getRenewNodeCodeMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renewNodeCode>>, TError,RenewNodeCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof renewNodeCode>>, TError,RenewNodeCodeMutationVariables, TContext> => {
+
+const mutationKey = getRenewNodeCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof renewNodeCode>>, RenewNodeCodeMutationVariables> = (props) => {
+          const {nodeId} = props ?? {};
+
+          return  renewNodeCode(nodeId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RenewNodeCodeMutationResult = NonNullable<Awaited<ReturnType<typeof renewNodeCode>>>
+
+    export type RenewNodeCodeMutationError = ErrorType<ApiError>
+    export type RenewNodeCodeMutationVariables = {nodeId: string}
+
+    /** @summary renewNodeCode */
+export const useRenewNodeCode = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renewNodeCode>>, TError,RenewNodeCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof renewNodeCode>>,
+        TError,
+        RenewNodeCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRenewNodeCodeMutationOptions(options), queryClient);
+    }
+
+export const getUnpairNodeUrl = (nodeId: string,) => {
+
+
+
+
+  return `/api/office/nodes/${nodeId}/unpair`
+}
+
+/**
+ * @summary unpairNode
+ */
+export const unpairNode = async (nodeId: string, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getUnpairNodeUrl(nodeId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnpairNodeMutationKey = () => ['unpairNode'] as const;
+
+export const getUnpairNodeMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unpairNode>>, TError,UnpairNodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unpairNode>>, TError,UnpairNodeMutationVariables, TContext> => {
+
+const mutationKey = getUnpairNodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unpairNode>>, UnpairNodeMutationVariables> = (props) => {
+          const {nodeId} = props ?? {};
+
+          return  unpairNode(nodeId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnpairNodeMutationResult = NonNullable<Awaited<ReturnType<typeof unpairNode>>>
+
+    export type UnpairNodeMutationError = ErrorType<ApiError>
+    export type UnpairNodeMutationVariables = {nodeId: string}
+
+    /** @summary unpairNode */
+export const useUnpairNode = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unpairNode>>, TError,UnpairNodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unpairNode>>,
+        TError,
+        UnpairNodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUnpairNodeMutationOptions(options), queryClient);
+    }
+
+export const getPairNodeUrl = () => {
+
+
+
+
+  return `/api/nodes/pair`
+}
+
+/**
+ * @summary pairNode
+ */
+export const pairNode = async (pairInput: PairInput, options?: Parameters<typeof customFetch>[1]): Promise<PairedNode> => {
+
+  return customFetch<PairedNode>(getPairNodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pairInput)
+  }
+);}
+
+
+
+
+
+export const getPairNodeMutationKey = () => ['pairNode'] as const;
+
+export const getPairNodeMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pairNode>>, TError,PairNodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof pairNode>>, TError,PairNodeMutationVariables, TContext> => {
+
+const mutationKey = getPairNodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pairNode>>, PairNodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  pairNode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PairNodeMutationResult = NonNullable<Awaited<ReturnType<typeof pairNode>>>
+    export type PairNodeMutationBody = BodyType<PairInput>
+    export type PairNodeMutationError = ErrorType<ApiError>
+    export type PairNodeMutationVariables = {data: BodyType<PairInput>}
+
+    /** @summary pairNode */
+export const usePairNode = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pairNode>>, TError,PairNodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pairNode>>,
+        TError,
+        PairNodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPairNodeMutationOptions(options), queryClient);
+    }
+
+export const getNodeHeartbeatUrl = () => {
+
+
+
+
+  return `/api/nodes/heartbeat`
+}
+
+/**
+ * @summary nodeHeartbeat
+ */
+export const nodeHeartbeat = async (heartbeatInput: HeartbeatInput, options?: Parameters<typeof customFetch>[1]): Promise<NodeIdentity> => {
+
+  return customFetch<NodeIdentity>(getNodeHeartbeatUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(heartbeatInput)
+  }
+);}
+
+
+
+
+
+export const getNodeHeartbeatMutationKey = () => ['nodeHeartbeat'] as const;
+
+export const getNodeHeartbeatMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof nodeHeartbeat>>, TError,NodeHeartbeatMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof nodeHeartbeat>>, TError,NodeHeartbeatMutationVariables, TContext> => {
+
+const mutationKey = getNodeHeartbeatMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof nodeHeartbeat>>, NodeHeartbeatMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  nodeHeartbeat(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type NodeHeartbeatMutationResult = NonNullable<Awaited<ReturnType<typeof nodeHeartbeat>>>
+    export type NodeHeartbeatMutationBody = BodyType<HeartbeatInput>
+    export type NodeHeartbeatMutationError = ErrorType<ApiError>
+    export type NodeHeartbeatMutationVariables = {data: BodyType<HeartbeatInput>}
+
+    /** @summary nodeHeartbeat */
+export const useNodeHeartbeat = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof nodeHeartbeat>>, TError,NodeHeartbeatMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof nodeHeartbeat>>,
+        TError,
+        NodeHeartbeatMutationVariables,
+        TContext
+      > => {
+      return useMutation(getNodeHeartbeatMutationOptions(options), queryClient);
+    }
 
