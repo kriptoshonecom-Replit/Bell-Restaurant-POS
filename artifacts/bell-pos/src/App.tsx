@@ -728,7 +728,8 @@ function Home() {
               {tableSelectionMode && <div className="floor-table-selection-bar" data-testid="table-selection-banner">
                 <div className="floor-table-selection-copy">
                   <strong>{tableSelectionMode === 'attach' ? 'Attach tables' : 'Detach tables'}</strong>
-                  <span>{tableSelectionMode === 'attach' ? 'Select at least two tables to link them.' : 'Select linked tables to separate them.'} {selectedGroupTableIds.length} selected</span>
+                  <span>{tableSelectionMode === 'attach' ? 'Select at least two tables to link them.' : 'Select linked tables to separate them.'} </span>
+                  <span className="floor-table-selection-names" role="status">{selectedGroupTableIds.length === 0 ? 'None selected' : `${selectedGroupTableIds.length} selected: ${tables.filter((table) => selectedGroupTableIdSet.has(table.id)).map((table) => table.label).join(', ')}`}</span>
                 </div>
                 <div className="floor-table-selection-actions">
                   <button className="floor-selection-confirm" data-testid={`button-confirm-${tableSelectionMode}-tables`} onClick={tableSelectionMode === 'attach' ? attachSelectedTables : detachSelectedTables} disabled={tableSelectionMode === 'attach' ? selectedGroupTableIds.length < 2 : selectedGroupTableIds.length === 0}>{tableSelectionMode === 'attach' ? 'Attach selected' : 'Detach selected'}</button>
@@ -757,7 +758,7 @@ function Home() {
                       : table.label;
                   return <button
                     key={table.id}
-                    className={`floor-table ${table.shape} ${table.status} view-${floorTableView} ${table.id === selectedTableId ? 'selected' : ''} ${isGroupSelected ? 'multi-selected' : ''} ${groupNumber ? 'grouped' : ''}`}
+                    className={`floor-table ${table.shape} ${table.status} view-${floorTableView} ${tableSelectionMode === 'detach' && !groupNumber ? 'unselectable' : ''} ${table.id === selectedTableId ? 'selected' : ''} ${isGroupSelected ? 'multi-selected' : ''} ${groupNumber ? 'grouped' : ''}`}
                     style={{ left: `${table.x}%`, top: `${table.y}%` }}
                     data-testid={`table-${table.id}`}
                     aria-label={`${table.label}, ${table.status}, ${displayLabel}${groupNumber ? `, attached group ${groupNumber}` : ''}`}
@@ -766,6 +767,7 @@ function Home() {
                     onClick={() => handleFloorTableClick(table)}
                   >
                     <span className="floor-table-label">{displayLabel}</span>
+                    {isGroupSelected && <span className="floor-table-check" aria-hidden="true"><Check size={15} strokeWidth={3.5} /></span>}
                     {groupNumber && <span className="floor-table-group-badge">G{groupNumber}</span>}
                     <span className="floor-table-meta">{displayMeta}</span>
                   </button>;

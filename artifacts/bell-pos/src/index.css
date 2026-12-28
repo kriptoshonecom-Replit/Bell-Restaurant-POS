@@ -749,8 +749,9 @@ button { cursor: pointer; }
 .floor-quick-action.danger svg { color:var(--kiosk-danger-fg); }
 .floor-table-selection-bar { display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px;padding:8px 10px;border:1px solid hsl(var(--primary) / .42);border-radius:8px;background:hsl(var(--card)); }
 .floor-table-selection-copy { display:flex;flex-direction:column;gap:3px;min-width:0; }
-.floor-table-selection-copy strong { font-size:12px; }
-.floor-table-selection-copy span { color:hsl(var(--muted-foreground));font-size:10px; }
+.floor-table-selection-copy strong { font-size:14px; }
+.floor-table-selection-copy span { color:hsl(var(--muted-foreground));font-size:12px; }
+.floor-table-selection-copy .floor-table-selection-names { color:hsl(var(--foreground));font-size:13px;font-weight:700; }
 .floor-table-selection-actions { display:flex;flex:none;gap:6px; }
 .floor-selection-confirm,.floor-selection-cancel { min-height:32px;padding:0 10px;border:1px solid hsl(var(--border));border-radius:6px;background:hsl(var(--card));color:hsl(var(--foreground));font-size:11px;font-weight:700; }
 .floor-selection-confirm { border-color:hsl(var(--primary));background:hsl(var(--primary));color:hsl(var(--primary-foreground)); }
@@ -820,3 +821,9 @@ button { cursor: pointer; }
   .order-elapsed { display:none; }
   .order-header-tools .order-lock-button { width:40px; min-height:40px; padding:0; font-size:0; }
 }
+
+/* Table selection for attach/detach: specificity must beat the .kiosk-shell table status styles. */
+.kiosk-shell .floor-plan .floor-table.multi-selected { border:4px solid #38a8ff;background:#1769aa;color:#fff;box-shadow:0 0 0 4px rgba(56,168,255,.4),0 0 24px 8px rgba(56,168,255,.7); }
+.kiosk-shell .floor-plan .floor-table.multi-selected .floor-table-meta { color:#fff; }
+.kiosk-shell .floor-plan .floor-table.unselectable { opacity:.35; }
+.floor-table-check { position:absolute;top:-10px;left:-8px;display:grid;place-items:center;width:24px;height:24px;border:2px solid #fff;border-radius:50%;background:#1769aa;color:#fff; }
