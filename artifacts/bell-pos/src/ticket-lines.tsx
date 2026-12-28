@@ -12,7 +12,7 @@ type Props = {
   onHold: (item: PosOrderItem, held: boolean) => void;
 };
 
-const statusText = { new: 'Not sent', held: 'On hold', sent: 'Sent to kitchen', voided: 'Voided' };
+const statusText = { new: 'Not sent', held: 'On hold', sent: 'Sent', voided: 'Voided' };
 const stateOf = (item: PosOrderItem) => (item.held ? 'held' : item.status);
 const lineCents = (item: PosOrderItem) => (item.status === 'voided' ? 0 : (item.unitPriceCents + item.modifierPriceCents) * item.quantity);
 const choices = (item: PosOrderItem) => [...item.modifierSelections.map((modifier) => modifier.optionName), item.notes].filter(Boolean).join(' · ');
@@ -55,7 +55,7 @@ export function TicketLines({ items, locked, paidIds, onOpen, onDuplicate, onHol
         <span className="ticket-row-price">{money(live.reduce((sum, item) => sum + lineCents(item), 0))}</span>
         <span className="ticket-row-detail">
           {states.map((state, index) => state === 'sent'
-            ? <span className="ticket-sent-pill" key={state} aria-label={`${count(state)} sent to kitchen`}>{index > 0 && ' · '}{count(state)} sent to kitchen</span>
+            ? <span className="ticket-sent-pill" key={state} aria-label={`${count(state)} sent to kitchen`}>{index > 0 && ' · '}{count(state)} sent</span>
             : <span key={state}>{index > 0 ? ' · ' : ''}{count(state)} {statusText[state].toLowerCase()}</span>)}
           {new Set(live.map(choices)).size > 1 && <span> · mixed options</span>}
           {paid > 0 && !allPaid && <span> · {money(live.filter((item) => !isPaid(item)).reduce((sum, item) => sum + lineCents(item), 0))} unpaid</span>}
