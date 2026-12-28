@@ -135,6 +135,7 @@ function Home() {
   const [tableGroups, setTableGroups] = useState<FloorTableGroup[]>(getRememberedTableGroups);
   const [tableOwners, setTableOwners] = useState<Record<string, string>>(getRememberedTableOwners);
   const [transferOpen, setTransferOpen] = useState(false);
+  const [clockOutBlocked, setClockOutBlocked] = useState(false);
   const [transferCode, setTransferCode] = useState('');
   const [transferError, setTransferError] = useState('');
   const [quickOrder, setQuickOrder] = useState<PosOrder | null>(null);
@@ -344,6 +345,7 @@ function Home() {
     }
     setPinPurpose('unlock');
     setTransferOpen(false);
+    setClockOutBlocked(false);
     setPin('');
     setLoginError('');
     setNotice('');
@@ -378,8 +380,21 @@ function Home() {
     setPinPurpose('manager-approval');
     setKioskStep('pin');
   };
-  const beginClockOut = () => {
+  const beginClockOut = async () => {
     cancelTableSelection();
+    // Check against fresh table data; never allow clock out if it cannot be verified.
+    const latest = await bootstrap.refetch();
+    if (latest.isError || !latest.data) {
+      setNotice('');
+      setFloorNotice('Could not check your open tables. Try clocking out again.');
+      return;
+    }
+    if (latest.data.tables.some((table) => table.status === 'occupied' && ownerOf(table) === demoStaff?.name)) {
+      setNotice('');
+      setFloorNotice('');
+      setClockOutBlocked(true);
+      return;
+    }
     setPin('');
     setLoginError('');
     setNotice('');
@@ -906,6 +921,11 @@ function Home() {
         {screen === 'order' && !currentOrder && <section className="order-loading-state" data-testid="order-loading">{tableOrderQuery.isError ? <><strong>Could not load this ticket.</strong><button className="button" data-testid="button-retry-order" onClick={() => void tableOrderQuery.refetch()}>Retry</button></> : <><div className="skeleton" /><span>Opening your ticket…</span></>}<button className="button" data-testid="button-back-loading-order" onClick={() => setScreen('floor')}>Back to floor</button></section>}
       </main>
       </>}
+
+      {clockOutBlocked && <div className="shade" role="presentation"><section className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="clock-out-blocked-title" data-testid="dialog-clock-out-blocked">
+        <div className="dialog-head"><div><h2 id="clock-out-blocked-title">Can’t clock out yet</h2><div className="dialog-copy">Close or transfer your open tables first: <strong>{transferableTables.map((table) => table.label).join(', ')}</strong>.</div></div></div>
+        <div className="dialog-actions"><button className="button" data-testid="button-clock-out-back" onClick={() => setClockOutBlocked(false)}>Back to floor</button><button className="button primary" data-testid="button-clock-out-transfer" autoFocus onClick={() => { setClockOutBlocked(false); openTransfer(); }}>Transfer tables</button></div>
+      </section></div>}
 
       {transferOpen && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTransferOpen(false); }}><form className="dialog transfer-dialog" role="dialog" aria-modal="true" aria-labelledby="transfer-title" onSubmit={(event) => { event.preventDefault(); confirmTransfer(); }} onKeyDown={(event) => { if (event.key === 'Escape') setTransferOpen(false); }}>
         <div className="dialog-head"><div><h2 id="transfer-title">Table transfer</h2><div className="dialog-copy">New server: enter your PIN or swipe your card to take over {transferableTables.map((table) => table.label).join(', ')}.</div></div><button type="button" className="close-button" data-testid="button-close-transfer" onClick={() => setTransferOpen(false)} aria-label="Close"><X size={15} /></button></div>
