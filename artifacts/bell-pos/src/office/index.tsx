@@ -9,6 +9,8 @@ import { AdminSignIn } from './sign-in';
 import { FloorDesigner } from '@/floor-designer';
 import { Navigator } from './navigator';
 import { StoreSettings } from './store-settings';
+import { BannerSettings } from './banner-settings';
+import { MenuManagement } from '@/menu-manager';
 import { NodeSetup } from './node-setup';
 import './office.css';
 
@@ -34,6 +36,8 @@ export default function Office() {
     go: (page, storeId, nodeId) => setAt({ page, storeId, nodeId }),
     refresh: () => void qc.invalidateQueries({ queryKey: getGetOfficeQueryKey() }),
   };
+  if (at.page === 'BannerSettings') return <BannerSettings key={banner.id} {...props} />;
+  if (at.page === 'BannerMenus') return <Shell {...props} page="BannerMenus"><MenuManagement key={banner.id} bannerId={banner.id} /></Shell>;
   if (at.page === 'StoreSettings') return <StoreSettings key={store.id} {...props} />;
   if (at.page === 'NodeSetup') return <NodeSetup key={store.id} {...props} />;
   if (at.page === 'FloorPlans') return <FloorPage {...props} />;

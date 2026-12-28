@@ -34,7 +34,7 @@ const ORIGIN = {
   locked: { icon: Lock, text: "Locked by banner" },
 };
 
-function Control({ def, value, onChange }: { def: Def; value: Val; onChange: (v: Val) => void }) {
+export function Control({ def, value, onChange }: { def: Def; value: Val; onChange: (v: Val) => void }) {
   if (typeof value === "boolean") return <Switch on={value} label={def.label} text={value ? "Yes" : "No"} onChange={onChange} />;
   if (typeof value === "object" && "order" in value)
     return (
@@ -77,10 +77,10 @@ function Control({ def, value, onChange }: { def: Def; value: Val; onChange: (v:
 export function StoreSettings(props: PageProps) {
   const settings = useGetStoreSettings(props.store.id, { query: { queryKey: getGetStoreSettingsQueryKey(props.store.id), gcTime: 0, refetchOnWindowFocus: false } });
   if (!settings.data) return <Shell {...props} page="StoreSettings"><p className="muted">{settings.isError ? errorText(settings.error) : "Loading settings…"}</p></Shell>;
-  return <SettingsForm key={props.store.id} {...props} initial={settings.data.locals as Locals} />;
+  return <SettingsForm key={props.store.id} {...props} initial={settings.data.locals as Locals} fromBanner={(settings.data.banner ?? {}) as Locals} />;
 }
 
-function SettingsForm({ initial, ...props }: PageProps & { initial: Locals }) {
+function SettingsForm({ initial, fromBanner, ...props }: PageProps & { initial: Locals; fromBanner: Locals }) {
   const { banner, store, go, refresh } = props;
   const [saved, setSaved] = useState<Locals>(initial);
   const [draft, setDraft] = useState<Locals>(initial);
@@ -96,7 +96,7 @@ function SettingsForm({ initial, ...props }: PageProps & { initial: Locals }) {
   const custom: Def[] = Object.keys(draft)
     .filter((k) => k.startsWith("area:") && !BASE.some((d) => d.id === k))
     .map((k) => ({ id: k, section: "Service areas", label: k.slice(5), help: "Only in this store", kind: "area", banner: null }));
-  const defs = [...BASE, ...custom];
+  const defs = [...BASE.map((d) => ({ ...d, banner: fromBanner[d.id] ?? d.banner })), ...custom];
 
   const originOf = (d: Def): Origin => (d.locked ? "locked" : d.id in draft ? "local" : "inherited");
   const count = (o: Origin) => defs.filter((d) => originOf(d) === o).length;

@@ -1,13 +1,13 @@
 // Menu management for business managers: menus, categories, product groups and items.
 import { eq } from "drizzle-orm";
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Response } from "express";
 import {
   CreateCategoryBody, CreateMenuBody, CreateMenuItemBody, CreateProductGroupBody,
   SetMenuItemActiveBody, UpdateCategoryBody, UpdateMenuBody, UpdateMenuItemBody, UpdateProductGroupBody,
 } from "@workspace/api-zod";
-import { db, posCategories, posMenuItems, posMenus, posProductGroups, type PosMenuModifierGroup } from "@workspace/db";
-import { audit, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
-import { ensureMenu, nextSku } from "../lib/menu";
+import { db, posCategories, posMenuItems, posMenus, posProductGroups, posStores, type PosMenuModifierGroup } from "@workspace/db";
+import { audit, isAdmin, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
+import { bannerMenu, nextSku, storeMenu } from "../lib/menu";
 
 const router: IRouter = Router();
 
@@ -26,49 +26,86 @@ const found = <T>(entry: T | undefined): T => {
   return entry;
 };
 
-router.use("/admin/menu-setup", requireStaff, (_req, res, next) => {
-  if (!staffOf(res).isManager) {
-    res.status(403).json({ error: "Manager account required." });
+// The Bell administrator edits a banner's shared menus; a business manager edits the store's.
+router.use("/admin/menu-setup", (req, res, next) => {
+  const banner = req.header("x-bell-banner");
+  if (banner && isAdmin(req)) {
+    res.locals.banner = banner;
+    res.locals.actor = "bell-admin";
+    next();
     return;
   }
-  next();
+  void requireStaff(req, res, () => {
+    if (!staffOf(res).isManager) {
+      res.status(403).json({ error: "Manager account required." });
+      return;
+    }
+    res.locals.actor = staffOf(res).id;
+    next();
+  });
 });
 
+type Scope = Awaited<ReturnType<typeof bannerMenu>> & Partial<Awaited<ReturnType<typeof storeMenu>>>;
+const scoped = (res: Response): Promise<Scope> => (res.locals.banner ? bannerMenu(String(res.locals.banner)) : storeMenu());
+const actorOf = (res: Response) => String(res.locals.actor);
+const LOCKED = "This belongs to the banner's menu. It is changed in the back office.";
+/** Stores may not change the shape of a banner menu. */
+const ownMenu = (setup: Scope, res: Response, menuId: string | undefined) => {
+  if (!res.locals.banner && setup.menus.some((menu) => menu.id === menuId && menu.shared)) throw new Refusal(LOCKED, 403);
+};
+
+/** A store's change to a banner item: price and availability only, and only with permission. */
+async function override(setup: Scope, res: Response, id: string, change: { priceCents?: number; available?: boolean }): Promise<boolean> {
+  const item = setup.items.find((entry) => entry.id === id);
+  if (res.locals.banner || !item || !setup.sharedCategories?.has(item.categoryId!)) return false;
+  if (!setup.editable) throw new Refusal("The banner does not let this store change its menu items.", 403);
+  const next = { priceCents: item.priceCents, available: item.available, ...change };
+  await db.update(posStores).set({ menuOverrides: { ...setup.store!.menuOverrides, [id]: next } }).where(eq(posStores.id, setup.store!.id));
+  await audit(actorOf(res), "menu-override", id, `${item.name} ${next.priceCents} ${next.available ? "on" : "off"}`);
+  return true;
+}
+
 router.get("/admin/menu-setup", async (_req, res): Promise<void> => {
-  const { menus, categories, groups, items } = await ensureMenu();
-  res.json({ menus, categories, groups, items });
+  const { menus, categories, groups, items, editable } = await scoped(res);
+  res.json({ menus, categories, groups, items, editable: editable ?? true });
 });
 
 router.post("/admin/menu-setup/menus", async (req, res): Promise<void> => {
   const body = valid(CreateMenuBody.safeParse(req.body));
-  const { menus } = await ensureMenu();
+  const { menus } = await scoped(res);
   const id = `menu-${randomUUID()}`;
-  await db.insert(posMenus).values({ id, name: named(body.name, menus, null), active: body.active, sortOrder: menus.length });
-  await audit(staffOf(res).id, "menu-create", id, body.name);
+  await db.insert(posMenus).values({ id, name: named(body.name, menus, null), active: body.active, sortOrder: menus.length, bannerId: res.locals.banner ?? null });
+  await audit(actorOf(res), "menu-create", id, body.name);
   res.json({ message: "Menu added.", id });
 });
 router.post("/admin/menu-setup/menus/:id", async (req, res): Promise<void> => {
   const body = valid(UpdateMenuBody.safeParse(req.body));
-  const { menus } = await ensureMenu();
+  const setup = await scoped(res);
+  const { menus } = setup;
   const menu = found(menus.find((entry) => entry.id === req.params.id));
+  ownMenu(setup, res, menu.id);
   await db.update(posMenus).set({ name: named(body.name, menus, menu.id), active: body.active }).where(eq(posMenus.id, menu.id));
-  await audit(staffOf(res).id, "menu-change", menu.id, `${body.name}${body.active ? "" : " (off)"}`);
+  await audit(actorOf(res), "menu-change", menu.id, `${body.name}${body.active ? "" : " (off)"}`);
   res.json({ message: "Menu saved.", id: menu.id });
 });
 router.post("/admin/menu-setup/menus/:id/delete", async (req, res): Promise<void> => {
-  const { menus, categories } = await ensureMenu();
+  const setup = await scoped(res);
+  const { menus, categories } = setup;
   const menu = found(menus.find((entry) => entry.id === req.params.id));
-  if (menus.length < 2) throw new Refusal("Keep at least one menu.");
+  ownMenu(setup, res, menu.id);
+  if (!res.locals.banner && menus.length < 2) throw new Refusal("Keep at least one menu.");
   if (categories.some((entry) => entry.menuId === menu.id)) throw new Refusal("Remove its categories first.");
   await db.delete(posMenus).where(eq(posMenus.id, menu.id));
-  await audit(staffOf(res).id, "menu-delete", menu.id, menu.name);
+  await audit(actorOf(res), "menu-delete", menu.id, menu.name);
   res.json({ message: "Menu removed.", id: menu.id });
 });
 
 router.post("/admin/menu-setup/categories", async (req, res): Promise<void> => {
   const body = valid(CreateCategoryBody.safeParse(req.body));
-  const { menus, categories } = await ensureMenu();
+  const setup = await scoped(res);
+  const { menus, categories } = setup;
   found(menus.find((entry) => entry.id === body.menuId));
+  ownMenu(setup, res, body.menuId);
   if (body.parentId && !categories.some((entry) => entry.id === body.parentId && entry.menuId === body.menuId && !entry.parentId)) throw new Refusal("Sub-categories go one level deep.", 400);
   const id = `category-${randomUUID()}`;
   const name = named(body.name, categories.filter((entry) => entry.menuId === body.menuId && entry.parentId === body.parentId), null);
@@ -77,16 +114,20 @@ router.post("/admin/menu-setup/categories", async (req, res): Promise<void> => {
 });
 router.post("/admin/menu-setup/categories/:id", async (req, res): Promise<void> => {
   const body = valid(UpdateCategoryBody.safeParse(req.body));
-  const { categories } = await ensureMenu();
+  const setup = await scoped(res);
+  const { categories } = setup;
   const category = found(categories.find((entry) => entry.id === req.params.id));
+  ownMenu(setup, res, category.menuId);
   const name = named(body.name, categories.filter((entry) => entry.menuId === category.menuId && entry.parentId === category.parentId), category.id);
   await db.update(posCategories).set({ name }).where(eq(posCategories.id, category.id));
   await db.update(posMenuItems).set({ category: name }).where(eq(posMenuItems.categoryId, category.id));
   res.json({ message: `${name} saved.`, id: category.id });
 });
 router.post("/admin/menu-setup/categories/:id/delete", async (req, res): Promise<void> => {
-  const { categories, items } = await ensureMenu();
+  const setup = await scoped(res);
+  const { categories, items } = setup;
   const category = found(categories.find((entry) => entry.id === req.params.id));
+  ownMenu(setup, res, category.menuId);
   if (categories.some((entry) => entry.parentId === category.id)) throw new Refusal("Remove its sub-categories first.");
   if (items.some((item) => item.categoryId === category.id)) throw new Refusal("Move or remove its items first.");
   await db.delete(posCategories).where(eq(posCategories.id, category.id));
@@ -95,25 +136,25 @@ router.post("/admin/menu-setup/categories/:id/delete", async (req, res): Promise
 
 router.post("/admin/menu-setup/groups", async (req, res): Promise<void> => {
   const body = valid(CreateProductGroupBody.safeParse(req.body));
-  const { groups } = await ensureMenu();
+  const { groups } = await scoped(res);
   const id = `group-${randomUUID()}`;
   await db.insert(posProductGroups).values({ id, name: named(body.name, groups, null), taxRateBps: body.taxRateBps });
-  await audit(staffOf(res).id, "group-add", id, `${body.name} ${body.taxRateBps ?? "store rate"}`);
+  await audit(actorOf(res), "group-add", id, `${body.name} ${body.taxRateBps ?? "store rate"}`);
   res.json({ message: "Group added.", id });
 });
 router.post("/admin/menu-setup/groups/:id", async (req, res): Promise<void> => {
   const body = valid(UpdateProductGroupBody.safeParse(req.body));
-  const { groups } = await ensureMenu();
+  const { groups } = await scoped(res);
   const group = found(groups.find((entry) => entry.id === req.params.id));
   await db.update(posProductGroups).set({ name: named(body.name, groups, group.id), taxRateBps: body.taxRateBps }).where(eq(posProductGroups.id, group.id));
-  await audit(staffOf(res).id, "group-change", group.id, `${body.name} ${body.taxRateBps ?? "store rate"}`);
+  await audit(actorOf(res), "group-change", group.id, `${body.name} ${body.taxRateBps ?? "store rate"}`);
   res.json({ message: "Group saved.", id: group.id });
 });
 router.post("/admin/menu-setup/groups/:id/delete", async (req, res): Promise<void> => {
-  const { groups, items } = await ensureMenu();
+  const { groups, items } = await scoped(res);
   const group = found(groups.find((entry) => entry.id === req.params.id));
   if (groups.length < 2) throw new Refusal("Keep at least one group.");
-  if (items.some((item) => item.groupId === group.id)) throw new Refusal("Move its items to another group first.");
+  if (items.some((item) => item.groupId === group.id) || (await db.select().from(posMenuItems).where(eq(posMenuItems.groupId, group.id))).some((item) => !item.archived)) throw new Refusal("Move its items to another group first.");
   await db.delete(posProductGroups).where(eq(posProductGroups.id, group.id));
   res.json({ message: "Group removed.", id: group.id });
 });
@@ -128,10 +169,12 @@ function checkedModifiers(groups: PosMenuModifierGroup[]): PosMenuModifierGroup[
   return groups;
 }
 
-async function itemRow(input: ReturnType<typeof CreateMenuItemBody.parse>, id: string | null) {
-  const { categories, groups, items } = await ensureMenu();
+async function itemRow(res: Response, input: ReturnType<typeof CreateMenuItemBody.parse>, id: string | null) {
+  const setup = await scoped(res);
+  const { categories, groups, items } = setup;
   if (id) found(items.find((item) => item.id === id));
   const category = found(categories.find((entry) => entry.id === input.categoryId));
+  ownMenu(setup, res, category.menuId);
   found(groups.find((entry) => entry.id === input.groupId));
   // Archived items keep their SKU, so it is never handed out twice.
   const all = await db.select().from(posMenuItems);
@@ -147,30 +190,42 @@ async function itemRow(input: ReturnType<typeof CreateMenuItemBody.parse>, id: s
 }
 
 router.post("/admin/menu-setup/items", async (req, res): Promise<void> => {
-  const row = await itemRow(valid(CreateMenuItemBody.safeParse(req.body)), null);
+  const row = await itemRow(res, valid(CreateMenuItemBody.safeParse(req.body)), null);
   const id = `item-${randomUUID()}`;
   await db.insert(posMenuItems).values({ id, ...row });
-  await audit(staffOf(res).id, "menu-add", id, `${row.sku} ${row.name}`);
+  await audit(actorOf(res), "menu-add", id, `${row.sku} ${row.name}`);
   res.json({ message: `${row.name} added.`, id });
 });
 router.post("/admin/menu-setup/items/:id", async (req, res): Promise<void> => {
   const id = String(req.params.id);
-  const row = await itemRow(valid(UpdateMenuItemBody.safeParse(req.body)), id);
+  const input = valid(UpdateMenuItemBody.safeParse(req.body));
+  if (await override(await scoped(res), res, id, { priceCents: input.priceCents, available: input.available })) {
+    res.json({ message: "Price and availability saved for this store.", id });
+    return;
+  }
+  const row = await itemRow(res, input, id);
   await db.update(posMenuItems).set(row).where(eq(posMenuItems.id, id));
-  await audit(staffOf(res).id, "menu-edit", id, `${row.sku} ${row.name} ${row.priceCents}`);
+  await audit(actorOf(res), "menu-edit", id, `${row.sku} ${row.name} ${row.priceCents}`);
   res.json({ message: `${row.name} saved.`, id });
 });
 router.post("/admin/menu-setup/items/:id/active", async (req, res): Promise<void> => {
   const { active } = valid(SetMenuItemActiveBody.safeParse(req.body));
-  const [item] = await db.update(posMenuItems).set({ available: active }).where(eq(posMenuItems.id, String(req.params.id))).returning();
-  found(item);
+  const setup = await scoped(res);
+  const current = found(setup.items.find((entry) => entry.id === req.params.id));
+  if (await override(setup, res, current.id, { available: active })) {
+    res.json({ message: `${current.name} ${active ? "available" : "hidden"} in this store.`, id: current.id });
+    return;
+  }
+  const [item] = await db.update(posMenuItems).set({ available: active }).where(eq(posMenuItems.id, current.id)).returning();
   await audit(staffOf(res).id, active ? "menu-on" : "menu-off", item.id, item.name);
   res.json({ message: `${item.name} ${active ? "available" : "hidden"}.`, id: item.id });
 });
 router.post("/admin/menu-setup/items/:id/delete", async (req, res): Promise<void> => {
-  const [item] = await db.update(posMenuItems).set({ archived: true, available: false }).where(eq(posMenuItems.id, String(req.params.id))).returning();
-  found(item);
-  await audit(staffOf(res).id, "menu-remove", item.id, item.name);
+  const setup = await scoped(res);
+  const current = found(setup.items.find((entry) => entry.id === req.params.id));
+  ownMenu(setup, res, setup.categories.find((entry) => entry.id === current.categoryId)?.menuId);
+  const [item] = await db.update(posMenuItems).set({ archived: true, available: false }).where(eq(posMenuItems.id, current.id)).returning();
+  await audit(actorOf(res), "menu-remove", item.id, item.name);
   res.json({ message: `${item.name} removed.`, id: item.id });
 });
 

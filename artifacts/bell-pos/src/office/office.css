@@ -283,3 +283,6 @@
 .bo-status.waiting { color: hsl(var(--primary)); }
 .bo-status.waiting::before { background: none; border: 2px dashed currentColor; }
 .bo button.bo-link { border: 0; background: none; padding: 0 12px; min-height: 40px; text-align: left; color: hsl(var(--muted-foreground)); }
+
+.bo-brow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid hsl(var(--border)); }
+.bo-brow > span { flex: 1 1 260px; }

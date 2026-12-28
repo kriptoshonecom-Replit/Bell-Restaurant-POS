@@ -1,5 +1,5 @@
 import { asc, eq, sql } from "drizzle-orm";
-import { db, posCategories, posMenuItems, posMenus, posProductGroups } from "@workspace/db";
+import { db, posBanners, posCategories, posMenuItems, posMenus, posProductGroups, posStores } from "@workspace/db";
 import { randomUUID } from "./auth";
 
 const DRINKS = /drink|cocktail|wine|beer|coffee|beverage/i;
@@ -29,7 +29,7 @@ export async function ensureMenu() {
       if (item.archived || (item.sku && item.categoryId && item.groupId)) continue;
       let category = categories.find((entry) => entry.id === item.categoryId) ?? categories.find((entry) => !entry.parentId && entry.name === item.category);
       if (!category) {
-        [category] = await tx.insert(posCategories).values({ id: `category-${randomUUID()}`, menuId: menus[0].id, name: item.category }).returning();
+        [category] = await tx.insert(posCategories).values({ id: `category-${randomUUID()}`, menuId: (menus.find((entry) => !entry.bannerId) ?? menus[0]).id, name: item.category }).returning();
         categories.push(category);
       }
       const group = groups.find((entry) => entry.name === (DRINKS.test(item.category) ? "Drinks" : "Food")) ?? groups[0];
@@ -41,3 +41,33 @@ export async function ensureMenu() {
     return { menus, categories, groups, items: items.filter((item) => !item.archived) };
   });
 }
+
+/** The menus one set of screens may see, with their categories and items. */
+function only(all: Awaited<ReturnType<typeof ensureMenu>>, keep: (bannerId: string | null) => boolean) {
+  const menus = all.menus.filter((menu) => keep(menu.bannerId)).map((menu) => ({ ...menu, shared: Boolean(menu.bannerId) }));
+  const categories = all.categories.filter((category) => menus.some((menu) => menu.id === category.menuId));
+  const items = all.items.filter((item) => categories.some((category) => category.id === item.categoryId));
+  return { menus, categories, groups: all.groups, items };
+}
+
+// In the back office these are the banner's own menus, so nothing is "shared" there.
+export async function bannerMenu(bannerId: string) {
+  const menu = only(await ensureMenu(), (id) => id === bannerId);
+  return { ...menu, menus: menu.menus.map((entry) => ({ ...entry, shared: false })) };
+}
+
+/** This Bell's store: its own menus and its banner's, with the store's permitted price changes. */
+export async function storeMenu() {
+  const all = await ensureMenu();
+  const [store] = await db.select().from(posStores).where(eq(posStores.isCurrent, true));
+  const [banner] = store ? await db.select().from(posBanners).where(eq(posBanners.id, store.bannerId)) : [];
+  const menu = only(all, (id) => !id || id === banner?.id);
+  const editable = Boolean(banner?.allow.menu);
+  const shared = new Set(menu.categories.filter((category) => menu.menus.some((entry) => entry.shared && entry.id === category.menuId)).map((category) => category.id));
+  // Without permission the banner's values apply; the store's are kept for if it returns.
+  const items = menu.items.map((item) => ({ ...item, ...(editable && shared.has(item.categoryId!) ? store!.menuOverrides[item.id] : {}) }));
+  return { ...menu, items, editable, sharedCategories: shared, store };
+}
+
+/** The item as this store sells it, or nothing when it is hidden or not on its menus. */
+export const sellable = async (id: string) => (await storeMenu()).items.find((item) => item.id === id && item.available);

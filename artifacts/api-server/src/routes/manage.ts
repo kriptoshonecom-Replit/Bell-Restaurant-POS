@@ -17,6 +17,7 @@ import { db, posDevices, posPayments, posOrderItems, posOrders, posPrintJobs, po
 import { audit, credentialHash, openShift, randomUUID, Refusal, requireKitchen, requireManagerCode, requireStaff, staffOf } from "../lib/auth";
 import { buildReport, closeShift, lastSettlement, saveReport } from "../lib/reports";
 import { releasePending } from "../lib/stripe";
+import { currentBanner } from "../lib/banner";
 import { activeStatuses, loadOrder, settle, storeTaxBps } from "../lib/orders";
 import { capturePayment, failure, intentOf, testStripe } from "../lib/stripe";
 
@@ -82,7 +83,11 @@ router.post("/pos/orders/:orderId/picked-up", requireStaff, async (req, res): Pr
   res.json({ message: "Picked up." });
 });
 
-router.use("/admin", requireStaff, requireManager);
+// Menu setup guards itself, because the back office also edits banner menus there.
+router.use("/admin", (req, res, next) => {
+  if (req.path.startsWith("/menu-setup")) next();
+  else void requireStaff(req, res, () => requireManager(req, res, next));
+});
 
 // Changing money after a check is closed needs a manager working in the Manager role.
 async function requireManagerRole(staffId: string): Promise<void> {
@@ -372,6 +377,8 @@ router.post("/admin/staff/:staffId/active", async (req, res): Promise<void> => {
 
 router.post("/admin/settings", async (req, res): Promise<void> => {
   const { taxRateBps } = valid(UpdateSettingsBody.safeParse(req.body));
+  const banner = await currentBanner();
+  if (banner?.settings["tax-rate"] !== undefined && !banner.allow.tax) throw new Refusal("The tax rate is set by the banner. This store may not change it.", 403);
   await db.insert(posSettings).values({ id: "store", taxRateBps }).onConflictDoUpdate({ target: posSettings.id, set: { taxRateBps } });
   await audit(staffOf(res).id, "tax-rate", "store", String(taxRateBps));
   res.json({ message: "Tax rate saved." });

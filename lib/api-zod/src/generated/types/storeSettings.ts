@@ -5,8 +5,10 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+import type { StoreSettingsBanner } from './storeSettingsBanner';
 import type { StoreSettingsLocals } from './storeSettingsLocals';
 
 export interface StoreSettings {
   locals: StoreSettingsLocals;
+  banner?: StoreSettingsBanner;
 }

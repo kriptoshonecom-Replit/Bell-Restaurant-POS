@@ -15,4 +15,5 @@ export interface MenuSetup {
   categories: MenuCategory[];
   groups: ProductGroup[];
   items: MenuItem[];
+  editable?: boolean;
 }

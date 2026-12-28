@@ -14,6 +14,7 @@ export interface Menu {
   id: string;
   name: string;
   active: boolean;
+  shared?: boolean;
 }
 
 export interface MenuCategory {
@@ -74,6 +75,7 @@ export interface MenuSetup {
   categories: MenuCategory[];
   groups: ProductGroup[];
   items: MenuItem[];
+  editable?: boolean;
 }
 
 export interface MenuInput {
@@ -291,8 +293,11 @@ export interface Office {
 
 export type StoreSettingsLocals = { [key: string]: unknown };
 
+export type StoreSettingsBanner = { [key: string]: unknown };
+
 export interface StoreSettings {
   locals: StoreSettingsLocals;
+  banner?: StoreSettingsBanner;
 }
 
 export type NodeInputConfig = { [key: string]: unknown };
@@ -898,6 +903,34 @@ export interface Brand {
      * @nullable
      */
   logo: string | null;
+}
+
+export interface BrandState {
+  own: Brand;
+  inherited: Brand;
+  locked: boolean;
+}
+
+export interface StorePermissions {
+  look: boolean;
+  menu: boolean;
+  tax: boolean;
+}
+
+export type BannerSetupSettings = { [key: string]: unknown };
+
+export interface BannerSetup {
+  settings: BannerSetupSettings;
+  brand: Brand;
+  allow: StorePermissions;
+}
+
+export type BannerChangeSettings = { [key: string]: unknown };
+
+export interface BannerChange {
+  settings?: BannerChangeSettings;
+  brand?: Brand;
+  allow?: StorePermissions;
 }
 
 export interface Message {

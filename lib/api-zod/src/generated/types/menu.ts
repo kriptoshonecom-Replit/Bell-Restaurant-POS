@@ -10,4 +10,5 @@ export interface Menu {
   id: string;
   name: string;
   active: boolean;
+  shared?: boolean;
 }

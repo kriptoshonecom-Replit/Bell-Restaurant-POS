@@ -31,7 +31,7 @@ import { db, posDevices, posMenuItems, posOrderItems, posOrders, posPayments, po
 import { audit, findByCode, randomUUID, Refusal, requireManagerCode, requireStaff, shiftOf, staffOf } from "../lib/auth";
 import { releasePending } from "../lib/stripe";
 import { ensureFloors } from "../lib/floors";
-import { ensureMenu } from "../lib/menu";
+import { sellable, storeMenu } from "../lib/menu";
 import { ensureDemoData } from "../lib/demo-data";
 import { activeStatuses, activeTableOrder, checkSplit, editableOrder, requireAccess, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item, type Order, readyOrders } from "../lib/orders";
 
@@ -128,7 +128,7 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
   const staff = staffOf(res);
   const shift = await shiftOf(res);
   const floors = await ensureFloors();
-  const setup = await ensureMenu();
+  const setup = await storeMenu();
   const menus = setup.menus.filter((entry) => entry.active);
   const categories = setup.categories.filter((entry) => menus.some((menu) => menu.id === entry.menuId));
   const [tables, orders, payments, activity, owners, taxBps] = await Promise.all([
@@ -258,10 +258,7 @@ router.post("/pos/orders/:orderId/items", async (req, res): Promise<void> => {
   const { order } = await editableOrder(orderId, staffOf(res));
   // Seat 0 holds items the whole table shares.
   if (body.data.seatNumber > order.guestCount) throw new Refusal("Seat number exceeds guest count.", 400);
-  const [menuItem] = await db
-    .select()
-    .from(posMenuItems)
-    .where(and(eq(posMenuItems.id, body.data.menuItemId), eq(posMenuItems.available, true)));
+  const menuItem = await sellable(body.data.menuItemId);
   if (!menuItem) throw new Refusal("Menu item not found or unavailable.", 404);
 
   const selections = chooseModifiers(menuItem.modifierGroups, body.data.modifierOptionIds ?? [], true);
@@ -308,7 +305,7 @@ router.post("/pos/orders/:orderId/items/:itemId/duplicate", async (req, res): Pr
   const { items } = await editableOrder(orderId, staffOf(res));
   const source = items.find((entry) => entry.id === itemId);
   if (!source || source.status === "voided") throw new Refusal("Order item not found.", 404);
-  const [menuItem] = await db.select().from(posMenuItems).where(and(eq(posMenuItems.id, source.menuItemId), eq(posMenuItems.available, true)));
+  const menuItem = await sellable(source.menuItemId);
   if (!menuItem) throw new Refusal("This item is no longer available.");
   const [copy] = await db
     .insert(posOrderItems)

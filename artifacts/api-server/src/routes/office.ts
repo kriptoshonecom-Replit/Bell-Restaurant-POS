@@ -2,12 +2,13 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type RequestHandler } from "express";
-import { NodeHeartbeatBody, OfficeSignInBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveBrandBody, SaveFloorPlanBody, SaveStoreSettingsBody } from "@workspace/api-zod";
+import { NodeHeartbeatBody, OfficeSignInBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveBannerBody, SaveBrandBody, SaveFloorPlanBody, SaveStoreSettingsBody } from "@workspace/api-zod";
 import { db, posBanners, posFloors, posNodes, posOrders, posTables, type PosFloorElement, posSettings, posStores } from "@workspace/db";
 import { defaultArea, problem, SETTINGS, type Area, type Locals } from "@workspace/db/store-settings";
 import { adminSignIn, audit, credentialHash, isAdmin, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
 import { activeStatuses, storeTaxBps } from "../lib/orders";
 import { ensureFloors } from "../lib/floors";
+import { bannerOf, currentStore, lookOf, type Look } from "../lib/banner";
 
 const router: IRouter = Router();
 const CODE_MS = 15 * 60 * 1000;
@@ -53,12 +54,21 @@ async function ensureOffice(): Promise<void> {
   });
 }
 
+const TAX = SETTINGS.find((def) => def.id === "tax-rate")!.banner as string;
+const bannerRate = (banner?: typeof posBanners.$inferSelect) => String(banner?.settings["tax-rate"] ?? TAX);
+const setTax = async (rate: string, actor: string) => {
+  const taxRateBps = Math.round(Number(rate) * 100);
+  if (taxRateBps === await storeTaxBps()) return;
+  await db.insert(posSettings).values({ id: "store", taxRateBps }).onConflictDoUpdate({ target: posSettings.id, set: { taxRateBps } });
+  await audit(actor, "tax-rate", "store", String(taxRateBps));
+};
+
 /** The tax the POS charges is the single source for the current store's rate. */
 async function localsOf(store: typeof posStores.$inferSelect): Promise<Locals> {
   const locals: Locals = { ...(store.settings as Locals), name: store.name, address: store.address, phone: store.phone };
   if (store.isCurrent) {
     const rate = String((await storeTaxBps()) / 100);
-    if (rate === SETTINGS.find((def) => def.id === "tax-rate")!.banner) delete locals["tax-rate"];
+    if (rate === bannerRate(await bannerOf(store))) delete locals["tax-rate"];
     else locals["tax-rate"] = rate;
   }
   return locals;
@@ -135,11 +145,11 @@ router.get("/office", async (_req, res): Promise<void> => {
     db.select().from(posNodes).orderBy(asc(posNodes.createdAt)),
   ]);
   res.json({
-    banners: banners.map(({ id, name, legal }) => ({
+    banners: banners.map(({ id, name, legal, settings }) => ({
       id, name, legal,
       stores: stores.filter((store) => store.bannerId === id).map((store) => ({
         id: store.id, name: store.name, address: store.address, phone: store.phone, current: store.isCurrent,
-        areas: areasOf(store.settings),
+        areas: areasOf({ ...settings, ...store.settings }),
         nodes: nodes.filter((node) => node.storeId === store.id).map((node) => ({
           id: node.id, type: node.type, name: node.name, use: useOf(node),
           status: !node.tokenHash ? "waiting" : node.lastSeenAt && Date.now() - node.lastSeenAt.getTime() < ONLINE_MS ? "online" : "offline",
@@ -151,39 +161,99 @@ router.get("/office", async (_req, res): Promise<void> => {
   });
 });
 
-const brandOf = (store?: typeof posStores.$inferSelect) => ({ primary: store?.brand.primary ?? null, base: store?.brand.base ?? null, logo: store?.brand.logo ?? null });
-const currentStore = async () => (await db.select().from(posStores).where(eq(posStores.isCurrent, true)))[0];
+function checkedLook(input: unknown): Look {
+  const look = valid(SaveBrandBody.safeParse(input));
+  // Only picture data: an address here would make every terminal load it from elsewhere.
+  if (look.logo && !/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(look.logo)) throw new Refusal("Use a PNG, JPG or WebP picture for the logo.", 400);
+  return look;
+}
 
 async function saveBrandOf(store: typeof posStores.$inferSelect, input: unknown, actor: string) {
-  const brand = valid(SaveBrandBody.safeParse(input));
-  // Only picture data: an address here would make every terminal load it from elsewhere.
-  if (brand.logo && !/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(brand.logo)) throw new Refusal("Use a PNG, JPG or WebP picture for the logo.", 400);
-  await db.update(posStores).set({ brand }).where(eq(posStores.id, store.id));
+  await db.update(posStores).set({ brand: checkedLook(input) }).where(eq(posStores.id, store.id));
   await audit(actor, "store-brand", store.id, store.name);
   return { message: `${store.name} look saved.` };
 }
 
+const brandState = async (store?: typeof posStores.$inferSelect) => {
+  const { own, inherited, locked } = lookOf(store, await bannerOf(store));
+  return { own, inherited, locked };
+};
+
 // Read before anyone signs in, so the welcome screen already wears the store's look.
 router.get("/brand", async (_req, res): Promise<void> => {
-  res.json(brandOf(await currentStore()));
+  const store = await currentStore();
+  res.json(lookOf(store, await bannerOf(store)).effective);
 });
 
 // A business manager changes the store this Bell runs. /admin is already manager-only.
+router.get("/admin/brand", async (_req, res): Promise<void> => {
+  await ensureOffice();
+  res.json(await brandState(await currentStore()));
+});
+
 router.post("/admin/brand", async (req, res): Promise<void> => {
   await ensureOffice();
-  res.json(await saveBrandOf(await currentStore(), req.body, staffOf(res).id));
+  const store = await currentStore();
+  if ((await brandState(store)).locked) throw new Refusal("The look is set by the banner. This store may not change it.", 403);
+  res.json(await saveBrandOf(store, req.body, staffOf(res).id));
 });
 
 router.get("/office/stores/:storeId/brand", async (req, res): Promise<void> => {
-  res.json(brandOf(await findStore(String(req.params.storeId))));
+  res.json(await brandState(await findStore(String(req.params.storeId))));
 });
 
 router.post("/office/stores/:storeId/brand", async (req, res): Promise<void> => {
   res.json(await saveBrandOf(await findStore(String(req.params.storeId)), req.body, String(res.locals.actor)));
 });
 
+async function findBanner(id: string) {
+  const [banner] = await db.select().from(posBanners).where(eq(posBanners.id, id));
+  if (!banner) throw new Refusal("Banner not found.", 404);
+  return banner;
+}
+
+router.get("/office/banners/:bannerId", async (req, res): Promise<void> => {
+  const banner = await findBanner(String(req.params.bannerId));
+  res.json({
+    settings: banner.settings,
+    brand: lookOf(undefined, banner).inherited,
+    allow: { look: Boolean(banner.allow.look), menu: Boolean(banner.allow.menu), tax: Boolean(banner.allow.tax) },
+  });
+});
+
+router.post("/office/banners/:bannerId", async (req, res): Promise<void> => {
+  const body = valid(SaveBannerBody.safeParse(req.body));
+  const banner = await findBanner(String(req.params.bannerId));
+  for (const [key, value] of Object.entries(body.settings ?? {})) {
+    const def = SETTINGS.find((entry) => entry.id === key);
+    // Name, address and phone belong to each store.
+    if (!def || def.banner === null) throw new Refusal("That setting cannot be changed here.", 400);
+    const error = problem(def, value);
+    if (error) throw new Refusal(error, 400);
+  }
+  const next = {
+    settings: body.settings ?? banner.settings,
+    brand: body.brand ? checkedLook(body.brand) : banner.brand,
+    allow: body.allow ?? banner.allow,
+  };
+  const store = await currentStore();
+  const runs = store?.bannerId === banner.id;
+  const inherited = runs && String((await storeTaxBps()) / 100) === bannerRate(banner);
+  await db.update(posBanners).set(next).where(eq(posBanners.id, banner.id));
+  if (runs) {
+    const rate = bannerRate({ ...banner, ...next });
+    const changed = rate !== bannerRate(banner);
+    const forced = next.settings["tax-rate"] !== undefined && !next.allow.tax && (changed || Boolean(banner.allow.tax));
+    // A store that was following the banner keeps following it.
+    if (forced || (inherited && changed)) await setTax(rate, String(res.locals.actor));
+  }
+  await audit(String(res.locals.actor), "banner-settings", banner.id, banner.name);
+  res.json({ message: `${banner.name} saved.` });
+});
+
 router.get("/office/stores/:storeId/settings", async (req, res): Promise<void> => {
-  res.json({ locals: await localsOf(await findStore(String(req.params.storeId))) });
+  const store = await findStore(String(req.params.storeId));
+  res.json({ locals: await localsOf(store), banner: (await bannerOf(store))?.settings ?? {} });
 });
 
 router.post("/office/stores/:storeId/settings", async (req, res): Promise<void> => {
@@ -203,11 +273,7 @@ router.post("/office/stores/:storeId/settings", async (req, res): Promise<void> 
   const settings = Object.fromEntries(Object.entries(locals).filter(([key]) => !(COLUMNS as readonly string[]).includes(key)));
   await db.update(posStores).set({ name, address: String(locals.address).trim(), phone: String(locals.phone).trim(), settings }).where(eq(posStores.id, store.id));
   if (store.isCurrent) {
-    const taxRateBps = Math.round(Number(locals["tax-rate"] ?? SETTINGS.find((def) => def.id === "tax-rate")!.banner) * 100);
-    if (taxRateBps !== await storeTaxBps()) {
-      await db.insert(posSettings).values({ id: "store", taxRateBps }).onConflictDoUpdate({ target: posSettings.id, set: { taxRateBps } });
-      await audit(String(res.locals.actor), "tax-rate", "store", String(taxRateBps));
-    }
+    await setTax(String(locals["tax-rate"] ?? bannerRate(await bannerOf(store))), String(res.locals.actor));
   }
   await audit(String(res.locals.actor), "store-settings", store.id, name);
   res.json({ message: `${name} settings saved.` });

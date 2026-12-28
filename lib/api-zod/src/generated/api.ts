@@ -88,7 +88,8 @@ export const GetPosBootstrapResponse = zod.object({
   "menus": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "active": zod.boolean()
+  "active": zod.boolean(),
+  "shared": zod.boolean().optional()
 })),
   "menuItems": zod.array(zod.object({
   "id": zod.string(),
@@ -1394,6 +1395,34 @@ export const GetBrandResponse = zod.object({
 
 
 /**
+ * @summary getOwnBrand
+ */
+export const getOwnBrandResponseOwnPrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getOwnBrandResponseOwnBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getOwnBrandResponseOwnLogoMax = 420000;
+
+export const getOwnBrandResponseInheritedPrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getOwnBrandResponseInheritedBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getOwnBrandResponseInheritedLogoMax = 420000;
+
+
+
+export const GetOwnBrandResponse = zod.object({
+  "own": zod.object({
+  "primary": zod.string().regex(getOwnBrandResponseOwnPrimaryRegExp).nullable(),
+  "base": zod.string().regex(getOwnBrandResponseOwnBaseRegExp).nullable(),
+  "logo": zod.string().max(getOwnBrandResponseOwnLogoMax).nullable()
+}),
+  "inherited": zod.object({
+  "primary": zod.string().regex(getOwnBrandResponseInheritedPrimaryRegExp).nullable(),
+  "base": zod.string().regex(getOwnBrandResponseInheritedBaseRegExp).nullable(),
+  "logo": zod.string().max(getOwnBrandResponseInheritedLogoMax).nullable()
+}),
+  "locked": zod.boolean()
+})
+
+
+/**
  * @summary saveBrand
  */
 export const saveBrandBodyPrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
@@ -1420,16 +1449,28 @@ export const GetStoreBrandParams = zod.object({
   "storeId": zod.coerce.string()
 })
 
-export const getStoreBrandResponsePrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
-export const getStoreBrandResponseBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
-export const getStoreBrandResponseLogoMax = 420000;
+export const getStoreBrandResponseOwnPrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getStoreBrandResponseOwnBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getStoreBrandResponseOwnLogoMax = 420000;
+
+export const getStoreBrandResponseInheritedPrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getStoreBrandResponseInheritedBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getStoreBrandResponseInheritedLogoMax = 420000;
 
 
 
 export const GetStoreBrandResponse = zod.object({
-  "primary": zod.string().regex(getStoreBrandResponsePrimaryRegExp).nullable(),
-  "base": zod.string().regex(getStoreBrandResponseBaseRegExp).nullable(),
-  "logo": zod.string().max(getStoreBrandResponseLogoMax).nullable()
+  "own": zod.object({
+  "primary": zod.string().regex(getStoreBrandResponseOwnPrimaryRegExp).nullable(),
+  "base": zod.string().regex(getStoreBrandResponseOwnBaseRegExp).nullable(),
+  "logo": zod.string().max(getStoreBrandResponseOwnLogoMax).nullable()
+}),
+  "inherited": zod.object({
+  "primary": zod.string().regex(getStoreBrandResponseInheritedPrimaryRegExp).nullable(),
+  "base": zod.string().regex(getStoreBrandResponseInheritedBaseRegExp).nullable(),
+  "logo": zod.string().max(getStoreBrandResponseInheritedLogoMax).nullable()
+}),
+  "locked": zod.boolean()
 })
 
 
@@ -1458,6 +1499,66 @@ export const SaveStoreBrandResponse = zod.object({
 
 
 /**
+ * @summary getBanner
+ */
+export const GetBannerParams = zod.object({
+  "bannerId": zod.coerce.string()
+})
+
+export const getBannerResponseBrandPrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getBannerResponseBrandBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getBannerResponseBrandLogoMax = 420000;
+
+
+
+export const GetBannerResponse = zod.object({
+  "settings": zod.record(zod.string(), zod.unknown()),
+  "brand": zod.object({
+  "primary": zod.string().regex(getBannerResponseBrandPrimaryRegExp).nullable(),
+  "base": zod.string().regex(getBannerResponseBrandBaseRegExp).nullable(),
+  "logo": zod.string().max(getBannerResponseBrandLogoMax).nullable()
+}),
+  "allow": zod.object({
+  "look": zod.boolean(),
+  "menu": zod.boolean(),
+  "tax": zod.boolean()
+})
+})
+
+
+/**
+ * @summary saveBanner
+ */
+export const SaveBannerParams = zod.object({
+  "bannerId": zod.coerce.string()
+})
+
+export const saveBannerBodyBrandPrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const saveBannerBodyBrandBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const saveBannerBodyBrandLogoMax = 420000;
+
+
+
+export const SaveBannerBody = zod.object({
+  "settings": zod.record(zod.string(), zod.unknown()).optional(),
+  "brand": zod.object({
+  "primary": zod.string().regex(saveBannerBodyBrandPrimaryRegExp).nullable(),
+  "base": zod.string().regex(saveBannerBodyBrandBaseRegExp).nullable(),
+  "logo": zod.string().max(saveBannerBodyBrandLogoMax).nullable()
+}).optional(),
+  "allow": zod.object({
+  "look": zod.boolean(),
+  "menu": zod.boolean(),
+  "tax": zod.boolean()
+}).optional()
+})
+
+export const SaveBannerResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
  * @summary getStoreSettings
  */
 export const GetStoreSettingsParams = zod.object({
@@ -1465,7 +1566,8 @@ export const GetStoreSettingsParams = zod.object({
 })
 
 export const GetStoreSettingsResponse = zod.object({
-  "locals": zod.record(zod.string(), zod.unknown())
+  "locals": zod.record(zod.string(), zod.unknown()),
+  "banner": zod.record(zod.string(), zod.unknown()).optional()
 })
 
 
@@ -1477,7 +1579,8 @@ export const SaveStoreSettingsParams = zod.object({
 })
 
 export const SaveStoreSettingsBody = zod.object({
-  "locals": zod.record(zod.string(), zod.unknown())
+  "locals": zod.record(zod.string(), zod.unknown()),
+  "banner": zod.record(zod.string(), zod.unknown()).optional()
 })
 
 export const SaveStoreSettingsResponse = zod.object({
@@ -1785,7 +1888,8 @@ export const GetMenuSetupResponse = zod.object({
   "menus": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "active": zod.boolean()
+  "active": zod.boolean(),
+  "shared": zod.boolean().optional()
 })),
   "categories": zod.array(zod.object({
   "id": zod.string(),
@@ -1821,7 +1925,8 @@ export const GetMenuSetupResponse = zod.object({
   "sku": zod.string(),
   "categoryId": zod.string(),
   "groupId": zod.string()
-}))
+})),
+  "editable": zod.boolean().optional()
 })
 
 

@@ -19,10 +19,13 @@ export function StoreBrand({ storeId }: { storeId: string }) {
       <div style={{ padding: 16 }}>
         {message && <p role="status">{message}</p>}
         {brand.data ? (
-          <BrandEditor initial={brand.data} busy={save.isPending} onSave={(data) => save.mutate({ storeId, data }, {
+          <>
+          {brand.data.locked && <p className="muted">To let this store choose its own look, allow it in Banner settings.</p>}
+          <BrandEditor initial={brand.data.own} inherited={brand.data.inherited} locked={brand.data.locked} busy={save.isPending} onSave={(data) => save.mutate({ storeId, data }, {
             onSuccess: (result) => { setMessage(result.message); void queryClient.invalidateQueries({ queryKey: getGetBrandQueryKey() }); },
             onError: (error) => setMessage(errorText(error)),
           })} />
+          </>
         ) : (
           <p className="muted">{brand.isError ? errorText(brand.error) : "Loading…"}</p>
         )}

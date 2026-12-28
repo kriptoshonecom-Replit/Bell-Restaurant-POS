@@ -64,6 +64,8 @@ export const posMenus = pgTable("pos_menus", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   active: boolean("active").notNull().default(true),
+  // Set for a menu the banner shares with all its stores; null is a store's own menu.
+  bannerId: text("banner_id"),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
@@ -299,6 +301,10 @@ export const posBanners = pgTable("pos_banners", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   legal: text("legal").notNull().default(""),
+  // Values, look and permissions every store in the banner starts from.
+  settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}),
+  brand: jsonb("brand").$type<{ primary?: string | null; base?: string | null; logo?: string | null }>().notNull().default({}),
+  allow: jsonb("allow").$type<{ look?: boolean; menu?: boolean; tax?: boolean }>().notNull().default({}),
 });
 
 export const posStores = pgTable("pos_stores", {
@@ -311,6 +317,8 @@ export const posStores = pgTable("pos_stores", {
   settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}),
   // Store look: colours and logo. Empty means the standard Bell look.
   brand: jsonb("brand").$type<{ primary?: string | null; base?: string | null; logo?: string | null }>().notNull().default({}),
+  // This store's permitted changes to banner menu items.
+  menuOverrides: jsonb("menu_overrides").$type<Record<string, { priceCents: number; available: boolean }>>().notNull().default({}),
   // The one store this Bell installation takes orders for.
   isCurrent: boolean("is_current").notNull().default(false),
 });

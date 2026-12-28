@@ -1054,6 +1054,16 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Brand" }
   /admin/brand:
+    get:
+      operationId: getOwnBrand
+      tags: [pos]
+      summary: getOwnBrand
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrandState" }
     post:
       operationId: saveBrand
       tags: [pos]
@@ -1086,7 +1096,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Brand" }
+              schema: { $ref: "#/components/schemas/BrandState" }
     post:
       operationId: saveStoreBrand
       tags: [pos]
@@ -1098,6 +1108,41 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/Brand" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /office/banners/{bannerId}:
+    get:
+      operationId: getBanner
+      tags: [pos]
+      summary: getBanner
+      parameters:
+        - { in: path, name: bannerId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BannerSetup" }
+    post:
+      operationId: saveBanner
+      tags: [pos]
+      summary: saveBanner
+      parameters:
+        - { in: path, name: bannerId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BannerChange" }
       responses:
         "200":
           description: OK
@@ -1535,6 +1580,7 @@ components:
         id: { type: string }
         name: { type: string }
         active: { type: boolean }
+        shared: { type: boolean }
       required: [id, name, active]
     MenuCategory:
       type: object
@@ -1558,6 +1604,7 @@ components:
         categories: { type: array, items: { $ref: "#/components/schemas/MenuCategory" } }
         groups: { type: array, items: { $ref: "#/components/schemas/ProductGroup" } }
         items: { type: array, items: { $ref: "#/components/schemas/MenuItem" } }
+        editable: { type: boolean }
       required: [menus, categories, groups, items]
     MenuInput:
       type: object
@@ -1671,6 +1718,7 @@ components:
       type: object
       properties:
         locals: { type: object, additionalProperties: true }
+        banner: { type: object, additionalProperties: true }
       required: [locals]
     NodeInput:
       type: object
@@ -2235,6 +2283,33 @@ components:
         base: { type: [string, "null"], pattern: "^#[0-9a-fA-F]{6}$" }
         logo: { type: [string, "null"], maxLength: 420000 }
       required: [primary, base, logo]
+    BrandState:
+      type: object
+      properties:
+        own: { $ref: "#/components/schemas/Brand" }
+        inherited: { $ref: "#/components/schemas/Brand" }
+        locked: { type: boolean }
+      required: [own, inherited, locked]
+    StorePermissions:
+      type: object
+      properties:
+        look: { type: boolean }
+        menu: { type: boolean }
+        tax: { type: boolean }
+      required: [look, menu, tax]
+    BannerSetup:
+      type: object
+      properties:
+        settings: { type: object, additionalProperties: true }
+        brand: { $ref: "#/components/schemas/Brand" }
+        allow: { $ref: "#/components/schemas/StorePermissions" }
+      required: [settings, brand, allow]
+    BannerChange:
+      type: object
+      properties:
+        settings: { type: object, additionalProperties: true }
+        brand: { $ref: "#/components/schemas/Brand" }
+        allow: { $ref: "#/components/schemas/StorePermissions" }
     Message:
       type: object
       properties:

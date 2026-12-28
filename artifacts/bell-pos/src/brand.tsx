@@ -62,11 +62,20 @@ export function BrandTheme() {
 }
 
 /** The picker used by Manage store and the back office. */
-export function BrandEditor({ initial, busy, onSave }: { initial: Brand; busy: boolean; onSave: (brand: Brand) => void }) {
+export function BrandEditor({ initial, inherited, locked = false, busy, onSave }: {
+  initial: Brand;
+  /** The banner's look, which empty choices follow. */
+  inherited?: Brand;
+  locked?: boolean; busy: boolean; onSave: (brand: Brand) => void;
+}) {
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
-  const primary = draft.primary ?? BELL.primary;
-  const tone = draft.base ? `hsl(${hsl(draft.base).h} ${Math.round(Math.min(hsl(draft.base).s, 60) * 0.5)}% 11%)` : BELL.base;
+  const follows = Boolean(inherited && Object.values(inherited).some(Boolean));
+  const own = locked ? { primary: null, base: null, logo: null } : draft;
+  const logo = own.logo ?? inherited?.logo ?? null;
+  const primary = own.primary ?? inherited?.primary ?? BELL.primary;
+  const base = own.base ?? inherited?.base ?? null;
+  const tone = base ? `hsl(${hsl(base).h} ${Math.round(Math.min(hsl(base).s, 60) * 0.5)}% 11%)` : BELL.base;
   const pickLogo = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -77,26 +86,30 @@ export function BrandEditor({ initial, busy, onSave }: { initial: Brand; busy: b
     reader.readAsDataURL(file);
   };
   return <div className="brand-editor">
+    {locked && <div className="status-message" role="status">The banner sets this look for all its stores. Ask for permission to change it.</div>}
+    {!locked && <><strong>Logo</strong>
+    <div className="brand-colors">
+      {logo && <img className="brand-logo-now" src={logo} alt="Current logo" />}
+      <label className="button primary brand-upload">{draft.logo ? 'Replace logo' : 'Upload logo'}<input type="file" data-testid="brand-logo" accept="image/png,image/jpeg,image/webp" onChange={pickLogo} /></label>
+      {draft.logo && <button type="button" className="button" onClick={() => setDraft({ ...draft, logo: null })}>{follows && inherited?.logo ? 'Use banner logo' : 'Use Bell logo'}</button>}
+      <span>PNG, JPG or WebP, up to 300 KB. A transparent background works best.</span>
+    </div>
+    {error && <div className="error-banner" role="alert">{error}</div>}
     <strong>Colour palette</strong>
     <div className="brand-palettes">{PALETTES.map((palette) => <button type="button" key={palette.name} data-testid={`palette-${palette.name}`} aria-pressed={draft.primary === palette.primary && draft.base === palette.base} onClick={() => setDraft({ ...draft, primary: palette.primary, base: palette.base })}>
-      <i style={{ background: palette.primary ?? BELL.primary }} /><i style={{ background: palette.base ?? BELL.base }} />{palette.name}
+      <i style={{ background: palette.primary ?? BELL.primary }} /><i style={{ background: palette.base ?? BELL.base }} />{follows && !palette.primary ? 'Banner colours' : palette.name}
     </button>)}</div>
     <div className="brand-colors">
       <label>Brand colour<input type="color" data-testid="brand-primary" value={primary} onChange={(event) => setDraft({ ...draft, primary: event.target.value })} /></label>
-      <label>Background tone<input type="color" data-testid="brand-base" value={draft.base ?? BELL.base} onChange={(event) => setDraft({ ...draft, base: event.target.value })} /></label>
+      <label>Background tone<input type="color" data-testid="brand-base" value={draft.base ?? inherited?.base ?? BELL.base} onChange={(event) => setDraft({ ...draft, base: event.target.value })} /></label>
     </div>
-    <strong>Logo</strong>
-    <div className="brand-colors">
-      <label>PNG, JPG or WebP, up to 300 KB. A transparent background works best.<input type="file" data-testid="brand-logo" accept="image/png,image/jpeg,image/webp" onChange={pickLogo} /></label>
-      {draft.logo && <button type="button" className="button small" onClick={() => setDraft({ ...draft, logo: null })}>Use Bell logo</button>}
-    </div>
-    {error && <div className="error-banner" role="alert">{error}</div>}
+    </>}
     <strong>Welcome screen preview</strong>
     <div className="brand-preview" style={{ background: tone }}>
-      <img src={draft.logo ?? `${import.meta.env.BASE_URL}bell-logo.png`} alt="Store logo" />
+      <img src={logo ?? `${import.meta.env.BASE_URL}bell-logo.png`} alt="Store logo" />
       <div>Service,<br /><em style={{ color: primary }}>answered.</em></div>
       <span style={{ background: primary, color: hsl(primary).ink ? '#221b10' : '#fff' }}>Begin shift</span>
     </div>
-    <div className="brand-colors"><button type="button" className="button primary" data-testid="button-save-brand" disabled={busy} onClick={() => onSave(draft)}>Save look</button></div>
+    {!locked && <div className="brand-colors"><button type="button" className="button primary" data-testid="button-save-brand" disabled={busy} onClick={() => onSave(draft)}>Save look</button></div>}
   </div>;
 }
