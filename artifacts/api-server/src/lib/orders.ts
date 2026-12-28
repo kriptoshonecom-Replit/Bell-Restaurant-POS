@@ -46,7 +46,7 @@ export function orderDto(order: Order, items: Item[], payments: Payment[], taxBp
     tableId: order.tableId,
     mode: order.mode as "table" | "quick_service" | "takeaway",
     label: order.label,
-    status: order.status as "open" | "sent" | "paid",
+    status: order.status as "open" | "sent" | "paid" | "closed",
     guestCount: order.guestCount,
     openedAt: order.openedAt.toISOString(),
     sentAt: order.sentAt?.toISOString() ?? null,
@@ -97,7 +97,7 @@ export async function requireAccess(order: Order, staff: Staff): Promise<void> {
 export async function editableOrder(orderId: string, staff: Staff, { allowPartPaid = false } = {}) {
   const snapshot = await loadOrder(orderId);
   const { order, dto } = snapshot;
-  if (order.status === "paid") throw new Refusal("This order is already closed.");
+  if (!activeStatuses.includes(order.status)) throw new Refusal("This order is already closed.");
   await requireAccess(order, staff);
   if (!allowPartPaid && dto.paidCents > 0) throw new Refusal("This bill is part-paid and can no longer be changed.");
   if (order.pendingIntentId) {
@@ -132,7 +132,7 @@ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 /** Closes the order once nothing is left to pay, freeing its table. */
 export async function settle(orderId: string): Promise<void> {
   const { order, items, dto } = await loadOrder(orderId);
-  if (order.status === "paid" || dto.balanceCents > 0) return;
+  if (!activeStatuses.includes(order.status) || dto.balanceCents > 0) return;
   const [closed] = await db
     .update(posOrders)
     .set({ status: "paid", closedAt: new Date(), pendingIntentId: null })

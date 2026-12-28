@@ -9,6 +9,7 @@ import {
   timestamp,
 } from "drizzle-orm/pg-core";
 import { z } from "zod/v4";
+import type { ReportData } from "../report";
 
 export type PosMenuModifierOption = {
   id: string;
@@ -231,6 +232,14 @@ export const posPrintJobs = pgTable("pos_print_jobs", {
   title: text("title").notNull(),
   body: text("body").notNull(),
   status: text("status").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Saved end-of-day settlements and shift statements, frozen as they were.
+export const posReports = pgTable("pos_reports", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  data: jsonb("data").$type<ReportData>().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

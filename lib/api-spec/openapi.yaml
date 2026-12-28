@@ -442,7 +442,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Message" }
+              schema: { $ref: "#/components/schemas/Report" }
         "409":
           description: Not possible
           content:
@@ -659,6 +659,62 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/reports/preview:
+    post:
+      operationId: previewReport
+      tags: [pos]
+      summary: previewReport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReportRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Report" }
+  /admin/reports:
+    get:
+      operationId: listReports
+      tags: [pos]
+      summary: listReports
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ReportSummary" } }
+  /admin/reports/{reportId}:
+    get:
+      operationId: getReport
+      tags: [pos]
+      summary: getReport
+      parameters:
+        - { in: path, name: reportId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Report" }
+  /admin/end-of-day:
+    post:
+      operationId: runEndOfDay
+      tags: [pos]
+      summary: runEndOfDay
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagerInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Report" }
   /admin/staff:
     post:
       operationId: createStaff
@@ -1001,7 +1057,7 @@ components:
           type: string
         status:
           type: string
-          enum: [open, sent, paid]
+          enum: [open, sent, paid, closed]
         guestCount:
           type: integer
         openedAt:
@@ -1373,3 +1429,22 @@ components:
         name: { type: string }
         color: { type: integer }
       required: [name, color]
+    ReportRequest:
+      type: object
+      properties:
+        from: { type: string }
+        to: { type: string }
+        staffId: { type: string }
+    ReportSummary:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, name, createdAt]
+    Report:
+      type: object
+      properties:
+        name: { type: string }
+        data: { type: object, additionalProperties: true }
+      required: [name, data]

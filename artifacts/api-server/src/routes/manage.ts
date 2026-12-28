@@ -5,13 +5,17 @@ import {
   BumpKitchenItemsBody,
   CreateDeviceBody,
   CreateStaffBody,
+  PreviewReportBody,
+  RunEndOfDayBody,
   SetDeviceActiveBody,
   SetStaffActiveBody,
   UpdateSettingsBody,
 } from "@workspace/api-zod";
-import { db, posDevices, posOrderItems, posOrders, posPrintJobs, posSettings, posStaff } from "@workspace/db";
-import { audit, credentialHash, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
-import { storeTaxBps } from "../lib/orders";
+import { db, posDevices, posOrderItems, posOrders, posPrintJobs, posReports, posSettings, posStaff, posTables } from "@workspace/db";
+import { audit, credentialHash, randomUUID, Refusal, requireManagerCode, requireStaff, staffOf } from "../lib/auth";
+import { buildReport, lastSettlement, saveReport } from "../lib/reports";
+import { releasePending } from "../lib/stripe";
+import { activeStatuses, loadOrder, settle, storeTaxBps } from "../lib/orders";
 import { failure, testStripe } from "../lib/stripe";
 
 const router: IRouter = Router();
@@ -60,6 +64,55 @@ router.post("/pos/kitchen/bump", requireStaff, async (req, res): Promise<void> =
 });
 
 router.use("/admin", requireStaff, requireManager);
+
+router.post("/admin/reports/preview", async (req, res): Promise<void> => {
+  const body = valid(PreviewReportBody.safeParse(req.body));
+  const from = body.from ? new Date(body.from) : await lastSettlement();
+  const to = body.to ? new Date(body.to) : new Date();
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) throw new Refusal("Choose a valid date.", 400);
+  const data = await buildReport({ from, to, staffId: body.staffId || undefined, generatedBy: staffOf(res).name });
+  res.json({ name: "Sales report", data });
+});
+
+router.get("/admin/reports", async (_req, res): Promise<void> => {
+  const rows = await db.select({ id: posReports.id, name: posReports.name, createdAt: posReports.createdAt }).from(posReports).orderBy(desc(posReports.createdAt)).limit(30);
+  res.json(rows);
+});
+
+router.get("/admin/reports/:reportId", async (req, res): Promise<void> => {
+  const [report] = await db.select().from(posReports).where(eq(posReports.id, String(req.params.reportId)));
+  if (!report) throw new Refusal("Report not found.", 404);
+  res.json({ name: report.name, data: report.data });
+});
+
+// Settles the business day: takes the report, then closes every open order.
+router.post("/admin/end-of-day", async (req, res): Promise<void> => {
+  const { managerCode } = valid(RunEndOfDayBody.safeParse(req.body));
+  const manager = await requireManagerCode(req, managerCode);
+
+  // Finish or cancel card requests first, so a payment in flight is counted.
+  const waiting = await db.select().from(posOrders).where(inArray(posOrders.status, activeStatuses));
+  for (const order of waiting) {
+    await releasePending(order);
+    // Fully paid or zero bills close normally.
+    const { items, dto } = await loadOrder(order.id);
+    if (dto.balanceCents <= 0 && !items.some((item) => item.status === "new")) await settle(order.id);
+  }
+
+  const from = await lastSettlement();
+  const to = new Date();
+  const data = await buildReport({ from, to, generatedBy: manager.name });
+  const closed = await db.update(posOrders).set({ status: "closed", closedAt: to }).where(inArray(posOrders.status, activeStatuses)).returning();
+  if (closed.length) {
+    await db.update(posOrderItems).set({ bumpedAt: to }).where(inArray(posOrderItems.orderId, closed.map((order) => order.id)));
+    const tableIds = closed.flatMap((order) => order.tableId ?? []);
+    if (tableIds.length) await db.update(posTables).set({ status: "available", groupId: null }).where(inArray(posTables.id, tableIds));
+  }
+  const date = to.toISOString().slice(0, 10);
+  data.notes.unshift(`${closed.length} open ${closed.length === 1 ? "order was" : "orders were"} closed. Unpaid amounts are listed separately and are not sales.`);
+  await audit(manager.id, "end-of-day", date, `${closed.length} orders closed`);
+  res.json(await saveReport(`report-${randomUUID()}`, `EOD ${date}`, data));
+});
 
 router.get("/admin", async (_req, res): Promise<void> => {
   const [taxRateBps, staff, devices, jobs] = await Promise.all([

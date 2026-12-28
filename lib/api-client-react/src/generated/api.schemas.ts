@@ -143,6 +143,7 @@ export const PosOrderStatus = {
   open: 'open',
   sent: 'sent',
   paid: 'paid',
+  closed: 'closed',
 } as const;
 
 /**
@@ -666,5 +667,24 @@ export interface TakeOverInput {
      * @maxLength 40
      */
   code: string;
+}
+
+export interface ReportRequest {
+  from?: string;
+  to?: string;
+  staffId?: string;
+}
+
+export interface ReportSummary {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+export type ReportData = { [key: string]: unknown };
+
+export interface Report {
+  name: string;
+  data: ReportData;
 }
 

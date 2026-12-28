@@ -94,7 +94,7 @@ export const GetPosBootstrapResponse = zod.object({
   "tableId": zod.string().nullable(),
   "mode": zod.enum(['table', 'quick_service', 'takeaway']),
   "label": zod.string(),
-  "status": zod.enum(['open', 'sent', 'paid']),
+  "status": zod.enum(['open', 'sent', 'paid', 'closed']),
   "guestCount": zod.int(),
   "openedAt": zod.coerce.date(),
   "subtotalCents": zod.int(),
@@ -136,7 +136,7 @@ export const CreateQuickOrderResponse = zod.object({
   "tableId": zod.string().nullable(),
   "mode": zod.enum(['table', 'quick_service', 'takeaway']),
   "label": zod.string(),
-  "status": zod.enum(['open', 'sent', 'paid']),
+  "status": zod.enum(['open', 'sent', 'paid', 'closed']),
   "guestCount": zod.int(),
   "openedAt": zod.coerce.date(),
   "subtotalCents": zod.int(),
@@ -168,7 +168,7 @@ export const GetTableOrderResponse = zod.object({
   "tableId": zod.string().nullable(),
   "mode": zod.enum(['table', 'quick_service', 'takeaway']),
   "label": zod.string(),
-  "status": zod.enum(['open', 'sent', 'paid']),
+  "status": zod.enum(['open', 'sent', 'paid', 'closed']),
   "guestCount": zod.int(),
   "openedAt": zod.coerce.date(),
   "subtotalCents": zod.int(),
@@ -228,7 +228,7 @@ export const OpenPosTableResponse = zod.object({
   "tableId": zod.string().nullable(),
   "mode": zod.enum(['table', 'quick_service', 'takeaway']),
   "label": zod.string(),
-  "status": zod.enum(['open', 'sent', 'paid']),
+  "status": zod.enum(['open', 'sent', 'paid', 'closed']),
   "guestCount": zod.int(),
   "openedAt": zod.coerce.date(),
   "subtotalCents": zod.int(),
@@ -260,7 +260,7 @@ export const GetOrderResponse = zod.object({
   "tableId": zod.string().nullable(),
   "mode": zod.enum(['table', 'quick_service', 'takeaway']),
   "label": zod.string(),
-  "status": zod.enum(['open', 'sent', 'paid']),
+  "status": zod.enum(['open', 'sent', 'paid', 'closed']),
   "guestCount": zod.int(),
   "openedAt": zod.coerce.date(),
   "subtotalCents": zod.int(),
@@ -370,7 +370,7 @@ export const SendPosOrderResponse = zod.object({
   "tableId": zod.string().nullable(),
   "mode": zod.enum(['table', 'quick_service', 'takeaway']),
   "label": zod.string(),
-  "status": zod.enum(['open', 'sent', 'paid']),
+  "status": zod.enum(['open', 'sent', 'paid', 'closed']),
   "guestCount": zod.int(),
   "openedAt": zod.coerce.date(),
   "subtotalCents": zod.int(),
@@ -621,7 +621,8 @@ export const ClockOutBody = zod.object({
 })
 
 export const ClockOutResponse = zod.object({
-  "message": zod.string()
+  "name": zod.string(),
+  "data": zod.record(zod.string(), zod.unknown())
 })
 
 
@@ -801,7 +802,7 @@ export const SetOrderDiscountResponse = zod.object({
   "tableId": zod.string().nullable(),
   "mode": zod.enum(['table', 'quick_service', 'takeaway']),
   "label": zod.string(),
-  "status": zod.enum(['open', 'sent', 'paid']),
+  "status": zod.enum(['open', 'sent', 'paid', 'closed']),
   "guestCount": zod.int(),
   "openedAt": zod.coerce.date(),
   "subtotalCents": zod.int(),
@@ -895,6 +896,63 @@ export const GetAdminOverviewResponse = zod.object({
   "status": zod.string(),
   "createdAt": zod.coerce.date()
 }))
+})
+
+
+/**
+ * @summary previewReport
+ */
+export const PreviewReportBody = zod.object({
+  "from": zod.string().optional(),
+  "to": zod.string().optional(),
+  "staffId": zod.string().optional()
+})
+
+export const PreviewReportResponse = zod.object({
+  "name": zod.string(),
+  "data": zod.record(zod.string(), zod.unknown())
+})
+
+
+/**
+ * @summary listReports
+ */
+export const ListReportsResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+export const ListReportsResponse = zod.array(ListReportsResponseItem)
+
+
+/**
+ * @summary getReport
+ */
+export const GetReportParams = zod.object({
+  "reportId": zod.coerce.string()
+})
+
+export const GetReportResponse = zod.object({
+  "name": zod.string(),
+  "data": zod.record(zod.string(), zod.unknown())
+})
+
+
+/**
+ * @summary runEndOfDay
+ */
+export const runEndOfDayBodyManagerCodeMin = 4;
+export const runEndOfDayBodyManagerCodeMax = 40;
+
+
+
+export const RunEndOfDayBody = zod.object({
+  "managerCode": zod.string().min(runEndOfDayBodyManagerCodeMin).max(runEndOfDayBodyManagerCodeMax)
+})
+
+export const RunEndOfDayResponse = zod.object({
+  "name": zod.string(),
+  "data": zod.record(zod.string(), zod.unknown())
 })
 
 

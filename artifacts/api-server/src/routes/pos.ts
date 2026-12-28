@@ -395,7 +395,7 @@ router.post("/pos/orders/:orderId/payments", async (req, res): Promise<void> => 
     const paid = await tx.select().from(posPayments).where(eq(posPayments.orderId, orderId));
     const bill = totals(locked, items, paid, taxBps);
     const due = bill.balanceCents;
-    if (locked.status === "paid" || body.amountCents > due) throw new Refusal("Payment amount does not match the order.");
+    if (!activeStatuses.includes(locked.status) || body.amountCents > due) throw new Refusal("Payment amount does not match the order.");
     checkSplit(locked, items, bill, body.split, body.amountCents);
     const [row] = await tx
       .insert(posPayments)

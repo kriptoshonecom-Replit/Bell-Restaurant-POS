@@ -4,6 +4,7 @@ import { ChangeRoleBody, ClockInBody, ClockOutBody, SignInBody } from "@workspac
 import { db, posOrders, posShifts } from "@workspace/db";
 import { audit, createToken, findByCode, openShift, randomUUID, Refusal, requireManagerCode, requireStaff, shiftOf, staffOf } from "../lib/auth";
 import { ensureDemoData } from "../lib/demo-data";
+import { buildReport, saveReport } from "../lib/reports";
 import { activeStatuses } from "../lib/orders";
 
 const router: IRouter = Router();
@@ -67,9 +68,13 @@ router.post("/shifts/clock-out", requireStaff, async (req, res): Promise<void> =
     .from(posOrders)
     .where(and(eq(posOrders.ownerStaffId, staffId), eq(posOrders.mode, "table"), inArray(posOrders.status, activeStatuses)));
   if (open.length) throw new Refusal(`Close or transfer your open tables first: ${open.map((order) => order.label).join(", ")}.`);
-  await db.update(posShifts).set({ closedAt: new Date() }).where(and(eq(posShifts.staffId, staffId), isNull(posShifts.closedAt)));
+  const shift = await shiftOf(res);
+  const to = new Date();
+  const data = await buildReport({ from: shift.openedAt, to, staffId, shiftId: shift.id, generatedBy: manager.name });
+  data.notes.unshift(`Shift as ${shift.role}: ${Math.floor((to.getTime() - shift.openedAt.getTime()) / 60_000)} minutes.`);
+  await db.update(posShifts).set({ closedAt: to }).where(and(eq(posShifts.staffId, staffId), isNull(posShifts.closedAt)));
   await audit(manager.id, "clock-out", staffId);
-  res.json({ message: "Clocked out." });
+  res.json(await saveReport(`report-${shift.id}`, `Shift ${staffOf(res).name} ${to.toISOString().slice(0, 10)}`, data));
 });
 
 export default router;

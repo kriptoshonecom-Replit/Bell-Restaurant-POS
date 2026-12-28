@@ -27,6 +27,9 @@ import {
 import { CardTerminal } from '@/card-terminal';
 import { ApprovalDialog, type Approval } from '@/approval-dialog';
 import { ManagerScreen } from '@/manager';
+import type { ReportData } from '@workspace/db/report';
+import { downloadReport } from '@/report-pdf';
+import { ReportSummaryView } from '@/report-summary';
 import Kitchen from '@/kitchen';
 import { seatsOwing, splitCents } from '@workspace/db/split';
 import { TicketLines } from '@/ticket-lines';
@@ -101,6 +104,7 @@ function Home() {
   const [tableSelectionMode, setTableSelectionMode] = useState<TableSelectionMode | null>(null);
   const [selectedGroupTableIds, setSelectedGroupTableIds] = useState<string[]>([]);
   const [transferOpen, setTransferOpen] = useState(false);
+  const [statement, setStatement] = useState<{ name: string; data: ReportData } | null>(null);
   const [takeTableId, setTakeTableId] = useState<string | null>(null);
   const [takeCode, setTakeCode] = useState('');
   const [takeError, setTakeError] = useState('');
@@ -274,7 +278,13 @@ function Home() {
       setLoginError(errorText(error));
     };
     if (pinPurpose === 'clock-out') {
-      clockOutMutation.mutate({ data: { managerCode: code } }, { onSuccess: signOut, onError: rejected });
+      clockOutMutation.mutate({ data: { managerCode: code } }, {
+        onSuccess: (report) => {
+          signOut();
+          setStatement(report as unknown as { name: string; data: ReportData });
+        },
+        onError: rejected,
+      });
       return;
     }
     if (pinPurpose === 'manager-approval') {
@@ -895,6 +905,12 @@ function Home() {
 
       {approval && currentOrder && <ApprovalDialog approval={approval} order={currentOrder} onClose={() => setApproval(null)} onDone={(message) => { setApproval(null); setNotice(message); refreshOrder(); }} />}
       {managerOpen && staff?.isManager && <ManagerScreen onClose={() => { setManagerOpen(false); refreshOrder(); }} />}
+
+      {statement && <div className="shade" role="presentation"><section className="dialog manager-dialog" role="dialog" aria-modal="true" aria-labelledby="statement-title" data-testid="dialog-statement">
+        <div className="dialog-head"><div><h2 id="statement-title">{statement.data.staffName}’s shift statement</h2><div className="dialog-copy">{statement.data.notes[0]}</div></div></div>
+        <ReportSummaryView data={statement.data} />
+        <div className="dialog-actions"><button className="button" data-testid="button-statement-done" onClick={() => setStatement(null)}>Done</button><button className="button primary" data-testid="button-statement-pdf" onClick={() => downloadReport(statement.name, statement.data)}>Download PDF</button></div>
+      </section></div>}
 
       {takeTable && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTakeTableId(null); }}><form className="dialog" role="dialog" aria-modal="true" aria-labelledby="take-title" data-testid="dialog-take-over" onSubmit={(event) => { event.preventDefault(); confirmTakeOver(); }}>
         <div className="dialog-head"><div><h2 id="take-title">{takeTable.label} is {takeTable.ownerName}’s table</h2><div className="dialog-copy">To take it over, {takeTable.ownerName} or a manager enters their PIN or card.</div></div><button type="button" className="close-button" data-testid="button-close-take-over" onClick={() => setTakeTableId(null)} aria-label="Close"><X size={15} /></button></div>

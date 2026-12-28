@@ -4,6 +4,7 @@ import {
   useCreateDevice, useCreateStaff, useGetAdminOverview, useSetDeviceActive, useSetStaffActive, useTestDevice, useUpdateSettings,
 } from '@workspace/api-client-react';
 import type { DeviceInputKind } from '@workspace/api-client-react';
+import { ReportsPanel } from '@/reports';
 import { errorText } from '@/session';
 
 const kinds: Record<DeviceInputKind, string> = {
@@ -18,7 +19,7 @@ export function ManagerScreen({ onClose }: { onClose: () => void }) {
   const createDevice = useCreateDevice();
   const deviceActive = useSetDeviceActive();
   const testDevice = useTestDevice();
-  const [tab, setTab] = useState<'devices' | 'staff' | 'store'>('devices');
+  const [tab, setTab] = useState<'reports' | 'devices' | 'staff' | 'store'>('reports');
   const [message, setMessage] = useState('');
   const [staff, setStaff] = useState({ name: '', pin: '', card: '', isManager: false });
   const [device, setDevice] = useState({ kind: 'receipt_printer' as DeviceInputKind, name: '', station: '', address: '' });
@@ -44,9 +45,11 @@ export function ManagerScreen({ onClose }: { onClose: () => void }) {
         <div><h2 id="manager-title">Manage store</h2><div className="dialog-copy"><a href={`${import.meta.env.BASE_URL}kitchen`} target="_blank" rel="noreferrer">Open the kitchen display</a></div></div>
         <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
       </div>
-      <div className="section-tabs">{(['devices', 'staff', 'store'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : 'Tax'}</button>)}</div>
+      <div className="section-tabs">{(['reports', 'devices', 'staff', 'store'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : 'Tax'}</button>)}</div>
       {message && <div className="status-message" role="status" data-testid="manager-message">{message}</div>}
       {overview.isError && <div className="error-banner" role="alert">{errorText(overview.error)}</div>}
+
+      {data && tab === 'reports' && <ReportsPanel staff={data.staff} onDayClosed={() => void overview.refetch()} />}
 
       {data && tab === 'devices' && <>
         {data.devices.map((item) => <div className="manager-row" key={item.id}>

@@ -878,3 +878,8 @@ button { cursor: pointer; }
 .ticket-row.paid .ticket-row-name,.ticket-row.paid .ticket-row-price,.ticket-row.paid .ticket-row-detail,
 .ticket-stack.paid > .ticket-row-main .ticket-row-price,.ticket-stack.paid > .ticket-row-main .ticket-row-detail,.ticket-stack.paid > .ticket-row-main .ticket-row-name { color:hsl(var(--muted-foreground) / .65); }
 .paid-pill { margin-left:6px; padding:1px 8px; border-radius:999px; background:#2f7d5b; color:#fff; font-size:9px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
+
+/* Reports */
+.report-summary { margin:8px 0; display:grid; gap:4px; }
+.report-summary h3,.manager-dialog h3 { margin:14px 0 6px; font-weight:700; font-size:13px; }
+.report-sections { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:12px 0; }

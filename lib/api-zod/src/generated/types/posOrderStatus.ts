@@ -13,4 +13,5 @@ export const PosOrderStatus = {
   open: 'open',
   sent: 'sent',
   paid: 'paid',
+  closed: 'closed',
 } as const;
