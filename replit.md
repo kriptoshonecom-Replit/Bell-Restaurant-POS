@@ -44,6 +44,7 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 
 - Brand: Bell. Slogan: “Ready. Set. Ring.” Do not add ™; name clearance has not been completed.
 - Use the supplied Bell mark and orange accent over charcoal, with both dark and light themes.
+- Use the supplied Bell wordmark in the interface and Poppins as the application sans-serif font.
 - Keep table-service and quick-service POS in one product.
 - Kiosk flow: Bell welcome screen → staff PIN/card sign-in → choose the role assigned for today → floor plan. Selecting a table or starting a quick order opens the dedicated full-screen order view.
 - Locking/exiting from the floor or order screen preserves the checked-in staff member and role for the browser session. Unlock requires only the PIN/card credential and returns directly to the floor; it must not repeat clock-in or role selection.

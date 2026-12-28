@@ -127,6 +127,7 @@ function Home() {
   const waiting = bootstrap.isLoading;
   const loadError = bootstrap.isError;
   const busy = openTableMutation.isPending || createQuickMutation.isPending || addItemMutation.isPending || sendMutation.isPending || paymentMutation.isPending;
+  const brandLogo = isDark ? '/bell-logo.png' : '/bell-logo-light.png';
 
   const refreshPos = () => {
     void qc.invalidateQueries({ queryKey: getGetPosBootstrapQueryKey() });
@@ -439,7 +440,7 @@ function Home() {
     <div className={`app-shell kiosk-shell ${screen === 'order' ? 'order-mode' : ''}`}>
       {kioskStep === 'welcome' && <section className="kiosk-screen welcome-screen" data-testid="screen-welcome">
         <div className="welcome-orbit orbit-one" /><div className="welcome-orbit orbit-two" />
-        <div className="welcome-brand"><img src="/bell-mark.png" alt="Bell" /><span>bell</span></div>
+        <div className="welcome-brand"><img src={brandLogo} alt="Bell" /></div>
         <div className="welcome-copy"><div className="eyebrow">SERVICE TERMINAL&nbsp; / &nbsp;01</div><h1>Ready.<br /><em>Set. Ring.</em></h1><p>Your shift starts here.</p></div>
         <button className="welcome-start" data-testid="button-begin-shift" onClick={() => { setLoginError(''); setPin(''); cardWedgeBuffer.current = ''; setPinPurpose('clock-in'); setKioskStep('pin'); }}>Begin shift <ArrowLeft size={19} /></button>
         <div className="welcome-foot"><span><i /> Terminal ready</span><span>Bell POS · Staff station</span></div>
@@ -448,7 +449,7 @@ function Home() {
       {kioskStep === 'pin' && <section className="kiosk-screen pin-screen" data-testid="screen-pin">
         {pinPurpose !== 'unlock' && <button className="kiosk-back" data-testid="button-pin-back" onClick={() => { setPin(''); setLoginError(''); cardWedgeBuffer.current = ''; setKioskStep(pinPurpose === 'manager-approval' ? 'role' : 'welcome'); }}><ArrowLeft size={18} /> {pinPurpose === 'manager-approval' ? 'Back to roles' : 'Back'}</button>}
         <div className="pin-card">
-          <div className="pin-brand"><img src="/bell-mark.png" alt="" /><span>bell</span></div>
+          <div className="pin-brand"><img src={brandLogo} alt="Bell" /></div>
           <div className="eyebrow">{pinPurpose === 'manager-approval' ? 'MANAGER APPROVAL' : pinPurpose === 'unlock' ? 'TERMINAL LOCKED' : 'STAFF SIGN IN'}</div><h1>{pinPurpose === 'manager-approval' ? 'Authorize role change.' : pinPurpose === 'unlock' ? 'Welcome back.' : 'Clock in.'}</h1>
           <p className="pin-instruction">{pinPurpose === 'manager-approval' ? `Manager approval is required to change ${activeRole} to ${pendingRole}.` : pinPurpose === 'unlock' ? `Enter your PIN to return to the floor as ${demoStaff?.name} · ${activeRole}.` : 'Enter your staff PIN or swipe your card to continue.'}</p>
           <div className="pin-dots" aria-label={`${pin.length} PIN digits entered`} data-testid="pin-progress">{Array.from({ length: 4 }, (_, index) => <i key={index} className={index < pin.length ? 'filled' : ''} />)}</div>
@@ -461,7 +462,7 @@ function Home() {
       </section>}
 
       {kioskStep === 'role' && demoStaff && <section className="kiosk-screen role-screen" data-testid="screen-role">
-        <div className="role-topline"><div className="brand"><img src="/bell-mark.png" alt="Bell mark" /><div className="brand-copy"><div className="brand-name">bell</div><div className="brand-tag">READY. SET. RING.</div></div></div><div className="terminal-label">TERMINAL 01 <i /></div></div>
+        <div className="role-topline"><div className="brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /></div><div className="terminal-label">TERMINAL 01 <i /></div></div>
         <div className="role-layout">
           <div className="role-main"><div className="role-identity"><div className="staff-initials">J</div><div><div className="eyebrow">SIGNED IN · DEMO PROFILE</div><h1>Welcome back, <em>{demoStaff.name}.</em></h1><p>{isRoleChange ? `Currently working as ${activeRole}. Choose another assigned role.` : 'Choose the role you’re working today.'}</p></div></div>
             <div className="role-picker-label">{isRoleChange ? 'CHANGE TO AN ASSIGNED ROLE' : 'TODAY’S ASSIGNED ROLES'}</div><div className="role-options">{demoStaff.roles.map((role, index) => <button key={role} className={`role-option ${selectedRole === role ? 'selected' : ''}`} data-testid={`role-${role.toLowerCase().replace(/\s+/g, '-')}`} aria-pressed={selectedRole === role} onClick={() => isRoleChange ? setPendingRole(role) : setActiveRole(role)}><span className="role-number">0{index + 1}</span><strong>{role}</strong><span className="role-check">{selectedRole === role && <Check size={17} />}</span></button>)}</div>
@@ -474,7 +475,7 @@ function Home() {
 
       {kioskStep === 'floor' && <>
       <aside className="sidebar">
-        <div className="brand"><img src="/bell-mark.png" alt="Bell mark" data-testid="img-bell-mark" /><div className="brand-copy"><div className="brand-name">bell</div><div className="brand-tag">READY. SET. RING.</div></div></div>
+        <div className="brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" data-testid="img-bell-mark" /></div>
         <div className="side-caption">SERVICE FLOOR</div>
           <nav className="side-nav" aria-label="Service floor">
           <button className={`nav-button ${screen === 'floor' ? 'active' : ''}`} data-testid="nav-floor" aria-current={screen === 'floor' ? 'page' : undefined} onClick={() => setScreen('floor')}><Utensils /><span className="nav-text">Floor & orders</span></button>
@@ -493,7 +494,7 @@ function Home() {
 
         {screen === 'floor' && <>
         <header className="service-floor-header">
-          <div className="floor-terminal-ident"><span>TERMINAL 01</span><i /> <span>{demoStaff?.name} · {activeRole}</span></div>
+          <div className="floor-header-brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /><div className="floor-terminal-ident"><span>TERMINAL 01</span><i /> <span>{demoStaff?.name} · {activeRole}</span></div></div>
           <div className="floor-header-actions"><button className="theme-toggle" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-floor">{isDark ? <Sun size={17} /> : <Moon size={17} />}</button></div>
         </header>
 
@@ -540,7 +541,7 @@ function Home() {
           <header className="order-screen-head">
             <button className="back-floor-button" data-testid="button-back-to-floor" onClick={() => setScreen('floor')}><ChevronDown size={18} /> Floor</button>
             <div className="order-context">
-              <div className="order-context-kicker">BELL&nbsp; / &nbsp;{currentOrder.mode === 'table' ? 'TABLE SERVICE' : 'COUNTER SERVICE'}</div>
+              <div className="order-context-kicker"><img src={brandLogo} alt="Bell" /><span>{currentOrder.mode === 'table' ? 'TABLE SERVICE' : 'COUNTER SERVICE'}</span></div>
               <h1>{currentOrder.label || 'Quick order'}</h1>
               <div className="order-context-meta">
                 <span>{currentOrder.guestCount} {currentOrder.guestCount === 1 ? 'guest' : 'guests'}</span>
