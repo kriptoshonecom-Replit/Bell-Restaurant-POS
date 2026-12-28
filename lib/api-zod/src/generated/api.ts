@@ -64,6 +64,7 @@ export const GetPosBootstrapResponse = zod.object({
   "name": zod.string(),
   "required": zod.boolean(),
   "selectionMode": zod.enum(['single', 'multiple']),
+  "defaultOptionId": zod.string().optional(),
   "options": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -919,6 +920,16 @@ export const BumpKitchenItemsResponse = zod.object({
 /**
  * @summary getAdminOverview
  */
+export const getAdminOverviewResponseTablesItemXMin = 0;
+export const getAdminOverviewResponseTablesItemXMax = 100;
+
+export const getAdminOverviewResponseTablesItemYMin = 0;
+export const getAdminOverviewResponseTablesItemYMax = 100;
+
+export const getAdminOverviewResponseMenuItemsItemModifierGroupsItemOptionsItemPriceCentsMin = 0;
+
+
+
 export const GetAdminOverviewResponse = zod.object({
   "taxRateBps": zod.int(),
   "staff": zod.array(zod.object({
@@ -942,7 +953,297 @@ export const GetAdminOverviewResponse = zod.object({
   "body": zod.string(),
   "status": zod.string(),
   "createdAt": zod.coerce.date()
+})),
+  "tables": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "section": zod.string(),
+  "seats": zod.int(),
+  "status": zod.enum(['available', 'occupied', 'reserved']),
+  "x": zod.int().min(getAdminOverviewResponseTablesItemXMin).max(getAdminOverviewResponseTablesItemXMax),
+  "y": zod.int().min(getAdminOverviewResponseTablesItemYMin).max(getAdminOverviewResponseTablesItemYMax),
+  "shape": zod.enum(['round', 'square']),
+  "guests": zod.int().nullable(),
+  "openSince": zod.coerce.date().nullable(),
+  "totalCents": zod.int(),
+  "ownerName": zod.string().nullable(),
+  "groupId": zod.string().nullable(),
+  "ownerColor": zod.int().nullable(),
+  "mine": zod.boolean(),
+  "locked": zod.boolean(),
+  "heldCount": zod.int()
+})),
+  "menuItems": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "priceCents": zod.int(),
+  "station": zod.string(),
+  "available": zod.boolean(),
+  "modifierGroups": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "required": zod.boolean(),
+  "selectionMode": zod.enum(['single', 'multiple']),
+  "defaultOptionId": zod.string().optional(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "priceCents": zod.int().min(getAdminOverviewResponseMenuItemsItemModifierGroupsItemOptionsItemPriceCentsMin)
 }))
+}))
+}))
+})
+
+
+/**
+ * @summary Add a menu item
+ */
+export const createMenuItemBodyNameMin = 1;
+export const createMenuItemBodyNameMax = 80;
+
+export const createMenuItemBodyCategoryMin = 1;
+export const createMenuItemBodyCategoryMax = 50;
+
+export const createMenuItemBodyDescriptionMax = 240;
+
+export const createMenuItemBodyPriceCentsMin = 0;
+export const createMenuItemBodyPriceCentsMax = 1000000;
+
+export const createMenuItemBodyStationMin = 1;
+export const createMenuItemBodyStationMax = 60;
+
+export const createMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin = 0;
+
+
+
+export const CreateMenuItemBody = zod.object({
+  "name": zod.string().min(createMenuItemBodyNameMin).max(createMenuItemBodyNameMax),
+  "category": zod.string().min(createMenuItemBodyCategoryMin).max(createMenuItemBodyCategoryMax),
+  "description": zod.string().max(createMenuItemBodyDescriptionMax),
+  "priceCents": zod.int().min(createMenuItemBodyPriceCentsMin).max(createMenuItemBodyPriceCentsMax),
+  "station": zod.string().min(createMenuItemBodyStationMin).max(createMenuItemBodyStationMax),
+  "available": zod.boolean(),
+  "modifierGroups": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "required": zod.boolean(),
+  "selectionMode": zod.enum(['single', 'multiple']),
+  "defaultOptionId": zod.string().optional(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "priceCents": zod.int().min(createMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin)
+}))
+}))
+})
+
+export const CreateMenuItemResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Update a menu item
+ */
+export const UpdateMenuItemParams = zod.object({
+  "menuItemId": zod.coerce.string()
+})
+
+export const updateMenuItemBodyNameMin = 1;
+export const updateMenuItemBodyNameMax = 80;
+
+export const updateMenuItemBodyCategoryMin = 1;
+export const updateMenuItemBodyCategoryMax = 50;
+
+export const updateMenuItemBodyDescriptionMax = 240;
+
+export const updateMenuItemBodyPriceCentsMin = 0;
+export const updateMenuItemBodyPriceCentsMax = 1000000;
+
+export const updateMenuItemBodyStationMin = 1;
+export const updateMenuItemBodyStationMax = 60;
+
+export const updateMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin = 0;
+
+
+
+export const UpdateMenuItemBody = zod.object({
+  "name": zod.string().min(updateMenuItemBodyNameMin).max(updateMenuItemBodyNameMax),
+  "category": zod.string().min(updateMenuItemBodyCategoryMin).max(updateMenuItemBodyCategoryMax),
+  "description": zod.string().max(updateMenuItemBodyDescriptionMax),
+  "priceCents": zod.int().min(updateMenuItemBodyPriceCentsMin).max(updateMenuItemBodyPriceCentsMax),
+  "station": zod.string().min(updateMenuItemBodyStationMin).max(updateMenuItemBodyStationMax),
+  "available": zod.boolean(),
+  "modifierGroups": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "required": zod.boolean(),
+  "selectionMode": zod.enum(['single', 'multiple']),
+  "defaultOptionId": zod.string().optional(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "priceCents": zod.int().min(updateMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin)
+}))
+}))
+})
+
+export const UpdateMenuItemResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Change menu availability
+ */
+export const SetMenuItemActiveParams = zod.object({
+  "menuItemId": zod.coerce.string()
+})
+
+export const SetMenuItemActiveBody = zod.object({
+  "active": zod.boolean()
+})
+
+export const SetMenuItemActiveResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Add a floor-plan table
+ */
+export const createPosTableBodyLabelMin = 1;
+export const createPosTableBodyLabelMax = 40;
+
+export const createPosTableBodySectionMin = 1;
+export const createPosTableBodySectionMax = 40;
+
+export const createPosTableBodySeatsMin = 1;
+export const createPosTableBodySeatsMax = 20;
+
+export const createPosTableBodyXMin = 0;
+export const createPosTableBodyXMax = 100;
+
+export const createPosTableBodyYMin = 0;
+export const createPosTableBodyYMax = 100;
+
+
+
+export const CreatePosTableBody = zod.object({
+  "label": zod.string().min(createPosTableBodyLabelMin).max(createPosTableBodyLabelMax),
+  "section": zod.string().min(createPosTableBodySectionMin).max(createPosTableBodySectionMax),
+  "seats": zod.int().min(createPosTableBodySeatsMin).max(createPosTableBodySeatsMax),
+  "x": zod.int().min(createPosTableBodyXMin).max(createPosTableBodyXMax),
+  "y": zod.int().min(createPosTableBodyYMin).max(createPosTableBodyYMax),
+  "shape": zod.enum(['round', 'square']),
+  "status": zod.enum(['available', 'reserved'])
+})
+
+export const CreatePosTableResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Update a floor-plan table
+ */
+export const UpdatePosTableParams = zod.object({
+  "tableId": zod.coerce.string()
+})
+
+export const updatePosTableBodyLabelMin = 1;
+export const updatePosTableBodyLabelMax = 40;
+
+export const updatePosTableBodySectionMin = 1;
+export const updatePosTableBodySectionMax = 40;
+
+export const updatePosTableBodySeatsMin = 1;
+export const updatePosTableBodySeatsMax = 20;
+
+export const updatePosTableBodyXMin = 0;
+export const updatePosTableBodyXMax = 100;
+
+export const updatePosTableBodyYMin = 0;
+export const updatePosTableBodyYMax = 100;
+
+
+
+export const UpdatePosTableBody = zod.object({
+  "label": zod.string().min(updatePosTableBodyLabelMin).max(updatePosTableBodyLabelMax),
+  "section": zod.string().min(updatePosTableBodySectionMin).max(updatePosTableBodySectionMax),
+  "seats": zod.int().min(updatePosTableBodySeatsMin).max(updatePosTableBodySeatsMax),
+  "x": zod.int().min(updatePosTableBodyXMin).max(updatePosTableBodyXMax),
+  "y": zod.int().min(updatePosTableBodyYMin).max(updatePosTableBodyYMax),
+  "shape": zod.enum(['round', 'square']),
+  "status": zod.enum(['available', 'reserved'])
+})
+
+export const UpdatePosTableResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Remove an unused floor-plan table
+ */
+export const DeletePosTableParams = zod.object({
+  "tableId": zod.coerce.string()
+})
+
+export const DeletePosTableResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary List checks closed since end of day
+ */
+export const ListClosedChecksResponseItem = zod.object({
+  "orderId": zod.string(),
+  "label": zod.string(),
+  "mode": zod.enum(['table', 'quick_service', 'takeaway']),
+  "status": zod.enum(['paid']),
+  "totalCents": zod.int(),
+  "paidCents": zod.int(),
+  "openedAt": zod.coerce.date(),
+  "closedAt": zod.coerce.date(),
+  "payments": zod.array(zod.object({
+  "id": zod.string(),
+  "provider": zod.string(),
+  "status": zod.enum(['approved', 'refund_pending', 'refunded']),
+  "tenderType": zod.string(),
+  "amountCents": zod.int(),
+  "tipCents": zod.int(),
+  "staffName": zod.string(),
+  "paidAt": zod.coerce.date()
+}))
+})
+export const ListClosedChecksResponse = zod.array(ListClosedChecksResponseItem)
+
+
+/**
+ * @summary Reopen a closed check
+ */
+export const ReopenClosedCheckParams = zod.object({
+  "orderId": zod.coerce.string()
+})
+
+export const ReopenClosedCheckResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Refund a full closed-check payment
+ */
+export const RefundClosedPaymentParams = zod.object({
+  "paymentId": zod.coerce.string()
+})
+
+export const RefundClosedPaymentResponse = zod.object({
+  "message": zod.string()
 })
 
 

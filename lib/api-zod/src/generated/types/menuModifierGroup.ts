@@ -13,5 +13,6 @@ export interface MenuModifierGroup {
   name: string;
   required: boolean;
   selectionMode: MenuModifierGroupSelectionMode;
+  defaultOptionId?: string;
   options: MenuModifierOption[];
 }

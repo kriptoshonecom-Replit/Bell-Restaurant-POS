@@ -1,4 +1,3 @@
-import { sql } from "drizzle-orm";
 import {
   db,
   posDevices,
@@ -312,33 +311,12 @@ export async function ensureDemoData(): Promise<void> {
   await db
     .insert(posTables)
     .values(demoTables)
-    .onConflictDoUpdate({
-      target: posTables.id,
-      set: {
-        label: sql`excluded.label`,
-        section: sql`excluded.section`,
-        capacity: sql`excluded.capacity`,
-        mapX: sql`excluded.map_x`,
-        mapY: sql`excluded.map_y`,
-        shape: sql`excluded.shape`,
-      },
-    });
+    .onConflictDoNothing({ target: posTables.id });
 
   await db
     .insert(posMenuItems)
     .values(demoMenuItems)
-    .onConflictDoUpdate({
-      target: posMenuItems.id,
-      set: {
-        name: sql`excluded.name`,
-        category: sql`excluded.category`,
-        description: sql`excluded.description`,
-        priceCents: sql`excluded.price_cents`,
-        station: sql`excluded.station`,
-        available: sql`excluded.available`,
-        modifierGroups: sql`excluded.modifier_groups`,
-      },
-    });
+    .onConflictDoNothing({ target: posMenuItems.id });
 
   await db
     .insert(posOrders)

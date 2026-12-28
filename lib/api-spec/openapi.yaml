@@ -694,6 +694,149 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/menu-items:
+    post:
+      operationId: createMenuItem
+      tags: [pos]
+      summary: Add a menu item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminMenuItemInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /admin/menu-items/{menuItemId}:
+    post:
+      operationId: updateMenuItem
+      tags: [pos]
+      summary: Update a menu item
+      parameters:
+        - { in: path, name: menuItemId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminMenuItemInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /admin/menu-items/{menuItemId}/active:
+    post:
+      operationId: setMenuItemActive
+      tags: [pos]
+      summary: Change menu availability
+      parameters:
+        - { in: path, name: menuItemId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActiveInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /admin/tables:
+    post:
+      operationId: createPosTable
+      tags: [pos]
+      summary: Add a floor-plan table
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminTableInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /admin/tables/{tableId}:
+    post:
+      operationId: updatePosTable
+      tags: [pos]
+      summary: Update a floor-plan table
+      parameters:
+        - { in: path, name: tableId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminTableInput" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /admin/tables/{tableId}/delete:
+    post:
+      operationId: deletePosTable
+      tags: [pos]
+      summary: Remove an unused floor-plan table
+      parameters:
+        - { in: path, name: tableId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /admin/checks:
+    get:
+      operationId: listClosedChecks
+      tags: [pos]
+      summary: List checks closed since end of day
+      responses:
+        "200":
+          description: Closed checks with payment and refund status
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ClosedCheck" }
+  /admin/orders/{orderId}/reopen:
+    post:
+      operationId: reopenClosedCheck
+      tags: [pos]
+      summary: Reopen a closed check
+      parameters:
+        - { in: path, name: orderId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Reopened
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /admin/payments/{paymentId}/refund:
+    post:
+      operationId: refundClosedPayment
+      tags: [pos]
+      summary: Refund a full closed-check payment
+      parameters:
+        - { in: path, name: paymentId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Refunded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Refund could not be confirmed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /admin/reports/preview:
     post:
       operationId: previewReport
@@ -1062,6 +1205,8 @@ components:
         selectionMode:
           type: string
           enum: [single, multiple]
+        defaultOptionId:
+          type: string
         options:
           type: array
           items:
@@ -1180,6 +1325,33 @@ components:
         tipCents: { type: integer }
         paidAt: { type: string }
       required: [id, label, staffName, provider, tenderType, amountCents, tipCents, paidAt]
+    ClosedCheckPayment:
+      type: object
+      properties:
+        id: { type: string }
+        provider: { type: string }
+        status: { type: string, enum: [approved, refund_pending, refunded] }
+        tenderType: { type: string }
+        amountCents: { type: integer }
+        tipCents: { type: integer }
+        staffName: { type: string }
+        paidAt: { type: string, format: date-time }
+      required: [id, provider, status, tenderType, amountCents, tipCents, staffName, paidAt]
+    ClosedCheck:
+      type: object
+      properties:
+        orderId: { type: string }
+        label: { type: string }
+        mode: { type: string, enum: [table, quick_service, takeaway] }
+        status: { type: string, enum: [paid] }
+        totalCents: { type: integer }
+        paidCents: { type: integer }
+        openedAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time }
+        payments:
+          type: array
+          items: { $ref: "#/components/schemas/ClosedCheckPayment" }
+      required: [orderId, label, mode, status, totalCents, paidCents, openedAt, closedAt, payments]
     ItemHoldInput:
       type: object
       properties:
@@ -1487,7 +1659,31 @@ components:
         staff: { type: array, items: { $ref: "#/components/schemas/StaffRecord" } }
         devices: { type: array, items: { $ref: "#/components/schemas/Device" } }
         jobs: { type: array, items: { $ref: "#/components/schemas/PrintJob" } }
-      required: [taxRateBps, staff, devices, jobs]
+        tables: { type: array, items: { $ref: "#/components/schemas/PosTable" } }
+        menuItems: { type: array, items: { $ref: "#/components/schemas/MenuItem" } }
+      required: [taxRateBps, staff, devices, jobs, tables, menuItems]
+    AdminMenuItemInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        category: { type: string, minLength: 1, maxLength: 50 }
+        description: { type: string, maxLength: 240 }
+        priceCents: { type: integer, minimum: 0, maximum: 1000000 }
+        station: { type: string, minLength: 1, maxLength: 60 }
+        available: { type: boolean }
+        modifierGroups: { type: array, items: { $ref: "#/components/schemas/MenuModifierGroup" } }
+      required: [name, category, description, priceCents, station, available, modifierGroups]
+    AdminTableInput:
+      type: object
+      properties:
+        label: { type: string, minLength: 1, maxLength: 40 }
+        section: { type: string, minLength: 1, maxLength: 40 }
+        seats: { type: integer, minimum: 1, maximum: 20 }
+        x: { type: integer, minimum: 0, maximum: 100 }
+        y: { type: integer, minimum: 0, maximum: 100 }
+        shape: { type: string, enum: [round, square] }
+        status: { type: string, enum: [available, reserved] }
+      required: [label, section, seats, x, y, shape, status]
     StaffInput:
       type: object
       properties:

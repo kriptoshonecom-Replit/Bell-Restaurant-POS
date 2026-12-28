@@ -185,7 +185,7 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
     },
     recentActivity: activity,
     servers: openShifts.map((entry) => ({ name: owners.find((owner) => owner.id === entry.staffId)?.name ?? "Staff", color: entry.color })),
-    quickOrders: dtos.filter((order) => order.mode !== "table" && orders.find((entry) => entry.id === order.id)?.ownerStaffId === staff.id),
+    quickOrders: dtos.filter((order) => order.mode !== "table" && (override || orders.find((entry) => entry.id === order.id)?.ownerStaffId === staff.id)),
   });
 });
 

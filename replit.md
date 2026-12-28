@@ -37,12 +37,12 @@ Restaurant point of sale for table and quick service, starting with a seat-based
 - Staff, shifts, table ownership and table groups live in PostgreSQL. PINs and cards are stored as keyed hashes (`SESSION_SECRET`); the sign-in token and current page are kept in `sessionStorage`, so a reload stays put; lock and sign-out drop the token.
 - Sample accounts are seeded only in development. A published store needs `BELL_MANAGER_PIN` (6–8 digits) to create its first manager.
 - Printers and drawers are virtual: jobs are queued and shown in the manager screen, nothing physical is driven.
-- Demo floor and menu rows are inserted idempotently by the POS API; they are sample data, not a live restaurant configuration.
+- Demo floor and menu rows are inserted only when absent; they are editable starting data, and manager changes persist.
 - Payment provider details stay outside the POS workflow so a real provider can be added behind the same payment boundary.
 
 ## Product
 
-The POS supports a visual floor plan, table and seat assignment, categorized menu search, free and priced modifier choices, kitchen-send workflow, quick-service and takeaway orders, and simulated checkout/receipt preview.
+The POS supports a manager-editable visual floor plan and menu, table and seat assignment, categorized menu search, free and priced modifier choices, kitchen-send workflow, an open quick-service/takeaway order list, and simulated checkout/receipt preview.
 
 ## User preferences
 
@@ -58,6 +58,8 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 - A server cannot open, view, group or pay another server's table. Take-over needs the owner's or a manager's PIN/card; a manager account working in the Manager role can open any table. Each person on shift gets a pale floor color in clock-in order.
 - Reports (manager): period since last end of day or one day, per salesperson, PDF with selectable sections. Money is credited to who took the payment. End of day closes all open orders (status `closed`, unpaid listed, not sales) and clocks out everyone including the manager, saving each shift statement. All `/pos` actions need an open shift. PDFs use built-in fonts (limited accented characters).
 - Tip adjustment: Manage store → Tips, manager in the Manager role only, payments on checks closed since the last end of day; audited and listed in reports. It changes Bell records only (card intents are captured automatically).
+- Closed checks: Manage store → Closed checks, manager in the Manager role only. Full payment refunds update simulator records or call Stripe test mode; paid checks can reopen only after all payments are refunded. These tools do not refund live Stripe payments.
+- Terminal identity: each browser stores its own generated terminal ID and manager-editable name in local storage.
 - Ticket: "Table" holds items shared by everyone; the button is "Send" and sits beside Checkout.
 - A menu tap adds the item at once with its default options (server-applied). Repeats stack per seat into an expandable "N × item" row; pressing a line opens its options, duplicate, remove or void. Sent lines cannot be edited. An unsent line can be held: Send skips it, Release fires it to the kitchen at once, and checkout waits until nothing is held or unsent. Tables with held items show a blinking red dot and swinging bell on the floor; quick orders with held items get a button there.
 - Split bill: equally by guest count, by seat (shared items divided), or by items. Check amounts come from `@workspace/db/split` and are re-verified on the server; paid parts are stored on payments, and one method is kept per bill.

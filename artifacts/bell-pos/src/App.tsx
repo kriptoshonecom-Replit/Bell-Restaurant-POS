@@ -64,8 +64,15 @@ type Role = typeof staffRoles[number] | 'Manager';
 // Pale floor colors, handed out in clock-in order.
 const serverColors = ['#d9c9f5', '#c5eac4', '#fad3a8', '#bfdcf7', '#f7c6dc', '#f3e8a6', '#bde8e2', '#f5c1bb'];
 const serverColor = (index: number) => serverColors[index % serverColors.length];
-const TERMINAL_ID = '01';
-const TERMINAL_NAME = 'Service floor';
+type TerminalIdentity = { id: string; name: string };
+const readTerminalIdentity = (): TerminalIdentity => {
+  let id = localStorage.getItem('bell-terminal-id');
+  if (!id) {
+    id = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).replace(/[^a-z0-9]/gi, '').slice(-6).toUpperCase();
+    localStorage.setItem('bell-terminal-id', id);
+  }
+  return { id, name: localStorage.getItem('bell-terminal-name') || `Terminal ${id}` };
+};
 const seatName = (seat: number) => (seat === 0 ? 'Table' : `Seat ${seat}`);
 
 type FloorTableView = 'name' | 'amount' | 'server' | 'time';
@@ -101,6 +108,7 @@ function Home() {
   const [cardPending, setCardPending] = useState(false);
 
   const [isDark, setIsDark] = useState(() => localStorage.getItem('bell-theme') !== 'light');
+  const [terminal, setTerminal] = useState<TerminalIdentity>(readTerminalIdentity);
   const [tenderType, setTenderType] = useState<'cash' | 'card'>('card');
   const [floorClock, setFloorClock] = useState(() => new Date());
   const [selectedTableId, setSelectedTableId] = useKept<string | null>('selectedTableId', null);
@@ -710,7 +718,7 @@ function Home() {
       {kioskStep === 'welcome' && <section className="kiosk-screen welcome-screen" data-testid="screen-welcome">
         <div className="welcome-orbit orbit-one" /><div className="welcome-orbit orbit-two" />
         <div className="welcome-brand"><img src={brandLogo} alt="Bell" /></div>
-        <div className="welcome-copy"><div className="eyebrow">SERVICE TERMINAL&nbsp; / &nbsp;01</div><h1>Service,<br /><em>answered.</em></h1><p>Your shift starts here.</p></div>
+        <div className="welcome-copy"><div className="eyebrow">SERVICE TERMINAL&nbsp; / &nbsp;{terminal.id}</div><h1>Service,<br /><em>answered.</em></h1><p>Your shift starts here.</p></div>
         <button className="welcome-start" data-testid="button-begin-shift" onClick={() => { clearCodes(); setPinPurpose('clock-in'); setKioskStep('pin'); }}>Begin shift <ArrowLeft size={19} /></button>
         <div className="welcome-foot"><span><i /> Terminal ready</span><span>Bell POS · Staff station</span></div>
       </section>}
@@ -730,7 +738,7 @@ function Home() {
       </section>}
 
       {kioskStep === 'role' && staff && <section className="kiosk-screen role-screen" data-testid="screen-role">
-        <div className="role-topline"><div className="brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /></div><div className="terminal-label">TERMINAL 01 <i /></div></div>
+          <div className="role-topline"><div className="brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /></div><div className="terminal-label">TERMINAL {terminal.id} · {terminal.name.toUpperCase()} <i /></div></div>
         <div className="role-layout">
           <div className="role-main"><div className="role-identity"><div className="staff-initials">{staff.name.slice(0, 1)}</div><div><div className="eyebrow">SIGNED IN</div><h1>Welcome back, <em>{staff.name}.</em></h1><p>{isRoleChange ? `Currently working as ${activeRole}. Choose another assigned role.` : 'Choose the role you’re working today.'}</p></div></div>
             <div className="role-picker-label">{isRoleChange ? 'CHANGE TO AN ASSIGNED ROLE' : 'TODAY’S ASSIGNED ROLES'}</div><div className="role-options">{(staff.isManager ? ['Manager' as const, ...staffRoles] : staffRoles).map((role, index) => <button key={role} className={`role-option ${selectedRole === role ? 'selected' : ''}`} data-testid={`role-${role.toLowerCase().replace(/\s+/g, '-')}`} aria-pressed={selectedRole === role} onClick={() => isRoleChange ? setPendingRole(role) : setActiveRole(role)}><span className="role-number">0{index + 1}</span><strong>{role}</strong><span className="role-check">{selectedRole === role && <Check size={17} />}</span></button>)}</div>
@@ -762,7 +770,7 @@ function Home() {
 
         {screen === 'floor' && <>
         <header className="service-floor-header">
-          <div className="floor-header-brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /><div className="floor-terminal-ident"><span>TERMINAL {TERMINAL_ID}</span><i /><span>{TERMINAL_NAME.toUpperCase()}</span><i /><span>{staff?.name} · {activeRole}</span></div></div>
+          <div className="floor-header-brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /><div className="floor-terminal-ident"><span>TERMINAL {terminal.id}</span><i /><span>{terminal.name.toUpperCase()}</span><i /><span>{staff?.name} · {activeRole}</span></div></div>
           <div className="floor-header-summary" data-testid="shift-summary" aria-label={`Simulated current shift totals for ${staff?.name ?? 'employee'}`}>
             <span className="floor-header-date"><Clock3 size={13} />{floorDateTime}</span>
             <div className="floor-shift-totals">
@@ -797,7 +805,12 @@ function Home() {
                   <button className="floor-selection-cancel" data-testid="button-cancel-table-selection" onClick={() => { cancelTableSelection(); setFloorNotice(''); }}>Cancel</button>
                 </div>
               </div>}
-              {data?.quickOrders.some((order) => order.heldCount > 0) && <div className="held-quick">{data.quickOrders.filter((order) => order.heldCount > 0).map((order) => <button key={order.id} className="button small" data-testid={`held-quick-${order.id}`} onClick={() => { setSelectedTableId(null); setQuickOrderId(order.id); setActiveSeat(1); setNotice(''); setScreen('order'); }}><HeldAlert count={order.heldCount} /> {order.label} · on hold</button>)}</div>}
+              {(data?.quickOrders.length ?? 0) > 0 && <div className="held-quick" data-testid="quick-order-reopen-list">
+                <strong>Open quick orders</strong>
+                {data!.quickOrders.map((order) => <button key={order.id} className="button small" data-testid={`quick-order-${order.id}`} aria-label={`Reopen ${order.mode === 'takeaway' ? 'takeaway' : 'quick-service'} order ${order.label}`} onClick={() => { setSelectedTableId(null); setQuickOrderId(order.id); setActiveSeat(1); setNotice(''); setScreen('order'); }}>
+                  {order.heldCount > 0 && <HeldAlert count={order.heldCount} />} {order.label} #{order.id.slice(-4)} · {order.mode === 'takeaway' ? 'takeaway' : 'quick service'} · {money(order.balanceCents)} due
+                </button>)}
+              </div>}
               {waiting ? <div className="floor-plan" aria-label="Loading floor plan"><div className="skeleton" /></div> : visibleTables.length === 0 ? <div className="order-empty">No tables in this section yet.</div> : <div className="floor-plan" data-testid="floor-plan" aria-label={`${section} visual floor plan`}>
                 <span className="floor-zone zone-upper">Window side</span>
                 <span className="floor-zone zone-lower">Main room</span>
@@ -932,9 +945,18 @@ function Home() {
       </section></div>}
 
       {approval && currentOrder && <ApprovalDialog approval={approval} order={currentOrder} onClose={() => setApproval(null)} onDone={(message) => { setApproval(null); setNotice(message); refreshOrder(); }} />}
-      {managerOpen && staff?.isManager && <ManagerScreen onClose={() => { setManagerOpen(false); refreshOrder(); }} onDayClosed={(report) => { signOut(); setStatement(report); }} />}
+      {managerOpen && staff?.isManager && <ManagerScreen
+        onClose={() => { setManagerOpen(false); refreshOrder(); }}
+        onDayClosed={(report) => { signOut(); setStatement(report); }}
+        terminal={terminal}
+        onTerminalChange={(next) => {
+          localStorage.setItem('bell-terminal-id', next.id);
+          localStorage.setItem('bell-terminal-name', next.name);
+          setTerminal(next);
+        }}
+      />}
 
-      {(kioskStep === 'welcome' || kioskStep === 'pin') && !statement && <Screensaver terminal={`Terminal ${TERMINAL_ID} · ${TERMINAL_NAME}`} />}
+      {(kioskStep === 'welcome' || kioskStep === 'pin') && !statement && <Screensaver terminal={`Terminal ${terminal.id} · ${terminal.name}`} />}
 
       {statement && <div className="shade" role="presentation"><section className="dialog manager-dialog" role="dialog" aria-modal="true" aria-labelledby="statement-title" data-testid="dialog-statement">
         <div className="dialog-head"><div><h2 id="statement-title">{statement.data.staffName ? `${statement.data.staffName}’s shift statement` : `${statement.name} · day closed`}</h2><div className="dialog-copy">{statement.data.notes.slice(0, statement.data.staffName ? 1 : 2).join(' ')}</div></div></div>

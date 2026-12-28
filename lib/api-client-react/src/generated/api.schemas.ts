@@ -83,6 +83,7 @@ export interface MenuModifierGroup {
   name: string;
   required: boolean;
   selectionMode: MenuModifierGroupSelectionMode;
+  defaultOptionId?: string;
   options: MenuModifierOption[];
 }
 
@@ -228,6 +229,54 @@ export interface ClosedPayment {
   amountCents: number;
   tipCents: number;
   paidAt: string;
+}
+
+export type ClosedCheckPaymentStatus = typeof ClosedCheckPaymentStatus[keyof typeof ClosedCheckPaymentStatus];
+
+
+export const ClosedCheckPaymentStatus = {
+  approved: 'approved',
+  refund_pending: 'refund_pending',
+  refunded: 'refunded',
+} as const;
+
+export interface ClosedCheckPayment {
+  id: string;
+  provider: string;
+  status: ClosedCheckPaymentStatus;
+  tenderType: string;
+  amountCents: number;
+  tipCents: number;
+  staffName: string;
+  paidAt: string;
+}
+
+export type ClosedCheckMode = typeof ClosedCheckMode[keyof typeof ClosedCheckMode];
+
+
+export const ClosedCheckMode = {
+  table: 'table',
+  quick_service: 'quick_service',
+  takeaway: 'takeaway',
+} as const;
+
+export type ClosedCheckStatus = typeof ClosedCheckStatus[keyof typeof ClosedCheckStatus];
+
+
+export const ClosedCheckStatus = {
+  paid: 'paid',
+} as const;
+
+export interface ClosedCheck {
+  orderId: string;
+  label: string;
+  mode: ClosedCheckMode;
+  status: ClosedCheckStatus;
+  totalCents: number;
+  paidCents: number;
+  openedAt: string;
+  closedAt: string;
+  payments: ClosedCheckPayment[];
 }
 
 export interface ItemHoldInput {
@@ -631,6 +680,81 @@ export interface AdminOverview {
   staff: StaffRecord[];
   devices: Device[];
   jobs: PrintJob[];
+  tables: PosTable[];
+  menuItems: MenuItem[];
+}
+
+export interface AdminMenuItemInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  category: string;
+  /** @maxLength 240 */
+  description: string;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  priceCents: number;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  station: string;
+  available: boolean;
+  modifierGroups: MenuModifierGroup[];
+}
+
+export type AdminTableInputShape = typeof AdminTableInputShape[keyof typeof AdminTableInputShape];
+
+
+export const AdminTableInputShape = {
+  round: 'round',
+  square: 'square',
+} as const;
+
+export type AdminTableInputStatus = typeof AdminTableInputStatus[keyof typeof AdminTableInputStatus];
+
+
+export const AdminTableInputStatus = {
+  available: 'available',
+  reserved: 'reserved',
+} as const;
+
+export interface AdminTableInput {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  label: string;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  section: string;
+  /**
+     * @minimum 1
+     * @maximum 20
+     */
+  seats: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  x: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  y: number;
+  shape: AdminTableInputShape;
+  status: AdminTableInputStatus;
 }
 
 export interface StaffInput {

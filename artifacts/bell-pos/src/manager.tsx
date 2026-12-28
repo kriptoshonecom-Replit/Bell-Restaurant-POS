@@ -1,36 +1,54 @@
 import { FormEvent, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import {
+  getGetPosBootstrapQueryKey,
   useCreateDevice, useCreateStaff, useGetAdminOverview, useSetDeviceActive, useSetStaffActive, useTestDevice, useUpdateSettings,
 } from '@workspace/api-client-react';
 import type { DeviceInputKind } from '@workspace/api-client-react';
 import type { ReportData } from '@workspace/db/report';
 import { ReportsPanel } from '@/reports';
 import { TipsPanel } from '@/tips';
+import { ClosedChecksPanel } from '@/closed-checks';
+import { FloorPlanManager, MenuManager } from '@/manager-catalog';
 import { errorText, useKept } from '@/session';
 
 const kinds: Record<DeviceInputKind, string> = {
   receipt_printer: 'Receipt printer', kitchen_printer: 'Kitchen / bar printer', cash_drawer: 'Cash drawer', pin_pad: 'PIN pad', kitchen_display: 'Kitchen display',
 };
 
-export function ManagerScreen({ onClose, onDayClosed }: { onClose: () => void; onDayClosed: (report: { name: string; data: ReportData }) => void }) {
+type TerminalIdentity = { id: string; name: string };
+
+export function ManagerScreen({ onClose, onDayClosed, terminal, onTerminalChange }: {
+  onClose: () => void;
+  onDayClosed: (report: { name: string; data: ReportData }) => void;
+  terminal: TerminalIdentity;
+  onTerminalChange: (terminal: TerminalIdentity) => void;
+}) {
   const overview = useGetAdminOverview();
+  const qc = useQueryClient();
   const createStaff = useCreateStaff();
   const staffActive = useSetStaffActive();
   const settings = useUpdateSettings();
   const createDevice = useCreateDevice();
   const deviceActive = useSetDeviceActive();
   const testDevice = useTestDevice();
-  const [tab, setTab] = useKept<'reports' | 'tips' | 'devices' | 'staff' | 'store'>('managerTab', 'reports');
+  const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'menu' | 'floor' | 'devices' | 'staff' | 'store' | 'terminal'>('managerTab', 'reports');
   const [message, setMessage] = useState('');
   const [staff, setStaff] = useState({ name: '', pin: '', card: '', isManager: false });
   const [device, setDevice] = useState({ kind: 'receipt_printer' as DeviceInputKind, name: '', station: '', address: '' });
   const [tax, setTax] = useState('');
+  const [terminalName, setTerminalName] = useState(terminal.name);
   const handlers = {
     onSuccess: (result: { message: string }) => { setMessage(result.message); void overview.refetch(); },
     onError: (error: unknown) => setMessage(errorText(error)),
   };
   const data = overview.data;
+  const catalogSaved = (text: string) => {
+    setMessage(text);
+    void overview.refetch();
+    void qc.invalidateQueries({ queryKey: getGetPosBootstrapQueryKey() });
+  };
 
   const addStaff = (event: FormEvent) => {
     event.preventDefault();
@@ -40,6 +58,13 @@ export function ManagerScreen({ onClose, onDayClosed }: { onClose: () => void; o
     event.preventDefault();
     createDevice.mutate({ data: device }, { ...handlers, onSuccess: (result) => { handlers.onSuccess(result); setDevice({ ...device, name: '', address: '' }); } });
   };
+  const saveTerminal = (event: FormEvent) => {
+    event.preventDefault();
+    const name = terminalName.trim();
+    if (!name) return;
+    onTerminalChange({ id: terminal.id, name });
+    setMessage(`This terminal is now named ${name}.`);
+  };
 
   return <div className="shade" role="presentation">
     <section className="dialog manager-dialog" role="dialog" aria-modal="true" aria-labelledby="manager-title" data-testid="dialog-manager">
@@ -47,13 +72,19 @@ export function ManagerScreen({ onClose, onDayClosed }: { onClose: () => void; o
         <div><h2 id="manager-title">Manage store</h2><div className="dialog-copy"><a href={`${import.meta.env.BASE_URL}kitchen`} target="_blank" rel="noreferrer">Open the kitchen display</a></div></div>
         <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
       </div>
-      <div className="section-tabs">{(['reports', 'tips', 'devices', 'staff', 'store'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : 'Tax'}</button>)}</div>
+      <div className="section-tabs">{(['reports', 'tips', 'checks', 'menu', 'floor', 'devices', 'staff', 'store', 'terminal'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'menu' ? 'Menu' : name === 'floor' ? 'Floor plan' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'store' ? 'Tax' : 'Terminal'}</button>)}</div>
       {message && <div className="status-message" role="status" data-testid="manager-message">{message}</div>}
       {overview.isError && <div className="error-banner" role="alert">{errorText(overview.error)}</div>}
 
       {data && tab === 'reports' && <ReportsPanel staff={data.staff} onDayClosed={onDayClosed} />}
 
       {data && tab === 'tips' && <TipsPanel />}
+
+      {data && tab === 'checks' && <ClosedChecksPanel />}
+
+      {data && tab === 'menu' && <MenuManager items={data.menuItems} onSaved={catalogSaved} />}
+
+      {data && tab === 'floor' && <FloorPlanManager tables={data.tables} onSaved={catalogSaved} />}
 
       {data && tab === 'devices' && <>
         {data.devices.map((item) => <div className="manager-row" key={item.id}>
@@ -92,6 +123,13 @@ export function ManagerScreen({ onClose, onDayClosed }: { onClose: () => void; o
         <div className="dialog-copy">Current tax rate: {(data.taxRateBps / 100).toFixed(2)}%. One rate applies to every item, added on top of menu prices.</div>
         <input className="field-input" aria-label="Tax rate percent" placeholder="Tax rate %" type="number" min={0} max={40} step={0.01} required data-testid="input-tax-rate" value={tax} onChange={(event) => setTax(event.target.value)} />
         <button className="button primary" data-testid="button-save-tax">Save tax rate</button>
+      </form>}
+
+      {tab === 'terminal' && <form className="manager-form terminal-manager-form" onSubmit={saveTerminal}>
+        <div className="dialog-copy">Each browser keeps its own terminal identity, so the same POS can identify separate service stations.</div>
+        <label className="field-label">Terminal ID<input className="field-input" aria-label="Terminal ID" value={terminal.id} readOnly /></label>
+        <label className="field-label">Terminal name<input className="field-input" aria-label="Terminal name" placeholder="Example: Patio register" required maxLength={40} value={terminalName} onChange={(event) => setTerminalName(event.target.value)} /></label>
+        <button className="button primary">Save terminal name</button>
       </form>}
     </section>
   </div>;

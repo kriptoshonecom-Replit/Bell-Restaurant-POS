@@ -4,15 +4,20 @@ import { Router, type IRouter, type RequestHandler } from "express";
 import {
   AdjustTipBody,
   BumpKitchenItemsBody,
+  CreateMenuItemBody,
+  CreatePosTableBody,
   CreateDeviceBody,
   CreateStaffBody,
   PreviewReportBody,
   RunEndOfDayBody,
   SetDeviceActiveBody,
+  SetMenuItemActiveBody,
   SetStaffActiveBody,
+  UpdateMenuItemBody,
+  UpdatePosTableBody,
   UpdateSettingsBody,
 } from "@workspace/api-zod";
-import { db, posDevices, posPayments, posOrderItems, posOrders, posPrintJobs, posReports, posSettings, posShifts, posStaff, posTables } from "@workspace/db";
+import { db, posDevices, posMenuItems, posPayments, posOrderItems, posOrders, posPrintJobs, posReports, posSettings, posShifts, posStaff, posTables, type PosMenuModifierGroup } from "@workspace/db";
 import { audit, credentialHash, openShift, randomUUID, Refusal, requireManagerCode, requireStaff, staffOf } from "../lib/auth";
 import { buildReport, closeShift, lastSettlement, saveReport } from "../lib/reports";
 import { releasePending } from "../lib/stripe";
@@ -30,6 +35,23 @@ const requireManager: RequestHandler = (_req, res, next) => {
 const valid = <T>(result: { success: boolean; data?: T }): T => {
   if (!result.success) throw new Refusal("Check the details and try again.", 400);
   return result.data as T;
+};
+const checkedModifierGroups = (groups: PosMenuModifierGroup[]) => {
+  const groupIds = new Set<string>();
+  const optionIds = new Set<string>();
+  for (const group of groups) {
+    if (!group.id.trim() || groupIds.has(group.id)) throw new Refusal("Modifier group IDs must be present and unique.", 400);
+    groupIds.add(group.id);
+    if (!group.options.length) throw new Refusal(`Add at least one option to ${group.name || "each modifier group"}.`, 400);
+    for (const option of group.options) {
+      if (!option.id.trim() || optionIds.has(option.id)) throw new Refusal("Modifier option IDs must be present and unique.", 400);
+      optionIds.add(option.id);
+    }
+    if (group.defaultOptionId && !group.options.some((option) => option.id === group.defaultOptionId)) {
+      throw new Refusal(`Choose a default option from the ${group.name} group.`, 400);
+    }
+  }
+  return groups;
 };
 
 router.get("/pos/kitchen", requireStaff, async (_req, res): Promise<void> => {
@@ -164,11 +186,13 @@ router.post("/admin/end-of-day", async (req, res): Promise<void> => {
 });
 
 router.get("/admin", async (_req, res): Promise<void> => {
-  const [taxRateBps, staff, devices, jobs] = await Promise.all([
+  const [taxRateBps, staff, devices, jobs, tables, menuItems] = await Promise.all([
     storeTaxBps(),
     db.select().from(posStaff).orderBy(asc(posStaff.name)),
     db.select().from(posDevices).orderBy(asc(posDevices.kind), asc(posDevices.name)),
     db.select().from(posPrintJobs).orderBy(desc(posPrintJobs.createdAt)).limit(20),
+    db.select().from(posTables).orderBy(asc(posTables.section), asc(posTables.label)),
+    db.select().from(posMenuItems).orderBy(asc(posMenuItems.category), asc(posMenuItems.name)),
   ]);
   res.json({
     taxRateBps,
@@ -176,7 +200,226 @@ router.get("/admin", async (_req, res): Promise<void> => {
     staff: staff.map(({ id, name, isManager, active }) => ({ id, name, isManager, active })),
     devices,
     jobs,
+    tables: tables.map((table) => ({
+      id: table.id,
+      label: table.label,
+      section: table.section,
+      seats: table.capacity,
+      x: table.mapX,
+      y: table.mapY,
+      shape: table.shape,
+      status: table.status,
+      guests: null,
+      openSince: null,
+      totalCents: 0,
+      ownerName: null,
+      groupId: table.groupId,
+      ownerColor: null,
+      mine: false,
+      locked: false,
+      heldCount: 0,
+    })),
+    menuItems,
   });
+});
+
+router.post("/admin/menu-items", async (req, res): Promise<void> => {
+  const body = valid(CreateMenuItemBody.safeParse(req.body));
+  const id = `item-${randomUUID()}`;
+  await db.insert(posMenuItems).values({
+    id,
+    name: body.name.trim(),
+    category: body.category.trim(),
+    description: body.description.trim(),
+    priceCents: body.priceCents,
+    station: body.station.trim(),
+    available: body.available,
+    modifierGroups: checkedModifierGroups(body.modifierGroups),
+  });
+  await audit(staffOf(res).id, "menu-add", id, body.name.trim());
+  res.status(201).json({ message: `${body.name.trim()} added to the menu.` });
+});
+
+router.post("/admin/menu-items/:menuItemId", async (req, res): Promise<void> => {
+  const body = valid(UpdateMenuItemBody.safeParse(req.body));
+  const id = String(req.params.menuItemId);
+  const [updated] = await db.update(posMenuItems).set({
+    name: body.name.trim(),
+    category: body.category.trim(),
+    description: body.description.trim(),
+    priceCents: body.priceCents,
+    station: body.station.trim(),
+    available: body.available,
+    modifierGroups: checkedModifierGroups(body.modifierGroups),
+  }).where(eq(posMenuItems.id, id)).returning();
+  if (!updated) throw new Refusal("Menu item not found.", 404);
+  await audit(staffOf(res).id, "menu-edit", id, body.name.trim());
+  res.json({ message: `${updated.name} saved.` });
+});
+
+router.post("/admin/menu-items/:menuItemId/active", async (req, res): Promise<void> => {
+  const { active } = valid(SetMenuItemActiveBody.safeParse(req.body));
+  const id = String(req.params.menuItemId);
+  const [updated] = await db.update(posMenuItems).set({ available: active }).where(eq(posMenuItems.id, id)).returning();
+  if (!updated) throw new Refusal("Menu item not found.", 404);
+  await audit(staffOf(res).id, active ? "menu-on" : "menu-off", id, updated.name);
+  res.json({ message: `${updated.name} ${active ? "available" : "unavailable"}.` });
+});
+
+router.post("/admin/tables", async (req, res): Promise<void> => {
+  const body = valid(CreatePosTableBody.safeParse(req.body));
+  const id = `table-${randomUUID()}`;
+  await db.insert(posTables).values({
+    id,
+    label: body.label.trim(),
+    section: body.section.trim(),
+    capacity: body.seats,
+    mapX: body.x,
+    mapY: body.y,
+    shape: body.shape,
+    status: body.status,
+  });
+  await audit(staffOf(res).id, "table-add", id, body.label.trim());
+  res.status(201).json({ message: `${body.label.trim()} added to the floor plan.` });
+});
+
+router.post("/admin/tables/:tableId", async (req, res): Promise<void> => {
+  const body = valid(UpdatePosTableBody.safeParse(req.body));
+  const id = String(req.params.tableId);
+  const [updated] = await db.update(posTables).set({
+    label: body.label.trim(),
+    section: body.section.trim(),
+    capacity: body.seats,
+    mapX: body.x,
+    mapY: body.y,
+    shape: body.shape,
+    status: body.status,
+  }).where(eq(posTables.id, id)).returning();
+  if (!updated) throw new Refusal("Floor-plan table not found.", 404);
+  await audit(staffOf(res).id, "table-edit", id, body.label.trim());
+  res.json({ message: `${updated.label} saved.` });
+});
+
+router.post("/admin/tables/:tableId/delete", async (req, res): Promise<void> => {
+  const id = String(req.params.tableId);
+  const [table] = await db.select().from(posTables).where(eq(posTables.id, id));
+  if (!table) throw new Refusal("Floor-plan table not found.", 404);
+  const [reference] = await db.select({ id: posOrders.id }).from(posOrders).where(eq(posOrders.tableId, id)).limit(1);
+  if (reference) throw new Refusal("This table has order history and cannot be removed. Rename it or mark it reserved instead.");
+  await db.delete(posTables).where(eq(posTables.id, id));
+  await audit(staffOf(res).id, "table-delete", id, table.label);
+  res.json({ message: `${table.label} removed from the floor plan.` });
+});
+
+router.get("/admin/checks", async (_req, res): Promise<void> => {
+  await requireManagerRole(staffOf(res).id);
+  const settlement = await lastSettlement();
+  const staff = await db.select().from(posStaff);
+  const orders = await db.select().from(posOrders)
+    .where(and(eq(posOrders.status, "paid"), gt(posOrders.closedAt, settlement)))
+    .orderBy(desc(posOrders.closedAt));
+  const checks = await Promise.all(orders.map(async (order) => {
+    const snapshot = await loadOrder(order.id);
+    return {
+      orderId: order.id,
+      label: order.label,
+      mode: order.mode,
+      status: order.status,
+      totalCents: snapshot.dto.totalCents,
+      paidCents: snapshot.dto.paidCents,
+      openedAt: order.openedAt.toISOString(),
+      closedAt: order.closedAt!.toISOString(),
+      payments: snapshot.payments
+        .filter((payment) => ["approved", "refund_pending", "refunded"].includes(payment.status))
+        .map((payment) => ({
+          id: payment.id,
+          provider: payment.provider,
+          status: payment.status,
+          tenderType: payment.tenderType ?? "",
+          amountCents: payment.amountCents,
+          tipCents: payment.tipCents,
+          staffName: staff.find((entry) => entry.id === payment.staffId)?.name ?? "Unassigned",
+          paidAt: payment.createdAt.toISOString(),
+        })),
+    };
+  }));
+  res.json(checks);
+});
+
+router.post("/admin/payments/:paymentId/refund", async (req, res): Promise<void> => {
+  await requireManagerRole(staffOf(res).id);
+  const paymentId = String(req.params.paymentId);
+  const settlement = await lastSettlement();
+  const stripe = testStripe();
+  const reserved = await db.transaction(async (tx) => {
+    const [payment] = await tx.select().from(posPayments).where(eq(posPayments.id, paymentId)).for("update");
+    if (!payment) throw new Refusal("Payment not found.", 404);
+    const [order] = await tx.select().from(posOrders).where(eq(posOrders.id, payment.orderId)).for("update");
+    if (!order || order.status !== "paid" || !order.closedAt || order.closedAt <= settlement) {
+      throw new Refusal("Only a check closed since the last end of day can be refunded.");
+    }
+    if (!["approved", "refund_pending"].includes(payment.status)) throw new Refusal("This payment is not refundable.");
+    if (payment.provider === "stripe" && !stripe) throw new Refusal("Stripe test mode is unavailable. No refund was attempted.");
+    if (payment.provider !== "stripe" && payment.provider !== "simulator") throw new Refusal("This payment provider does not support refunds here.");
+    if (payment.status === "approved") {
+      await tx.update(posPayments).set({ status: "refund_pending" }).where(and(eq(posPayments.id, paymentId), eq(posPayments.status, "approved")));
+    }
+    return { payment, order };
+  });
+
+  if (reserved.payment.provider === "simulator") {
+    await db.update(posPayments).set({ status: "refunded" }).where(and(eq(posPayments.id, paymentId), eq(posPayments.status, "refund_pending")));
+    await audit(staffOf(res).id, "refund", paymentId, `${reserved.order.label}: simulated full refund`);
+    res.json({ message: `${reserved.order.label} payment refunded in the simulator. No money was processed.` });
+    return;
+  }
+
+  const intentId = reserved.payment.id.startsWith("stripe-") ? reserved.payment.id.slice("stripe-".length) : "";
+  if (!intentId || !stripe) throw new Refusal("The Stripe test payment reference is invalid.");
+  try {
+    const refund = await stripe.refunds.create(
+      { payment_intent: intentId },
+      { idempotencyKey: `bell-refund-${paymentId}` },
+    );
+    if (refund.status !== "succeeded") throw new Refusal(`Stripe has not confirmed the refund (${refund.status ?? "pending"}). Check the processor before retrying.`);
+    await db.update(posPayments).set({ status: "refunded" }).where(eq(posPayments.id, paymentId));
+    await audit(staffOf(res).id, "refund", paymentId, `${reserved.order.label}: Stripe test refund ${refund.id}`);
+    res.json({ message: `${reserved.order.label} payment refunded by Stripe test mode. No real money moved.` });
+  } catch (error) {
+    if (error instanceof Refusal) throw error;
+    throw new Refusal(`Stripe could not confirm the test refund. The payment remains marked pending; check Stripe before taking further action. ${failure(error)}`);
+  }
+});
+
+router.post("/admin/orders/:orderId/reopen", async (req, res): Promise<void> => {
+  const orderId = String(req.params.orderId);
+  const manager = staffOf(res);
+  await requireManagerRole(manager.id);
+  const settlement = await lastSettlement();
+  const result = await db.transaction(async (tx) => {
+    const [order] = await tx.select().from(posOrders).where(eq(posOrders.id, orderId)).for("update");
+    if (!order || order.status !== "paid" || !order.closedAt || order.closedAt <= settlement) {
+      throw new Refusal("Only a check closed since the last end of day can be reopened.");
+    }
+    const payments = await tx.select().from(posPayments).where(eq(posPayments.orderId, orderId));
+    if (payments.some((payment) => payment.status === "refund_pending")) {
+      throw new Refusal("A refund is still pending. Confirm it before reopening this check.");
+    }
+    if (payments.some((payment) => payment.status === "approved")) throw new Refusal("Refund all approved payments before reopening this paid check.");
+    if (order.tableId) {
+      const active = await tx.select().from(posOrders).where(and(eq(posOrders.tableId, order.tableId), inArray(posOrders.status, activeStatuses))).for("update");
+      if (active.length) throw new Refusal("The original table is already in use. Reopen this check as a quick order after resolving the table.");
+    }
+    const [updated] = await tx.update(posOrders)
+      .set({ status: "open", closedAt: null, ownerStaffId: manager.id, pendingIntentId: null })
+      .where(and(eq(posOrders.id, orderId), eq(posOrders.status, order.status)))
+      .returning();
+    if (!updated) throw new Refusal("This check changed before it could be reopened.");
+    if (order.tableId) await tx.update(posTables).set({ status: "occupied" }).where(eq(posTables.id, order.tableId));
+    return order;
+  });
+  await audit(manager.id, "reopen", orderId, result.label);
+  res.json({ message: `${result.label} reopened. Its remaining balance is due.` });
 });
 
 router.post("/admin/staff", async (req, res): Promise<void> => {

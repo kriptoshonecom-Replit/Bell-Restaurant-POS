@@ -26,9 +26,12 @@ import type {
 
 import type {
   ActiveInput,
+  AdminMenuItemInput,
   AdminOverview,
+  AdminTableInput,
   ApiError,
   BumpInput,
+  ClosedCheck,
   ClosedPayment,
   DeviceInput,
   DiscountInput,
@@ -2515,6 +2518,686 @@ export function useGetAdminOverview<TData = Awaited<ReturnType<typeof getAdminOv
 
 
 
+
+export const getCreateMenuItemUrl = () => {
+
+
+
+
+  return `/api/admin/menu-items`
+}
+
+/**
+ * @summary Add a menu item
+ */
+export const createMenuItem = async (adminMenuItemInput: AdminMenuItemInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getCreateMenuItemUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adminMenuItemInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMenuItemMutationKey = () => ['createMenuItem'] as const;
+
+export const getCreateMenuItemMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMenuItem>>, TError,CreateMenuItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMenuItem>>, TError,CreateMenuItemMutationVariables, TContext> => {
+
+const mutationKey = getCreateMenuItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMenuItem>>, CreateMenuItemMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMenuItem(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMenuItemMutationResult = NonNullable<Awaited<ReturnType<typeof createMenuItem>>>
+    export type CreateMenuItemMutationBody = BodyType<AdminMenuItemInput>
+    export type CreateMenuItemMutationError = ErrorType<unknown>
+    export type CreateMenuItemMutationVariables = {data: BodyType<AdminMenuItemInput>}
+
+    /** @summary Add a menu item */
+export const useCreateMenuItem = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMenuItem>>, TError,CreateMenuItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createMenuItem>>,
+        TError,
+        CreateMenuItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateMenuItemMutationOptions(options), queryClient);
+    }
+
+export const getUpdateMenuItemUrl = (menuItemId: string,) => {
+
+
+
+
+  return `/api/admin/menu-items/${menuItemId}`
+}
+
+/**
+ * @summary Update a menu item
+ */
+export const updateMenuItem = async (menuItemId: string,
+    adminMenuItemInput: AdminMenuItemInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getUpdateMenuItemUrl(menuItemId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adminMenuItemInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateMenuItemMutationKey = () => ['updateMenuItem'] as const;
+
+export const getUpdateMenuItemMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMenuItem>>, TError,UpdateMenuItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMenuItem>>, TError,UpdateMenuItemMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMenuItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMenuItem>>, UpdateMenuItemMutationVariables> = (props) => {
+          const {menuItemId,data} = props ?? {};
+
+          return  updateMenuItem(menuItemId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMenuItemMutationResult = NonNullable<Awaited<ReturnType<typeof updateMenuItem>>>
+    export type UpdateMenuItemMutationBody = BodyType<AdminMenuItemInput>
+    export type UpdateMenuItemMutationError = ErrorType<unknown>
+    export type UpdateMenuItemMutationVariables = {menuItemId: string;data: BodyType<AdminMenuItemInput>}
+
+    /** @summary Update a menu item */
+export const useUpdateMenuItem = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMenuItem>>, TError,UpdateMenuItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMenuItem>>,
+        TError,
+        UpdateMenuItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMenuItemMutationOptions(options), queryClient);
+    }
+
+export const getSetMenuItemActiveUrl = (menuItemId: string,) => {
+
+
+
+
+  return `/api/admin/menu-items/${menuItemId}/active`
+}
+
+/**
+ * @summary Change menu availability
+ */
+export const setMenuItemActive = async (menuItemId: string,
+    activeInput: ActiveInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getSetMenuItemActiveUrl(menuItemId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(activeInput)
+  }
+);}
+
+
+
+
+
+export const getSetMenuItemActiveMutationKey = () => ['setMenuItemActive'] as const;
+
+export const getSetMenuItemActiveMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMenuItemActive>>, TError,SetMenuItemActiveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMenuItemActive>>, TError,SetMenuItemActiveMutationVariables, TContext> => {
+
+const mutationKey = getSetMenuItemActiveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMenuItemActive>>, SetMenuItemActiveMutationVariables> = (props) => {
+          const {menuItemId,data} = props ?? {};
+
+          return  setMenuItemActive(menuItemId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMenuItemActiveMutationResult = NonNullable<Awaited<ReturnType<typeof setMenuItemActive>>>
+    export type SetMenuItemActiveMutationBody = BodyType<ActiveInput>
+    export type SetMenuItemActiveMutationError = ErrorType<unknown>
+    export type SetMenuItemActiveMutationVariables = {menuItemId: string;data: BodyType<ActiveInput>}
+
+    /** @summary Change menu availability */
+export const useSetMenuItemActive = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMenuItemActive>>, TError,SetMenuItemActiveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMenuItemActive>>,
+        TError,
+        SetMenuItemActiveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMenuItemActiveMutationOptions(options), queryClient);
+    }
+
+export const getCreatePosTableUrl = () => {
+
+
+
+
+  return `/api/admin/tables`
+}
+
+/**
+ * @summary Add a floor-plan table
+ */
+export const createPosTable = async (adminTableInput: AdminTableInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getCreatePosTableUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adminTableInput)
+  }
+);}
+
+
+
+
+
+export const getCreatePosTableMutationKey = () => ['createPosTable'] as const;
+
+export const getCreatePosTableMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPosTable>>, TError,CreatePosTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPosTable>>, TError,CreatePosTableMutationVariables, TContext> => {
+
+const mutationKey = getCreatePosTableMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPosTable>>, CreatePosTableMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPosTable(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePosTableMutationResult = NonNullable<Awaited<ReturnType<typeof createPosTable>>>
+    export type CreatePosTableMutationBody = BodyType<AdminTableInput>
+    export type CreatePosTableMutationError = ErrorType<unknown>
+    export type CreatePosTableMutationVariables = {data: BodyType<AdminTableInput>}
+
+    /** @summary Add a floor-plan table */
+export const useCreatePosTable = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPosTable>>, TError,CreatePosTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPosTable>>,
+        TError,
+        CreatePosTableMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePosTableMutationOptions(options), queryClient);
+    }
+
+export const getUpdatePosTableUrl = (tableId: string,) => {
+
+
+
+
+  return `/api/admin/tables/${tableId}`
+}
+
+/**
+ * @summary Update a floor-plan table
+ */
+export const updatePosTable = async (tableId: string,
+    adminTableInput: AdminTableInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getUpdatePosTableUrl(tableId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adminTableInput)
+  }
+);}
+
+
+
+
+
+export const getUpdatePosTableMutationKey = () => ['updatePosTable'] as const;
+
+export const getUpdatePosTableMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePosTable>>, TError,UpdatePosTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePosTable>>, TError,UpdatePosTableMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePosTableMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePosTable>>, UpdatePosTableMutationVariables> = (props) => {
+          const {tableId,data} = props ?? {};
+
+          return  updatePosTable(tableId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePosTableMutationResult = NonNullable<Awaited<ReturnType<typeof updatePosTable>>>
+    export type UpdatePosTableMutationBody = BodyType<AdminTableInput>
+    export type UpdatePosTableMutationError = ErrorType<unknown>
+    export type UpdatePosTableMutationVariables = {tableId: string;data: BodyType<AdminTableInput>}
+
+    /** @summary Update a floor-plan table */
+export const useUpdatePosTable = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePosTable>>, TError,UpdatePosTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePosTable>>,
+        TError,
+        UpdatePosTableMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdatePosTableMutationOptions(options), queryClient);
+    }
+
+export const getDeletePosTableUrl = (tableId: string,) => {
+
+
+
+
+  return `/api/admin/tables/${tableId}/delete`
+}
+
+/**
+ * @summary Remove an unused floor-plan table
+ */
+export const deletePosTable = async (tableId: string, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getDeletePosTableUrl(tableId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeletePosTableMutationKey = () => ['deletePosTable'] as const;
+
+export const getDeletePosTableMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePosTable>>, TError,DeletePosTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePosTable>>, TError,DeletePosTableMutationVariables, TContext> => {
+
+const mutationKey = getDeletePosTableMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePosTable>>, DeletePosTableMutationVariables> = (props) => {
+          const {tableId} = props ?? {};
+
+          return  deletePosTable(tableId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePosTableMutationResult = NonNullable<Awaited<ReturnType<typeof deletePosTable>>>
+
+    export type DeletePosTableMutationError = ErrorType<unknown>
+    export type DeletePosTableMutationVariables = {tableId: string}
+
+    /** @summary Remove an unused floor-plan table */
+export const useDeletePosTable = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePosTable>>, TError,DeletePosTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deletePosTable>>,
+        TError,
+        DeletePosTableMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeletePosTableMutationOptions(options), queryClient);
+    }
+
+export const getListClosedChecksUrl = () => {
+
+
+
+
+  return `/api/admin/checks`
+}
+
+/**
+ * @summary List checks closed since end of day
+ */
+export const listClosedChecks = async ( options?: Parameters<typeof customFetch>[1]): Promise<ClosedCheck[]> => {
+
+  return customFetch<ClosedCheck[]>(getListClosedChecksUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListClosedChecksQueryKey = () => {
+    return [
+    `/api/admin/checks`
+    ] as const;
+    }
+
+
+export const getListClosedChecksQueryOptions = <TData = Awaited<ReturnType<typeof listClosedChecks>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClosedChecks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClosedChecksQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClosedChecks>>> = ({ signal }) => listClosedChecks({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClosedChecks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListClosedChecksQueryResult = NonNullable<Awaited<ReturnType<typeof listClosedChecks>>>
+export type ListClosedChecksQueryError = ErrorType<unknown>
+
+
+/** @summary List checks closed since end of day */
+export function useListClosedChecks<TData = Awaited<ReturnType<typeof listClosedChecks>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClosedChecks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listClosedChecks>>,
+          TError,
+          Awaited<ReturnType<typeof listClosedChecks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List checks closed since end of day */
+export function useListClosedChecks<TData = Awaited<ReturnType<typeof listClosedChecks>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClosedChecks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listClosedChecks>>,
+          TError,
+          Awaited<ReturnType<typeof listClosedChecks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List checks closed since end of day */
+export function useListClosedChecks<TData = Awaited<ReturnType<typeof listClosedChecks>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClosedChecks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List checks closed since end of day */
+export function useListClosedChecks<TData = Awaited<ReturnType<typeof listClosedChecks>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClosedChecks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListClosedChecksQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReopenClosedCheckUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/admin/orders/${orderId}/reopen`
+}
+
+/**
+ * @summary Reopen a closed check
+ */
+export const reopenClosedCheck = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getReopenClosedCheckUrl(orderId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getReopenClosedCheckMutationKey = () => ['reopenClosedCheck'] as const;
+
+export const getReopenClosedCheckMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopenClosedCheck>>, TError,ReopenClosedCheckMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reopenClosedCheck>>, TError,ReopenClosedCheckMutationVariables, TContext> => {
+
+const mutationKey = getReopenClosedCheckMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reopenClosedCheck>>, ReopenClosedCheckMutationVariables> = (props) => {
+          const {orderId} = props ?? {};
+
+          return  reopenClosedCheck(orderId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReopenClosedCheckMutationResult = NonNullable<Awaited<ReturnType<typeof reopenClosedCheck>>>
+
+    export type ReopenClosedCheckMutationError = ErrorType<unknown>
+    export type ReopenClosedCheckMutationVariables = {orderId: string}
+
+    /** @summary Reopen a closed check */
+export const useReopenClosedCheck = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopenClosedCheck>>, TError,ReopenClosedCheckMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reopenClosedCheck>>,
+        TError,
+        ReopenClosedCheckMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReopenClosedCheckMutationOptions(options), queryClient);
+    }
+
+export const getRefundClosedPaymentUrl = (paymentId: string,) => {
+
+
+
+
+  return `/api/admin/payments/${paymentId}/refund`
+}
+
+/**
+ * @summary Refund a full closed-check payment
+ */
+export const refundClosedPayment = async (paymentId: string, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getRefundClosedPaymentUrl(paymentId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRefundClosedPaymentMutationKey = () => ['refundClosedPayment'] as const;
+
+export const getRefundClosedPaymentMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refundClosedPayment>>, TError,RefundClosedPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof refundClosedPayment>>, TError,RefundClosedPaymentMutationVariables, TContext> => {
+
+const mutationKey = getRefundClosedPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refundClosedPayment>>, RefundClosedPaymentMutationVariables> = (props) => {
+          const {paymentId} = props ?? {};
+
+          return  refundClosedPayment(paymentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefundClosedPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof refundClosedPayment>>>
+
+    export type RefundClosedPaymentMutationError = ErrorType<ApiError>
+    export type RefundClosedPaymentMutationVariables = {paymentId: string}
+
+    /** @summary Refund a full closed-check payment */
+export const useRefundClosedPayment = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refundClosedPayment>>, TError,RefundClosedPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof refundClosedPayment>>,
+        TError,
+        RefundClosedPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRefundClosedPaymentMutationOptions(options), queryClient);
+    }
 
 export const getPreviewReportUrl = () => {
 
