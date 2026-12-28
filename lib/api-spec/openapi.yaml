@@ -317,6 +317,17 @@ components:
         status:
           type: string
           enum: [available, occupied, reserved]
+        x:
+          type: integer
+          minimum: 0
+          maximum: 100
+        y:
+          type: integer
+          minimum: 0
+          maximum: 100
+        shape:
+          type: string
+          enum: [round, square]
         guests:
           type: [integer, "null"]
         openSince:
@@ -324,7 +335,7 @@ components:
           format: date-time
         totalCents:
           type: integer
-      required: [id, label, section, seats, status, guests, openSince, totalCents]
+      required: [id, label, section, seats, status, x, y, shape, guests, openSince, totalCents]
     MenuItem:
       type: object
       properties:
@@ -342,7 +353,53 @@ components:
           type: string
         available:
           type: boolean
-      required: [id, name, category, description, priceCents, station, available]
+        modifierGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuModifierGroup"
+      required: [id, name, category, description, priceCents, station, available, modifierGroups]
+    MenuModifierOption:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        priceCents:
+          type: integer
+          minimum: 0
+      required: [id, name, priceCents]
+    MenuModifierGroup:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        required:
+          type: boolean
+        selectionMode:
+          type: string
+          enum: [single, multiple]
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuModifierOption"
+      required: [id, name, required, selectionMode, options]
+    ModifierSelection:
+      type: object
+      properties:
+        groupId:
+          type: string
+        groupName:
+          type: string
+        optionId:
+          type: string
+        optionName:
+          type: string
+        priceCents:
+          type: integer
+      required: [groupId, groupName, optionId, optionName, priceCents]
     PosSummary:
       type: object
       properties:
@@ -414,12 +471,18 @@ components:
           type: integer
         unitPriceCents:
           type: integer
+        modifierPriceCents:
+          type: integer
+        modifierSelections:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModifierSelection"
         notes:
           type: string
         status:
           type: string
           enum: [new, sent]
-      required: [id, orderId, menuItemId, name, seatNumber, quantity, unitPriceCents, notes, status]
+      required: [id, orderId, menuItemId, name, seatNumber, quantity, unitPriceCents, modifierPriceCents, modifierSelections, notes, status]
     TableOrderSnapshot:
       type: object
       properties:
@@ -490,6 +553,11 @@ components:
         notes:
           type: string
           maxLength: 240
+        modifierOptionIds:
+          type: array
+          maxItems: 16
+          items:
+            type: string
       required: [menuItemId, seatNumber, quantity]
     PaymentSimulationInput:
       type: object

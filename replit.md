@@ -30,13 +30,15 @@ Restaurant point of sale for table and quick service, starting with a seat-based
 ## Architecture decisions
 
 - Order totals are derived from persisted order lines; the API validates simulator payments against the current subtotal.
+- Tables carry floor-plan coordinates and shape; menu items carry required/optional modifier groups with single/multiple choice rules.
+- Selected modifier labels and their added prices are saved with each order line so order totals and receipts use the same choice snapshot.
 - Simulated approvals are explicitly marked as simulator results and never represent real card processing.
 - Demo floor and menu rows are inserted idempotently by the POS API; they are sample data, not a live restaurant configuration.
 - Payment provider details stay outside the POS workflow so a real provider can be added behind the same payment boundary.
 
 ## Product
 
-The first POS slice supports selecting a dining-room table, assigning items to seats, sending unsent items to the kitchen workflow, creating quick-service and takeaway orders, and previewing a simulated checkout and receipt.
+The POS supports a visual floor plan, table and seat assignment, categorized menu search, free and priced modifier choices, kitchen-send workflow, quick-service and takeaway orders, and simulated checkout/receipt preview.
 
 ## User preferences
 

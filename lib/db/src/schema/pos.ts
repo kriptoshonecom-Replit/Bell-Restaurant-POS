@@ -3,17 +3,43 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
 import { z } from "zod/v4";
 
+export type PosMenuModifierOption = {
+  id: string;
+  name: string;
+  priceCents: number;
+};
+
+export type PosMenuModifierGroup = {
+  id: string;
+  name: string;
+  required: boolean;
+  selectionMode: "single" | "multiple";
+  options: PosMenuModifierOption[];
+};
+
+export type PosModifierSelection = {
+  groupId: string;
+  groupName: string;
+  optionId: string;
+  optionName: string;
+  priceCents: number;
+};
+
 export const posTables = pgTable("pos_tables", {
   id: text("id").primaryKey(),
   label: text("label").notNull(),
   section: text("section").notNull(),
   capacity: integer("capacity").notNull().default(4),
+  mapX: integer("map_x").notNull().default(50),
+  mapY: integer("map_y").notNull().default(50),
+  shape: text("shape").notNull().default("round"),
   status: text("status").notNull().default("available"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -34,6 +60,10 @@ export const posMenuItems = pgTable("pos_menu_items", {
   priceCents: integer("price_cents").notNull(),
   station: text("station").notNull().default("Kitchen"),
   available: boolean("available").notNull().default(true),
+  modifierGroups: jsonb("modifier_groups")
+    .$type<PosMenuModifierGroup[]>()
+    .notNull()
+    .default([]),
 });
 
 export const insertPosMenuItemSchema = createInsertSchema(posMenuItems);
@@ -85,6 +115,11 @@ export const posOrderItems = pgTable(
     seatNumber: integer("seat_number").notNull(),
     quantity: integer("quantity").notNull().default(1),
     unitPriceCents: integer("unit_price_cents").notNull(),
+    modifierPriceCents: integer("modifier_price_cents").notNull().default(0),
+    modifierSelections: jsonb("modifier_selections")
+      .$type<PosModifierSelection[]>()
+      .notNull()
+      .default([]),
     notes: text("notes").notNull().default(""),
     status: text("status").notNull().default("new"),
     createdAt: timestamp("created_at", { withTimezone: true })

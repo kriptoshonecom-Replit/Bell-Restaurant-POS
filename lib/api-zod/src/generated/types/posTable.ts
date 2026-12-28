@@ -5,6 +5,7 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+import type { PosTableShape } from './posTableShape';
 import type { PosTableStatus } from './posTableStatus';
 
 export interface PosTable {
@@ -13,6 +14,17 @@ export interface PosTable {
   section: string;
   seats: number;
   status: PosTableStatus;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  x: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  y: number;
+  shape: PosTableShape;
   /** @nullable */
   guests: number | null;
   /** @nullable */

@@ -20,6 +20,16 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary Get POS home data
  */
+export const getPosBootstrapResponseTablesItemXMin = 0;
+export const getPosBootstrapResponseTablesItemXMax = 100;
+
+export const getPosBootstrapResponseTablesItemYMin = 0;
+export const getPosBootstrapResponseTablesItemYMax = 100;
+
+export const getPosBootstrapResponseMenuItemsItemModifierGroupsItemOptionsItemPriceCentsMin = 0;
+
+
+
 export const GetPosBootstrapResponse = zod.object({
   "tables": zod.array(zod.object({
   "id": zod.string(),
@@ -27,6 +37,9 @@ export const GetPosBootstrapResponse = zod.object({
   "section": zod.string(),
   "seats": zod.int(),
   "status": zod.enum(['available', 'occupied', 'reserved']),
+  "x": zod.int().min(getPosBootstrapResponseTablesItemXMin).max(getPosBootstrapResponseTablesItemXMax),
+  "y": zod.int().min(getPosBootstrapResponseTablesItemYMin).max(getPosBootstrapResponseTablesItemYMax),
+  "shape": zod.enum(['round', 'square']),
   "guests": zod.int().nullable(),
   "openSince": zod.coerce.date().nullable(),
   "totalCents": zod.int()
@@ -39,7 +52,18 @@ export const GetPosBootstrapResponse = zod.object({
   "description": zod.string(),
   "priceCents": zod.int(),
   "station": zod.string(),
-  "available": zod.boolean()
+  "available": zod.boolean(),
+  "modifierGroups": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "required": zod.boolean(),
+  "selectionMode": zod.enum(['single', 'multiple']),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "priceCents": zod.int().min(getPosBootstrapResponseMenuItemsItemModifierGroupsItemOptionsItemPriceCentsMin)
+}))
+}))
 })),
   "summary": zod.object({
   "openTables": zod.int(),
@@ -121,6 +145,14 @@ export const GetTableOrderResponse = zod.object({
   "seatNumber": zod.int(),
   "quantity": zod.int(),
   "unitPriceCents": zod.int(),
+  "modifierPriceCents": zod.int(),
+  "modifierSelections": zod.array(zod.object({
+  "groupId": zod.string(),
+  "groupName": zod.string(),
+  "optionId": zod.string(),
+  "optionName": zod.string(),
+  "priceCents": zod.int()
+})),
   "notes": zod.string(),
   "status": zod.enum(['new', 'sent'])
 }))
@@ -171,13 +203,16 @@ export const addPosOrderItemBodyQuantityMax = 20;
 
 export const addPosOrderItemBodyNotesMax = 240;
 
+export const addPosOrderItemBodyModifierOptionIdsMax = 16;
+
 
 
 export const AddPosOrderItemBody = zod.object({
   "menuItemId": zod.string(),
   "seatNumber": zod.int().min(addPosOrderItemBodySeatNumberMin).max(addPosOrderItemBodySeatNumberMax),
   "quantity": zod.int().min(addPosOrderItemBodyQuantityMin).max(addPosOrderItemBodyQuantityMax),
-  "notes": zod.string().max(addPosOrderItemBodyNotesMax).optional()
+  "notes": zod.string().max(addPosOrderItemBodyNotesMax).optional(),
+  "modifierOptionIds": zod.array(zod.string()).max(addPosOrderItemBodyModifierOptionIdsMax).optional()
 })
 
 export const AddPosOrderItemResponse = zod.object({
@@ -188,6 +223,14 @@ export const AddPosOrderItemResponse = zod.object({
   "seatNumber": zod.int(),
   "quantity": zod.int(),
   "unitPriceCents": zod.int(),
+  "modifierPriceCents": zod.int(),
+  "modifierSelections": zod.array(zod.object({
+  "groupId": zod.string(),
+  "groupName": zod.string(),
+  "optionId": zod.string(),
+  "optionName": zod.string(),
+  "priceCents": zod.int()
+})),
   "notes": zod.string(),
   "status": zod.enum(['new', 'sent'])
 })

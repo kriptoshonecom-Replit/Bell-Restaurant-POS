@@ -22,17 +22,59 @@ export const PosTableStatus = {
   reserved: 'reserved',
 } as const;
 
+export type PosTableShape = typeof PosTableShape[keyof typeof PosTableShape];
+
+
+export const PosTableShape = {
+  round: 'round',
+  square: 'square',
+} as const;
+
 export interface PosTable {
   id: string;
   label: string;
   section: string;
   seats: number;
   status: PosTableStatus;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  x: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  y: number;
+  shape: PosTableShape;
   /** @nullable */
   guests: number | null;
   /** @nullable */
   openSince: string | null;
   totalCents: number;
+}
+
+export type MenuModifierGroupSelectionMode = typeof MenuModifierGroupSelectionMode[keyof typeof MenuModifierGroupSelectionMode];
+
+
+export const MenuModifierGroupSelectionMode = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
+export interface MenuModifierOption {
+  id: string;
+  name: string;
+  /** @minimum 0 */
+  priceCents: number;
+}
+
+export interface MenuModifierGroup {
+  id: string;
+  name: string;
+  required: boolean;
+  selectionMode: MenuModifierGroupSelectionMode;
+  options: MenuModifierOption[];
 }
 
 export interface MenuItem {
@@ -43,6 +85,7 @@ export interface MenuItem {
   priceCents: number;
   station: string;
   available: boolean;
+  modifierGroups: MenuModifierGroup[];
 }
 
 export interface PosSummary {
@@ -110,6 +153,14 @@ export interface PosBootstrap {
   quickOrders: PosOrder[];
 }
 
+export interface ModifierSelection {
+  groupId: string;
+  groupName: string;
+  optionId: string;
+  optionName: string;
+  priceCents: number;
+}
+
 export type PosOrderItemStatus = typeof PosOrderItemStatus[keyof typeof PosOrderItemStatus];
 
 
@@ -126,6 +177,8 @@ export interface PosOrderItem {
   seatNumber: number;
   quantity: number;
   unitPriceCents: number;
+  modifierPriceCents: number;
+  modifierSelections: ModifierSelection[];
   notes: string;
   status: PosOrderItemStatus;
 }
@@ -200,6 +253,8 @@ export interface OrderItemInput {
   quantity: number;
   /** @maxLength 240 */
   notes?: string;
+  /** @maxItems 16 */
+  modifierOptionIds?: string[];
 }
 
 export type PaymentSimulationInputOutcome = typeof PaymentSimulationInputOutcome[keyof typeof PaymentSimulationInputOutcome];

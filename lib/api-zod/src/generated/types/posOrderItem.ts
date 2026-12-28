@@ -5,6 +5,7 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+import type { ModifierSelection } from './modifierSelection';
 import type { PosOrderItemStatus } from './posOrderItemStatus';
 
 export interface PosOrderItem {
@@ -15,6 +16,8 @@ export interface PosOrderItem {
   seatNumber: number;
   quantity: number;
   unitPriceCents: number;
+  modifierPriceCents: number;
+  modifierSelections: ModifierSelection[];
   notes: string;
   status: PosOrderItemStatus;
 }

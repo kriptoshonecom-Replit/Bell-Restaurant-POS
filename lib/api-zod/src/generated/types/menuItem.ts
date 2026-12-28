@@ -5,6 +5,7 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+import type { MenuModifierGroup } from './menuModifierGroup';
 
 export interface MenuItem {
   id: string;
@@ -14,4 +15,5 @@ export interface MenuItem {
   priceCents: number;
   station: string;
   available: boolean;
+  modifierGroups: MenuModifierGroup[];
 }

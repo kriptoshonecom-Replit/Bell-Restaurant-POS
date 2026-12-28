@@ -20,4 +20,6 @@ export interface OrderItemInput {
   quantity: number;
   /** @maxLength 240 */
   notes?: string;
+  /** @maxItems 16 */
+  modifierOptionIds?: string[];
 }

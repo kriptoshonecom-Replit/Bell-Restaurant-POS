@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import {
   AddPosOrderItemBody,
@@ -29,23 +29,134 @@ import {
   posOrders,
   posPayments,
   posTables,
+  type PosMenuModifierGroup,
+  type PosModifierSelection,
 } from "@workspace/db";
 
 const router: IRouter = Router();
 const activeOrderStatuses = ["open", "sent"] as const;
 
 const demoTables = [
-  { id: "table-14", label: "Table 14", section: "Main dining", capacity: 4 },
-  { id: "table-15", label: "Table 15", section: "Main dining", capacity: 4 },
-  { id: "table-16", label: "Table 16", section: "Main dining", capacity: 2 },
-  { id: "table-17", label: "Table 17", section: "Main dining", capacity: 6 },
-  { id: "booth-01", label: "Booth 01", section: "Window booths", capacity: 4 },
-  { id: "booth-02", label: "Booth 02", section: "Window booths", capacity: 6 },
-  { id: "patio-01", label: "Patio 01", section: "Patio", capacity: 4 },
-  { id: "patio-02", label: "Patio 02", section: "Patio", capacity: 2 },
+  { id: "table-14", label: "Table 14", section: "Main dining", capacity: 4, mapX: 20, mapY: 52, shape: "round" },
+  { id: "table-15", label: "Table 15", section: "Main dining", capacity: 4, mapX: 50, mapY: 52, shape: "round" },
+  { id: "table-16", label: "Table 16", section: "Main dining", capacity: 2, mapX: 80, mapY: 52, shape: "round" },
+  { id: "table-17", label: "Table 17", section: "Main dining", capacity: 6, mapX: 50, mapY: 80, shape: "square" },
+  { id: "booth-01", label: "Booth 01", section: "Window booths", capacity: 4, mapX: 18, mapY: 80, shape: "square" },
+  { id: "booth-02", label: "Booth 02", section: "Window booths", capacity: 6, mapX: 82, mapY: 80, shape: "square" },
+  { id: "patio-01", label: "Patio 01", section: "Patio", capacity: 4, mapX: 20, mapY: 24, shape: "round" },
+  { id: "patio-02", label: "Patio 02", section: "Patio", capacity: 2, mapX: 50, mapY: 24, shape: "round" },
 ];
 
-const demoMenuItems = [
+const steakModifiers: PosMenuModifierGroup[] = [
+  {
+    id: "doneness",
+    name: "How would you like it cooked?",
+    required: true,
+    selectionMode: "single",
+    options: [
+      { id: "rare", name: "Rare", priceCents: 0 },
+      { id: "medium-rare", name: "Medium rare", priceCents: 0 },
+      { id: "medium", name: "Medium", priceCents: 0 },
+      { id: "medium-well", name: "Medium well", priceCents: 0 },
+      { id: "well-done", name: "Well done", priceCents: 0 },
+    ],
+  },
+  {
+    id: "steak-sauce",
+    name: "Sauce",
+    required: false,
+    selectionMode: "single",
+    options: [
+      { id: "no-sauce", name: "No sauce", priceCents: 0 },
+      { id: "peppercorn", name: "Peppercorn", priceCents: 350 },
+      { id: "bearnaise", name: "Béarnaise", priceCents: 250 },
+    ],
+  },
+  {
+    id: "steak-extras",
+    name: "Add-ons",
+    required: false,
+    selectionMode: "multiple",
+    options: [
+      { id: "extra-mushrooms", name: "Extra mushrooms", priceCents: 200 },
+      { id: "extra-fries", name: "Extra fries", priceCents: 300 },
+    ],
+  },
+];
+
+const pastaModifiers: PosMenuModifierGroup[] = [
+  {
+    id: "pasta-changes",
+    name: "Changes",
+    required: false,
+    selectionMode: "multiple",
+    options: [
+      { id: "no-mushrooms", name: "No mushrooms", priceCents: 0 },
+      { id: "no-parmesan", name: "No parmesan", priceCents: 0 },
+      { id: "gluten-free", name: "Gluten-free pasta", priceCents: 250 },
+      { id: "extra-parmesan", name: "Extra parmesan", priceCents: 150 },
+    ],
+  },
+];
+
+const drinkModifiers: PosMenuModifierGroup[] = [
+  {
+    id: "drink-size",
+    name: "Size",
+    required: true,
+    selectionMode: "single",
+    options: [
+      { id: "regular", name: "Regular", priceCents: 0 },
+      { id: "large", name: "Large", priceCents: 100 },
+    ],
+  },
+  {
+    id: "drink-ice",
+    name: "Preparation",
+    required: false,
+    selectionMode: "single",
+    options: [
+      { id: "regular-ice", name: "Regular ice", priceCents: 0 },
+      { id: "no-ice", name: "No ice", priceCents: 0 },
+      { id: "light-ice", name: "Light ice", priceCents: 0 },
+    ],
+  },
+];
+
+const saladModifiers: PosMenuModifierGroup[] = [
+  {
+    id: "dressing",
+    name: "Dressing",
+    required: true,
+    selectionMode: "single",
+    options: [
+      { id: "house-dressing", name: "House dressing", priceCents: 0 },
+      { id: "caesar-dressing", name: "Caesar dressing", priceCents: 0 },
+      { id: "no-dressing", name: "No dressing", priceCents: 0 },
+    ],
+  },
+  {
+    id: "salad-extras",
+    name: "Add-ons",
+    required: false,
+    selectionMode: "multiple",
+    options: [
+      { id: "add-chicken", name: "Grilled chicken", priceCents: 450 },
+      { id: "add-avocado", name: "Avocado", priceCents: 250 },
+    ],
+  },
+];
+
+const demoMenuItems: {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  priceCents: number;
+  station: string;
+  available: boolean;
+  modifierGroups: PosMenuModifierGroup[];
+}[] = [
   {
     id: "item-sourdough",
     name: "Whipped butter & sourdough",
@@ -54,6 +165,7 @@ const demoMenuItems = [
     priceCents: 850,
     station: "Cold prep",
     available: true,
+    modifierGroups: [],
   },
   {
     id: "item-burrata",
@@ -63,15 +175,17 @@ const demoMenuItems = [
     priceCents: 1450,
     station: "Cold prep",
     available: true,
+    modifierGroups: [],
   },
   {
     id: "item-caesar",
     name: "Little gem Caesar",
-    category: "Starters",
+    category: "Salads",
     description: "Anchovy dressing, parmesan, crisp crumbs",
     priceCents: 1350,
     station: "Cold prep",
     available: true,
+    modifierGroups: saladModifiers,
   },
   {
     id: "item-ribeye",
@@ -81,6 +195,7 @@ const demoMenuItems = [
     priceCents: 3490,
     station: "Hot line",
     available: true,
+    modifierGroups: steakModifiers,
   },
   {
     id: "item-salmon",
@@ -90,6 +205,26 @@ const demoMenuItems = [
     priceCents: 2790,
     station: "Hot line",
     available: true,
+    modifierGroups: [
+      {
+        id: "salmon-sides",
+        name: "Side",
+        required: true,
+        selectionMode: "single",
+        options: [
+          { id: "spring-greens", name: "Spring greens", priceCents: 0 },
+          { id: "fries", name: "Rosemary fries", priceCents: 0 },
+          { id: "mash", name: "Potato mash", priceCents: 0 },
+        ],
+      },
+      {
+        id: "salmon-extras",
+        name: "Add-ons",
+        required: false,
+        selectionMode: "multiple",
+        options: [{ id: "extra-salmon", name: "Extra salmon", priceCents: 700 }],
+      },
+    ],
   },
   {
     id: "item-pasta",
@@ -99,6 +234,7 @@ const demoMenuItems = [
     priceCents: 2390,
     station: "Hot line",
     available: true,
+    modifierGroups: pastaModifiers,
   },
   {
     id: "item-fries",
@@ -108,6 +244,7 @@ const demoMenuItems = [
     priceCents: 650,
     station: "Hot line",
     available: true,
+    modifierGroups: [],
   },
   {
     id: "item-sparkling",
@@ -117,6 +254,7 @@ const demoMenuItems = [
     priceCents: 650,
     station: "Bar",
     available: true,
+    modifierGroups: drinkModifiers,
   },
   {
     id: "item-lemonade",
@@ -126,15 +264,17 @@ const demoMenuItems = [
     priceCents: 590,
     station: "Bar",
     available: true,
+    modifierGroups: [],
   },
   {
     id: "item-espresso",
     name: "Espresso martini",
-    category: "Drinks",
+    category: "Cocktails",
     description: "Vodka, coffee, vanilla",
     priceCents: 1250,
     station: "Bar",
     available: true,
+    modifierGroups: [],
   },
   {
     id: "item-cheesecake",
@@ -144,19 +284,79 @@ const demoMenuItems = [
     priceCents: 990,
     station: "Cold prep",
     available: true,
+    modifierGroups: [],
   },
+  { id: "item-soup", name: "Roasted tomato soup", category: "Soups", description: "Tomato, basil, sour cream", priceCents: 1050, station: "Hot line", available: true, modifierGroups: [] },
+  { id: "item-meatballs", name: "Beef meatballs", category: "Starters", description: "Tomato sugo, parmesan", priceCents: 1490, station: "Hot line", available: true, modifierGroups: [] },
+  { id: "item-calamari", name: "Crispy calamari", category: "Starters", description: "Lemon, herb aioli", priceCents: 1590, station: "Hot line", available: true, modifierGroups: [] },
+  { id: "item-chicken", name: "Roast chicken", category: "Mains", description: "Herb jus, seasonal vegetables", priceCents: 2490, station: "Hot line", available: true, modifierGroups: [] },
+  { id: "item-risotto", name: "Seafood risotto", category: "Mains", description: "Prawns, mussels, saffron", priceCents: 2890, station: "Hot line", available: true, modifierGroups: [] },
+  { id: "item-lasagna", name: "Beef lasagna", category: "Pasta", description: "Slow-cooked beef, béchamel", priceCents: 2190, station: "Hot line", available: true, modifierGroups: pastaModifiers },
+  { id: "item-carbonara", name: "Spaghetti carbonara", category: "Pasta", description: "Pancetta, egg, pecorino", priceCents: 2250, station: "Hot line", available: true, modifierGroups: pastaModifiers },
+  { id: "item-side-salad", name: "Side salad", category: "Sides", description: "Leaves, tomato, house dressing", priceCents: 690, station: "Cold prep", available: true, modifierGroups: saladModifiers },
+  { id: "item-mash", name: "Buttered potato mash", category: "Sides", description: "Chive, cultured butter", priceCents: 590, station: "Hot line", available: true, modifierGroups: [] },
+  { id: "item-panna-cotta", name: "Vanilla panna cotta", category: "Desserts", description: "Seasonal fruit", priceCents: 890, station: "Cold prep", available: true, modifierGroups: [] },
+  { id: "item-soda", name: "Sparkling citrus soda", category: "Drinks", description: "Citrus, bubbles", priceCents: 490, station: "Bar", available: true, modifierGroups: drinkModifiers },
+  { id: "item-cappuccino", name: "Cappuccino", category: "Drinks", description: "Double espresso, steamed milk", priceCents: 520, station: "Bar", available: true, modifierGroups: [] },
+  { id: "item-negroni", name: "Negroni", category: "Cocktails", description: "Gin, bitter aperitif, sweet vermouth", priceCents: 1400, station: "Bar", available: true, modifierGroups: [] },
+  { id: "item-house-white", name: "House white wine", category: "Wine", description: "Seasonal white · sample pour price", priceCents: 1100, station: "Bar", available: true, modifierGroups: [
+    {
+      id: "wine-pour",
+      name: "Pour",
+      required: true,
+      selectionMode: "single",
+      options: [
+        { id: "wine-glass", name: "Glass", priceCents: 0 },
+        { id: "wine-bottle", name: "Bottle", priceCents: 4400 },
+      ],
+    },
+  ] },
+  { id: "item-lager", name: "Draft lager", category: "Beer", description: "Crisp house lager · sample price", priceCents: 750, station: "Bar", available: true, modifierGroups: [
+    {
+      id: "beer-size",
+      name: "Size",
+      required: true,
+      selectionMode: "single",
+      options: [
+        { id: "beer-half", name: "Half pint", priceCents: 0 },
+        { id: "beer-pint", name: "Pint", priceCents: 350 },
+      ],
+    },
+  ] },
+  { id: "item-garden-salad", name: "Garden salad", category: "Salads", description: "Cucumber, tomato, leaves", priceCents: 1250, station: "Cold prep", available: true, modifierGroups: saladModifiers },
 ];
 
 async function ensureDemoData(): Promise<void> {
   await db
     .insert(posTables)
     .values(demoTables)
-    .onConflictDoNothing({ target: posTables.id });
+    .onConflictDoUpdate({
+      target: posTables.id,
+      set: {
+        label: sql`excluded.label`,
+        section: sql`excluded.section`,
+        capacity: sql`excluded.capacity`,
+        mapX: sql`excluded.map_x`,
+        mapY: sql`excluded.map_y`,
+        shape: sql`excluded.shape`,
+      },
+    });
 
   await db
     .insert(posMenuItems)
     .values(demoMenuItems)
-    .onConflictDoNothing({ target: posMenuItems.id });
+    .onConflictDoUpdate({
+      target: posMenuItems.id,
+      set: {
+        name: sql`excluded.name`,
+        category: sql`excluded.category`,
+        description: sql`excluded.description`,
+        priceCents: sql`excluded.price_cents`,
+        station: sql`excluded.station`,
+        available: sql`excluded.available`,
+        modifierGroups: sql`excluded.modifier_groups`,
+      },
+    });
 
   await db
     .insert(posOrders)
@@ -225,7 +425,9 @@ function toOrderDto(
     guestCount: order.guestCount,
     openedAt: order.openedAt.toISOString(),
     subtotalCents: items.reduce(
-      (sum, item) => sum + item.quantity * item.unitPriceCents,
+      (sum, item) =>
+        sum +
+        item.quantity * (item.unitPriceCents + item.modifierPriceCents),
       0,
     ),
     sentAt: order.sentAt?.toISOString() ?? null,
@@ -241,6 +443,8 @@ function toOrderItemDto(item: typeof posOrderItems.$inferSelect) {
     seatNumber: item.seatNumber,
     quantity: item.quantity,
     unitPriceCents: item.unitPriceCents,
+    modifierPriceCents: item.modifierPriceCents,
+    modifierSelections: item.modifierSelections,
     notes: item.notes,
     status: item.status as "new" | "sent",
   };
@@ -313,7 +517,11 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
   await ensureDemoData();
   const [tables, menu, orders, payments, activity] = await Promise.all([
     db.select().from(posTables).orderBy(posTables.id),
-    db.select().from(posMenuItems).where(eq(posMenuItems.available, true)),
+    db
+      .select()
+      .from(posMenuItems)
+      .where(eq(posMenuItems.available, true))
+      .orderBy(asc(posMenuItems.category), asc(posMenuItems.name)),
     activeOrders(),
     db.select().from(posPayments).where(eq(posPayments.status, "approved")),
     recentActivities(),
@@ -352,11 +560,16 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
         label: table.label,
         section: table.section,
         seats: table.capacity,
+        x: table.mapX,
+        y: table.mapY,
+        shape: table.shape as "round" | "square",
         status: order ? "occupied" : (table.status as "available" | "reserved"),
         guests: order?.guestCount ?? null,
         openSince: order?.openedAt.toISOString() ?? null,
         totalCents: orderItems.reduce(
-          (sum, item) => sum + item.quantity * item.unitPriceCents,
+          (sum, item) =>
+            sum +
+            item.quantity * (item.unitPriceCents + item.modifierPriceCents),
           0,
         ),
       };
@@ -370,6 +583,7 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
       priceCents: item.priceCents,
       station: item.station,
       available: item.available,
+      modifierGroups: item.modifierGroups,
     })),
     summary: {
       openTables: orders.filter((order) => order.mode === "table").length,
@@ -567,6 +781,44 @@ router.post("/pos/orders/:orderId/items", async (req, res): Promise<void> => {
     return;
   }
 
+  const selectedIds = body.data.modifierOptionIds ?? [];
+  const selectedIdSet = new Set(selectedIds);
+  if (selectedIdSet.size !== selectedIds.length) {
+    res.status(400).json({ error: "Modifier choices cannot be repeated" });
+    return;
+  }
+  const selections: PosModifierSelection[] = [];
+  for (const group of menuItem.modifierGroups) {
+    const chosen = group.options.filter((option) =>
+      selectedIdSet.has(option.id),
+    );
+    if (group.required && chosen.length === 0) {
+      res.status(400).json({ error: `Choose an option for ${group.name}` });
+      return;
+    }
+    if (group.selectionMode === "single" && chosen.length > 1) {
+      res.status(400).json({ error: `Choose only one option for ${group.name}` });
+      return;
+    }
+    selections.push(
+      ...chosen.map((option) => ({
+        groupId: group.id,
+        groupName: group.name,
+        optionId: option.id,
+        optionName: option.name,
+        priceCents: option.priceCents,
+      })),
+    );
+  }
+  if (selectedIdSet.size !== selections.length) {
+    res.status(400).json({ error: "One or more modifier choices are invalid" });
+    return;
+  }
+  const modifierPriceCents = selections.reduce(
+    (sum, selection) => sum + selection.priceCents,
+    0,
+  );
+
   const [item] = await db
     .insert(posOrderItems)
     .values({
@@ -577,6 +829,8 @@ router.post("/pos/orders/:orderId/items", async (req, res): Promise<void> => {
       seatNumber: body.data.seatNumber,
       quantity: body.data.quantity,
       unitPriceCents: menuItem.priceCents,
+      modifierPriceCents,
+      modifierSelections: selections,
       notes: body.data.notes ?? "",
       status: "new",
     })
