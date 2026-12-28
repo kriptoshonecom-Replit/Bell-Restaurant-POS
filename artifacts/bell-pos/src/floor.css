@@ -42,7 +42,7 @@
 @media(max-width:900px) { .design-page { overflow-y:auto; } .designer { flex:none; } .design-body { grid-template-columns:1fr; } .design-body .floor-fit { height:60vw; min-height:0; } }
 
 /* Menu management page */
-.menu-admin-gap { margin-left:auto; }
+.menu-admin-toolbar { padding:8px; border:1px solid hsl(var(--border)); border-radius:12px; background:hsl(var(--card)); }
 .menu-admin-body { flex:1; min-height:0; display:grid; grid-template-columns:210px minmax(0,1fr) 340px; gap:12px; }
 .menu-admin-panel { min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid hsl(var(--border)); border-radius:12px; background:hsl(var(--card)); font-size:13px; }
 .menu-admin-panel > * { flex-shrink:0; }

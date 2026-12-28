@@ -95,8 +95,20 @@ function MenuEditor({ data, message, setMessage, handlers, onBack }: {
       <button type="button" className="button" data-testid="button-menu-back" onClick={() => { if (discardOk()) onBack(); }}><ArrowLeft size={16} /> Floor</button>
       <h1>Menu management</h1>
       <span role="status" data-testid="menu-message">{message}</span>
+    </div>
+
+    <div className="design-row menu-admin-toolbar" role="toolbar" aria-label="Menu actions">
+      {view === 'items' && <>
+        {data.menus.map((entry) => <button type="button" key={entry.id} className="button" aria-pressed={entry.id === menu.id} onClick={() => { setMenuId(entry.id); setCategoryId(''); setSearch(''); }}>{entry.name}{!entry.active && ' (off)'}</button>)}
+        <button type="button" className="button" data-testid="button-add-menu" onClick={() => ask('Name of the new menu', '', (name) => createMenu.mutate({ data: { name, active: true } }, handlers((result) => { setMenuId(result.id); setCategoryId(''); })))}><Plus size={15} /> Menu</button>
+      </>}
       <button type="button" className="button" aria-pressed={view === 'items'} onClick={() => setView('items')}>Menus &amp; items</button>
       <button type="button" className="button" aria-pressed={view === 'groups'} data-testid="button-product-groups" onClick={() => { if (discardOk()) { setDraft(null); setView('groups'); } }}>Product groups &amp; tax</button>
+      {view === 'items' && <>
+        <button type="button" className="button" onClick={() => ask('Rename menu', menu.name, (name) => updateMenu.mutate({ id: menu.id, data: { name, active: menu.active } }, handlers()))}>Rename menu</button>
+        <button type="button" className="button" onClick={() => updateMenu.mutate({ id: menu.id, data: { name: menu.name, active: !menu.active } }, handlers())}>{menu.active ? 'Turn menu off' : 'Turn menu on'}</button>
+        <button type="button" className="button" aria-label="Remove menu" onClick={() => { if (window.confirm(`Remove ${menu.name}?`)) deleteMenu.mutate({ id: menu.id }, handlers()); }}><Trash2 size={15} /></button>
+      </>}
     </div>
 
     {view === 'groups' ? <section className="menu-admin-panel menu-admin-groups" aria-label="Product groups">
@@ -105,14 +117,6 @@ function MenuEditor({ data, message, setMessage, handlers, onBack }: {
         onSave={(value) => updateGroup.mutate({ id: group.id, data: value }, handlers())} onDelete={() => deleteGroup.mutate({ id: group.id }, handlers())} />)}
       <button type="button" className="button primary" data-testid="button-add-group" onClick={() => ask('Name of the new product group', '', (name) => createGroup.mutate({ data: { name, taxRateBps: null } }, handlers()))}><Plus size={15} /> Product group</button>
     </section> : <>
-      <div className="design-row" role="group" aria-label="Menus">
-        {data.menus.map((entry) => <button type="button" key={entry.id} className="button" aria-pressed={entry.id === menu.id} onClick={() => { setMenuId(entry.id); setCategoryId(''); setSearch(''); }}>{entry.name}{!entry.active && ' (off)'}</button>)}
-        <button type="button" className="button" data-testid="button-add-menu" onClick={() => ask('Name of the new menu', '', (name) => createMenu.mutate({ data: { name, active: true } }, handlers((result) => { setMenuId(result.id); setCategoryId(''); })))}><Plus size={15} /> Menu</button>
-        <span className="menu-admin-gap" />
-        <button type="button" className="button" onClick={() => ask('Rename menu', menu.name, (name) => updateMenu.mutate({ id: menu.id, data: { name, active: menu.active } }, handlers()))}>Rename menu</button>
-        <button type="button" className="button" onClick={() => updateMenu.mutate({ id: menu.id, data: { name: menu.name, active: !menu.active } }, handlers())}>{menu.active ? 'Turn menu off' : 'Turn menu on'}</button>
-        <button type="button" className="button" aria-label="Remove menu" onClick={() => { if (window.confirm(`Remove ${menu.name}?`)) deleteMenu.mutate({ id: menu.id }, handlers()); }}><Trash2 size={15} /></button>
-      </div>
       <div className="menu-admin-body">
         <nav className="menu-admin-panel" aria-label="Categories">
           <button type="button" className={`menu-admin-category ${!category ? 'active' : ''}`} onClick={() => setCategoryId('')}>All in {menu.name}</button>

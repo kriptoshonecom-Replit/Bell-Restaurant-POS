@@ -1,12 +1,12 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useBumpKitchenItems, useListKitchenTickets, useReadyKitchenItems, useSignIn, getListKitchenTicketsQueryKey } from '@workspace/api-client-react';
 import { errorText, setToken, useKept } from '@/session';
+import { PinScreen } from '@/pin-screen';
 import { Cloche } from '@/ready-alert';
 
 export default function Kitchen() {
   const signIn = useSignIn();
   const [signedIn, setSignedIn] = useKept('signedIn', false);
-  const [code, setCode] = useState('');
   const [station, setStation] = useKept('station', 'All');
   const tickets = useListKitchenTickets({ query: { enabled: signedIn, refetchInterval: 4000, queryKey: getListKitchenTicketsQueryKey() } });
   const bump = useBumpKitchenItems();
@@ -17,20 +17,9 @@ export default function Kitchen() {
   }, [tickets.error]);
   // Follow the theme chosen on the terminal; dark is the default.
   useEffect(() => { document.documentElement.classList.toggle('dark', localStorage.getItem('bell-theme') !== 'light'); }, []);
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    signIn.mutate({ data: { code } }, { onSuccess: (session) => { setToken(session.token); setCode(''); setSignedIn(true); } });
-  };
-
-  if (!signedIn) return <main className="kitchen-screen">
-    <form className="dialog" onSubmit={submit}>
-      <h2>Kitchen display</h2>
-      <label className="field-label" htmlFor="kitchen-code">Staff PIN or card</label>
-      <input id="kitchen-code" className="field-input" data-testid="input-kitchen-code" type="password" autoFocus autoComplete="off" required minLength={4} value={code} onChange={(event) => setCode(event.target.value)} />
-      {signIn.isError && <div className="error-banner" role="alert">{errorText(signIn.error)}</div>}
-      <div className="dialog-actions"><button className="button primary" data-testid="button-kitchen-sign-in">Open</button></div>
-    </form>
-  </main>;
+  if (!signedIn) return <PinScreen testId="screen-kitchen-pin" eyebrow="KITCHEN DISPLAY" title="Open the pass." instruction="Enter your staff PIN or swipe your card to continue." min={4} max={8} card
+    busy={signIn.isPending} error={signIn.isError ? errorText(signIn.error) : ''}
+    onSubmit={(code) => signIn.mutate({ data: { code } }, { onSuccess: (session) => { setToken(session.token); setSignedIn(true); } })} />;
 
   const all = tickets.data ?? [];
   const stations = ['All', ...new Set(all.flatMap((ticket) => ticket.items.map((item) => item.station)))];

@@ -1,0 +1,49 @@
+// The centred Bell sign-in with a dial pad, matching the staff sign-in on the terminal.
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Radio } from 'lucide-react';
+
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'enter'];
+
+export function PinScreen({ eyebrow, title, instruction, min, max, card = false, busy, error, onSubmit, testId }: {
+  eyebrow: string; title: string; instruction: string; min: number; max: number;
+  /** Also take a staff card from a keyboard wedge reader, which types letters too. */
+  card?: boolean;
+  busy: boolean; error: string; onSubmit: (code: string) => void; testId: string;
+}) {
+  const [code, setCode] = useState('');
+  // Follow the theme chosen on the terminal; dark is the default.
+  useEffect(() => { document.documentElement.classList.toggle('dark', localStorage.getItem('bell-theme') !== 'light'); }, []);
+  const limit = card ? 40 : max;
+  const press = (key: string) => {
+    if (busy) return;
+    if (key === 'clear') setCode('');
+    else if (key !== 'enter') setCode((current) => current.length < limit ? current + key : current);
+    else if (code.length >= min) { onSubmit(code); setCode(''); }
+  };
+  useEffect(() => {
+    const type = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if ((card ? /^[0-9a-z-]$/i : /^\d$/).test(event.key)) press(event.key);
+      else if (event.key === 'Backspace') setCode((current) => current.slice(0, -1));
+      else if (event.key === 'Enter') { event.preventDefault(); press('enter'); }
+    };
+    window.addEventListener('keydown', type);
+    return () => window.removeEventListener('keydown', type);
+  });
+
+  return <div className="kiosk-shell">
+    <main className="kiosk-screen pin-screen" data-testid={testId}>
+      <a className="kiosk-back" href={import.meta.env.BASE_URL}><ArrowLeft size={18} /> Back to POS</a>
+      <div className="pin-card">
+        <div className="pin-brand"><img src={`${import.meta.env.BASE_URL}bell-logo.png`} alt="Bell" /></div>
+        <div className="eyebrow">{eyebrow}</div>
+        <h1>{title}</h1>
+        <p className="pin-instruction">{instruction}</p>
+        <div className="pin-dots" style={{ flexWrap: 'wrap' }} aria-label={`${code.length} characters entered`}>{Array.from({ length: Math.max(min, code.length) }, (_, index) => <i key={index} className={index < code.length ? 'filled' : ''} />)}</div>
+        <div className="pin-keypad">{KEYS.map((key) => <button type="button" key={key} className={`pin-key ${key === 'enter' ? 'pin-enter' : ''} ${key === 'clear' ? 'pin-clear' : ''}`} data-testid={`pin-key-${key}`} disabled={key === 'enter' && (code.length < min || busy)} onClick={() => press(key)}>{key === 'clear' ? 'Clear' : key === 'enter' ? 'Enter' : key}</button>)}</div>
+        {card && <div className="swipe-hint"><Radio size={17} /><span>Keyboard wedge or card swipe ready</span></div>}
+        {error && <div className="pin-error" role="alert">{error}</div>}
+      </div>
+    </main>
+  </div>;
+}
