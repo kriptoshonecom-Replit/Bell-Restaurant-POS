@@ -20,11 +20,6 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary Get POS home data
  */
-export const GetPosBootstrapQueryParams = zod.object({
-  "shiftId": zod.coerce.string().optional(),
-  "staffId": zod.coerce.string().optional()
-})
-
 export const getPosBootstrapResponseTablesItemXMin = 0;
 export const getPosBootstrapResponseTablesItemXMax = 100;
 
@@ -47,7 +42,9 @@ export const GetPosBootstrapResponse = zod.object({
   "shape": zod.enum(['round', 'square']),
   "guests": zod.int().nullable(),
   "openSince": zod.coerce.date().nullable(),
-  "totalCents": zod.int()
+  "totalCents": zod.int(),
+  "ownerName": zod.string().nullable(),
+  "groupId": zod.string().nullable()
 })),
   "categories": zod.array(zod.string()),
   "menuItems": zod.array(zod.object({
@@ -98,7 +95,14 @@ export const GetPosBootstrapResponse = zod.object({
   "guestCount": zod.int(),
   "openedAt": zod.coerce.date(),
   "subtotalCents": zod.int(),
-  "sentAt": zod.coerce.date().nullable()
+  "sentAt": zod.coerce.date().nullable(),
+  "discountCents": zod.int(),
+  "discountReason": zod.string(),
+  "taxCents": zod.int(),
+  "totalCents": zod.int(),
+  "paidCents": zod.int(),
+  "balanceCents": zod.int(),
+  "ownerName": zod.string().nullable()
 }))
 })
 
@@ -125,7 +129,14 @@ export const CreateQuickOrderResponse = zod.object({
   "guestCount": zod.int(),
   "openedAt": zod.coerce.date(),
   "subtotalCents": zod.int(),
-  "sentAt": zod.coerce.date().nullable()
+  "sentAt": zod.coerce.date().nullable(),
+  "discountCents": zod.int(),
+  "discountReason": zod.string(),
+  "taxCents": zod.int(),
+  "totalCents": zod.int(),
+  "paidCents": zod.int(),
+  "balanceCents": zod.int(),
+  "ownerName": zod.string().nullable()
 })
 
 
@@ -146,7 +157,14 @@ export const GetTableOrderResponse = zod.object({
   "guestCount": zod.int(),
   "openedAt": zod.coerce.date(),
   "subtotalCents": zod.int(),
-  "sentAt": zod.coerce.date().nullable()
+  "sentAt": zod.coerce.date().nullable(),
+  "discountCents": zod.int(),
+  "discountReason": zod.string(),
+  "taxCents": zod.int(),
+  "totalCents": zod.int(),
+  "paidCents": zod.int(),
+  "balanceCents": zod.int(),
+  "ownerName": zod.string().nullable()
 }),zod.null()]),
   "items": zod.array(zod.object({
   "id": zod.string(),
@@ -165,7 +183,7 @@ export const GetTableOrderResponse = zod.object({
   "priceCents": zod.int()
 })),
   "notes": zod.string(),
-  "status": zod.enum(['new', 'sent'])
+  "status": zod.enum(['new', 'sent', 'voided'])
 }))
 })
 
@@ -195,7 +213,62 @@ export const OpenPosTableResponse = zod.object({
   "guestCount": zod.int(),
   "openedAt": zod.coerce.date(),
   "subtotalCents": zod.int(),
-  "sentAt": zod.coerce.date().nullable()
+  "sentAt": zod.coerce.date().nullable(),
+  "discountCents": zod.int(),
+  "discountReason": zod.string(),
+  "taxCents": zod.int(),
+  "totalCents": zod.int(),
+  "paidCents": zod.int(),
+  "balanceCents": zod.int(),
+  "ownerName": zod.string().nullable()
+})
+
+
+/**
+ * @summary Get one order with its lines
+ */
+export const GetOrderParams = zod.object({
+  "orderId": zod.coerce.string()
+})
+
+export const GetOrderResponse = zod.object({
+  "order": zod.union([zod.object({
+  "id": zod.string(),
+  "tableId": zod.string().nullable(),
+  "mode": zod.enum(['table', 'quick_service', 'takeaway']),
+  "label": zod.string(),
+  "status": zod.enum(['open', 'sent', 'paid']),
+  "guestCount": zod.int(),
+  "openedAt": zod.coerce.date(),
+  "subtotalCents": zod.int(),
+  "sentAt": zod.coerce.date().nullable(),
+  "discountCents": zod.int(),
+  "discountReason": zod.string(),
+  "taxCents": zod.int(),
+  "totalCents": zod.int(),
+  "paidCents": zod.int(),
+  "balanceCents": zod.int(),
+  "ownerName": zod.string().nullable()
+}),zod.null()]),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "orderId": zod.string(),
+  "menuItemId": zod.string(),
+  "name": zod.string(),
+  "seatNumber": zod.int(),
+  "quantity": zod.int(),
+  "unitPriceCents": zod.int(),
+  "modifierPriceCents": zod.int(),
+  "modifierSelections": zod.array(zod.object({
+  "groupId": zod.string(),
+  "groupName": zod.string(),
+  "optionId": zod.string(),
+  "optionName": zod.string(),
+  "priceCents": zod.int()
+})),
+  "notes": zod.string(),
+  "status": zod.enum(['new', 'sent', 'voided'])
+}))
 })
 
 
@@ -206,7 +279,7 @@ export const AddPosOrderItemParams = zod.object({
   "orderId": zod.coerce.string()
 })
 
-export const addPosOrderItemBodySeatNumberMin = 1;
+export const addPosOrderItemBodySeatNumberMin = 0;
 export const addPosOrderItemBodySeatNumberMax = 20;
 
 export const addPosOrderItemBodyQuantityMin = 1;
@@ -220,7 +293,7 @@ export const addPosOrderItemBodyModifierOptionIdsMax = 16;
 
 export const AddPosOrderItemBody = zod.object({
   "menuItemId": zod.string(),
-  "seatNumber": zod.int().min(addPosOrderItemBodySeatNumberMin).max(addPosOrderItemBodySeatNumberMax),
+  "seatNumber": zod.int().min(addPosOrderItemBodySeatNumberMin).max(addPosOrderItemBodySeatNumberMax).describe('0 means shared by the whole table'),
   "quantity": zod.int().min(addPosOrderItemBodyQuantityMin).max(addPosOrderItemBodyQuantityMax),
   "notes": zod.string().max(addPosOrderItemBodyNotesMax).optional(),
   "modifierOptionIds": zod.array(zod.string()).max(addPosOrderItemBodyModifierOptionIdsMax).optional()
@@ -243,7 +316,7 @@ export const AddPosOrderItemResponse = zod.object({
   "priceCents": zod.int()
 })),
   "notes": zod.string(),
-  "status": zod.enum(['new', 'sent'])
+  "status": zod.enum(['new', 'sent', 'voided'])
 })
 
 
@@ -274,7 +347,14 @@ export const SendPosOrderResponse = zod.object({
   "guestCount": zod.int(),
   "openedAt": zod.coerce.date(),
   "subtotalCents": zod.int(),
-  "sentAt": zod.coerce.date().nullable()
+  "sentAt": zod.coerce.date().nullable(),
+  "discountCents": zod.int(),
+  "discountReason": zod.string(),
+  "taxCents": zod.int(),
+  "totalCents": zod.int(),
+  "paidCents": zod.int(),
+  "balanceCents": zod.int(),
+  "ownerName": zod.string().nullable()
 })
 
 
@@ -290,18 +370,12 @@ export const simulatePosPaymentBodyAmountCentsMin = 1;
 
 export const simulatePosPaymentBodyTipCentsMin = 0;
 
-export const simulatePosPaymentBodyShiftIdMin = 1;
-
-export const simulatePosPaymentBodyStaffIdMin = 1;
-
 
 
 export const SimulatePosPaymentBody = zod.object({
   "amountCents": zod.int().min(simulatePosPaymentBodyAmountCentsMin),
   "tipCents": zod.int().min(simulatePosPaymentBodyTipCentsMin),
   "tenderType": zod.enum(['cash', 'card']),
-  "shiftId": zod.string().min(simulatePosPaymentBodyShiftIdMin),
-  "staffId": zod.string().min(simulatePosPaymentBodyStaffIdMin),
   "outcome": zod.enum(['approved', 'declined'])
 })
 
@@ -336,16 +410,13 @@ export const StartTerminalPaymentParams = zod.object({
 
 export const startTerminalPaymentBodyTipCentsMin = 0;
 
-export const startTerminalPaymentBodyShiftIdMin = 1;
-
-export const startTerminalPaymentBodyStaffIdMin = 1;
+export const startTerminalPaymentBodyAmountCentsMin = 1;
 
 
 
 export const StartTerminalPaymentBody = zod.object({
   "tipCents": zod.int().min(startTerminalPaymentBodyTipCentsMin),
-  "shiftId": zod.string().min(startTerminalPaymentBodyShiftIdMin),
-  "staffId": zod.string().min(startTerminalPaymentBodyStaffIdMin)
+  "amountCents": zod.int().min(startTerminalPaymentBodyAmountCentsMin).optional()
 })
 
 export const StartTerminalPaymentResponse = zod.object({
@@ -423,6 +494,371 @@ export const CancelTerminalPaymentResponse = zod.object({
   "createdAt": zod.coerce.date(),
   "message": zod.string()
 }).optional()
+})
+
+
+/**
+ * @summary signIn
+ */
+export const signInBodyCodeMin = 4;
+export const signInBodyCodeMax = 40;
+
+
+
+export const SignInBody = zod.object({
+  "code": zod.string().min(signInBodyCodeMin).max(signInBodyCodeMax)
+})
+
+export const SignInResponse = zod.object({
+  "token": zod.string(),
+  "staff": zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "isManager": zod.boolean()
+}),
+  "shift": zod.union([zod.object({
+  "id": zod.string(),
+  "role": zod.string()
+}),zod.null()])
+})
+
+
+/**
+ * @summary clockIn
+ */
+export const ClockInBody = zod.object({
+  "role": zod.enum(['Server', 'Bartender', 'Cashier', 'Floor lead'])
+})
+
+export const ClockInResponse = zod.object({
+  "id": zod.string(),
+  "role": zod.string()
+})
+
+
+/**
+ * @summary changeRole
+ */
+export const changeRoleBodyManagerCodeMin = 4;
+export const changeRoleBodyManagerCodeMax = 40;
+
+
+
+export const ChangeRoleBody = zod.object({
+  "role": zod.enum(['Server', 'Bartender', 'Cashier', 'Floor lead']),
+  "managerCode": zod.string().min(changeRoleBodyManagerCodeMin).max(changeRoleBodyManagerCodeMax)
+})
+
+export const ChangeRoleResponse = zod.object({
+  "id": zod.string(),
+  "role": zod.string()
+})
+
+
+/**
+ * @summary clockOut
+ */
+export const clockOutBodyManagerCodeMin = 4;
+export const clockOutBodyManagerCodeMax = 40;
+
+
+
+export const ClockOutBody = zod.object({
+  "managerCode": zod.string().min(clockOutBodyManagerCodeMin).max(clockOutBodyManagerCodeMax)
+})
+
+export const ClockOutResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary transferTables
+ */
+export const transferTablesBodyReceiverCodeMin = 4;
+export const transferTablesBodyReceiverCodeMax = 40;
+
+
+
+export const TransferTablesBody = zod.object({
+  "receiverCode": zod.string().min(transferTablesBodyReceiverCodeMin).max(transferTablesBodyReceiverCodeMax)
+})
+
+export const TransferTablesResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary updateTableGroups
+ */
+export const updateTableGroupsBodyTableIdsMin = 1;
+
+
+
+export const UpdateTableGroupsBody = zod.object({
+  "action": zod.enum(['attach', 'detach']),
+  "tableIds": zod.array(zod.string()).min(updateTableGroupsBodyTableIdsMin)
+})
+
+export const UpdateTableGroupsResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary voidOrderItem
+ */
+export const VoidOrderItemParams = zod.object({
+  "orderId": zod.coerce.string(),
+  "itemId": zod.coerce.string()
+})
+
+export const voidOrderItemBodyManagerCodeMin = 4;
+export const voidOrderItemBodyManagerCodeMax = 40;
+
+export const voidOrderItemBodyReasonMin = 3;
+export const voidOrderItemBodyReasonMax = 120;
+
+
+
+export const VoidOrderItemBody = zod.object({
+  "managerCode": zod.string().min(voidOrderItemBodyManagerCodeMin).max(voidOrderItemBodyManagerCodeMax),
+  "reason": zod.string().min(voidOrderItemBodyReasonMin).max(voidOrderItemBodyReasonMax)
+})
+
+export const VoidOrderItemResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary setOrderDiscount
+ */
+export const SetOrderDiscountParams = zod.object({
+  "orderId": zod.coerce.string()
+})
+
+export const setOrderDiscountBodyValueMin = 0;
+export const setOrderDiscountBodyValueMax = 1000000;
+
+export const setOrderDiscountBodyReasonMax = 120;
+
+export const setOrderDiscountBodyManagerCodeMin = 4;
+export const setOrderDiscountBodyManagerCodeMax = 40;
+
+
+
+export const SetOrderDiscountBody = zod.object({
+  "kind": zod.enum(['percent', 'amount', 'none']),
+  "value": zod.int().min(setOrderDiscountBodyValueMin).max(setOrderDiscountBodyValueMax),
+  "reason": zod.string().max(setOrderDiscountBodyReasonMax),
+  "managerCode": zod.string().min(setOrderDiscountBodyManagerCodeMin).max(setOrderDiscountBodyManagerCodeMax)
+})
+
+export const SetOrderDiscountResponse = zod.object({
+  "id": zod.string(),
+  "tableId": zod.string().nullable(),
+  "mode": zod.enum(['table', 'quick_service', 'takeaway']),
+  "label": zod.string(),
+  "status": zod.enum(['open', 'sent', 'paid']),
+  "guestCount": zod.int(),
+  "openedAt": zod.coerce.date(),
+  "subtotalCents": zod.int(),
+  "sentAt": zod.coerce.date().nullable(),
+  "discountCents": zod.int(),
+  "discountReason": zod.string(),
+  "taxCents": zod.int(),
+  "totalCents": zod.int(),
+  "paidCents": zod.int(),
+  "balanceCents": zod.int(),
+  "ownerName": zod.string().nullable()
+})
+
+
+/**
+ * @summary releaseOrder
+ */
+export const ReleaseOrderParams = zod.object({
+  "orderId": zod.coerce.string()
+})
+
+export const ReleaseOrderResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary listKitchenTickets
+ */
+export const ListKitchenTicketsResponseItem = zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "sentAt": zod.coerce.date(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "quantity": zod.int(),
+  "seatNumber": zod.int(),
+  "details": zod.string(),
+  "station": zod.string(),
+  "voided": zod.boolean()
+}))
+})
+export const ListKitchenTicketsResponse = zod.array(ListKitchenTicketsResponseItem)
+
+
+/**
+ * @summary bumpKitchenItems
+ */
+export const bumpKitchenItemsBodyItemIdsMin = 1;
+
+
+
+export const BumpKitchenItemsBody = zod.object({
+  "itemIds": zod.array(zod.string()).min(bumpKitchenItemsBodyItemIdsMin)
+})
+
+export const BumpKitchenItemsResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary getAdminOverview
+ */
+export const GetAdminOverviewResponse = zod.object({
+  "taxRateBps": zod.int(),
+  "staff": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "isManager": zod.boolean(),
+  "active": zod.boolean()
+})),
+  "devices": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['receipt_printer', 'kitchen_printer', 'cash_drawer', 'pin_pad', 'kitchen_display']),
+  "name": zod.string(),
+  "station": zod.string(),
+  "address": zod.string(),
+  "active": zod.boolean(),
+  "lastTestResult": zod.string()
+})),
+  "jobs": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "status": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary createStaff
+ */
+export const createStaffBodyNameMin = 1;
+export const createStaffBodyNameMax = 60;
+
+export const createStaffBodyPinRegExp = new RegExp('^[0-9]{4,8}$');
+export const createStaffBodyCardMax = 40;
+
+
+
+export const CreateStaffBody = zod.object({
+  "name": zod.string().min(createStaffBodyNameMin).max(createStaffBodyNameMax),
+  "pin": zod.string().regex(createStaffBodyPinRegExp),
+  "card": zod.string().max(createStaffBodyCardMax).optional(),
+  "isManager": zod.boolean()
+})
+
+export const CreateStaffResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary setStaffActive
+ */
+export const SetStaffActiveParams = zod.object({
+  "staffId": zod.coerce.string()
+})
+
+export const SetStaffActiveBody = zod.object({
+  "active": zod.boolean()
+})
+
+export const SetStaffActiveResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary updateSettings
+ */
+export const updateSettingsBodyTaxRateBpsMin = 0;
+export const updateSettingsBodyTaxRateBpsMax = 4000;
+
+
+
+export const UpdateSettingsBody = zod.object({
+  "taxRateBps": zod.int().min(updateSettingsBodyTaxRateBpsMin).max(updateSettingsBodyTaxRateBpsMax)
+})
+
+export const UpdateSettingsResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary createDevice
+ */
+export const createDeviceBodyNameMin = 1;
+export const createDeviceBodyNameMax = 60;
+
+export const createDeviceBodyStationMax = 40;
+
+export const createDeviceBodyAddressMax = 80;
+
+
+
+export const CreateDeviceBody = zod.object({
+  "kind": zod.enum(['receipt_printer', 'kitchen_printer', 'cash_drawer', 'pin_pad', 'kitchen_display']),
+  "name": zod.string().min(createDeviceBodyNameMin).max(createDeviceBodyNameMax),
+  "station": zod.string().max(createDeviceBodyStationMax),
+  "address": zod.string().max(createDeviceBodyAddressMax)
+})
+
+export const CreateDeviceResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary setDeviceActive
+ */
+export const SetDeviceActiveParams = zod.object({
+  "deviceId": zod.coerce.string()
+})
+
+export const SetDeviceActiveBody = zod.object({
+  "active": zod.boolean()
+})
+
+export const SetDeviceActiveResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary testDevice
+ */
+export const TestDeviceParams = zod.object({
+  "deviceId": zod.coerce.string()
+})
+
+export const TestDeviceResponse = zod.object({
+  "message": zod.string()
 })
 
 

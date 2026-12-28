@@ -1,441 +1,34 @@
-import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import {
   AddPosOrderItemBody,
   AddPosOrderItemParams,
-  AddPosOrderItemResponse,
   CreateQuickOrderBody,
-  CreateQuickOrderResponse,
-  GetPosBootstrapQueryParams,
-  GetPosBootstrapResponse,
+  GetOrderParams,
   GetTableOrderParams,
-  GetTableOrderResponse,
-  ListPosActivityResponse,
   OpenPosTableBody,
   OpenPosTableParams,
-  OpenPosTableResponse,
   RemovePosOrderItemParams,
-  RemovePosOrderItemResponse,
+  ReleaseOrderParams,
   SendPosOrderParams,
-  SendPosOrderResponse,
+  SetOrderDiscountBody,
+  SetOrderDiscountParams,
   SimulatePosPaymentBody,
   SimulatePosPaymentParams,
-  SimulatePosPaymentResponse,
+  TransferTablesBody,
+  UpdateTableGroupsBody,
+  VoidOrderItemBody,
+  VoidOrderItemParams,
 } from "@workspace/api-zod";
-import {
-  db,
-  posMenuItems,
-  posOrderItems,
-  posOrders,
-  posPayments,
-  posTables,
-  type PosMenuModifierGroup,
-  type PosModifierSelection,
-} from "@workspace/db";
+import { db, posDevices, posMenuItems, posOrderItems, posOrders, posPayments, posStaff, posTables, type PosModifierSelection } from "@workspace/db";
+import { audit, findByCode, randomUUID, Refusal, requireManagerCode, requireStaff, shiftOf, staffOf } from "../lib/auth";
+import { ensureDemoData } from "../lib/demo-data";
+import { activeStatuses, activeTableOrder, editableOrder, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item } from "../lib/orders";
 
 const router: IRouter = Router();
-const activeOrderStatuses = ["open", "sent"] as const;
+router.use("/pos", requireStaff);
 
-const demoTables = [
-  { id: "table-14", label: "Table 14", section: "Main dining", capacity: 4, mapX: 20, mapY: 52, shape: "round" },
-  { id: "table-15", label: "Table 15", section: "Main dining", capacity: 4, mapX: 50, mapY: 52, shape: "round" },
-  { id: "table-16", label: "Table 16", section: "Main dining", capacity: 2, mapX: 80, mapY: 52, shape: "round" },
-  { id: "table-17", label: "Table 17", section: "Main dining", capacity: 6, mapX: 50, mapY: 80, shape: "square" },
-  { id: "booth-01", label: "Booth 01", section: "Window booths", capacity: 4, mapX: 18, mapY: 80, shape: "square" },
-  { id: "booth-02", label: "Booth 02", section: "Window booths", capacity: 6, mapX: 82, mapY: 80, shape: "square" },
-  { id: "patio-01", label: "Patio 01", section: "Patio", capacity: 4, mapX: 20, mapY: 24, shape: "round" },
-  { id: "patio-02", label: "Patio 02", section: "Patio", capacity: 2, mapX: 50, mapY: 24, shape: "round" },
-];
-
-const steakModifiers: PosMenuModifierGroup[] = [
-  {
-    id: "doneness",
-    name: "How would you like it cooked?",
-    required: true,
-    selectionMode: "single",
-    options: [
-      { id: "rare", name: "Rare", priceCents: 0 },
-      { id: "medium-rare", name: "Medium rare", priceCents: 0 },
-      { id: "medium", name: "Medium", priceCents: 0 },
-      { id: "medium-well", name: "Medium well", priceCents: 0 },
-      { id: "well-done", name: "Well done", priceCents: 0 },
-    ],
-  },
-  {
-    id: "steak-sauce",
-    name: "Sauce",
-    required: false,
-    selectionMode: "single",
-    options: [
-      { id: "no-sauce", name: "No sauce", priceCents: 0 },
-      { id: "peppercorn", name: "Peppercorn", priceCents: 350 },
-      { id: "bearnaise", name: "Béarnaise", priceCents: 250 },
-    ],
-  },
-  {
-    id: "steak-extras",
-    name: "Add-ons",
-    required: false,
-    selectionMode: "multiple",
-    options: [
-      { id: "extra-mushrooms", name: "Extra mushrooms", priceCents: 200 },
-      { id: "extra-fries", name: "Extra fries", priceCents: 300 },
-    ],
-  },
-];
-
-const pastaModifiers: PosMenuModifierGroup[] = [
-  {
-    id: "pasta-changes",
-    name: "Changes",
-    required: false,
-    selectionMode: "multiple",
-    options: [
-      { id: "no-mushrooms", name: "No mushrooms", priceCents: 0 },
-      { id: "no-parmesan", name: "No parmesan", priceCents: 0 },
-      { id: "gluten-free", name: "Gluten-free pasta", priceCents: 250 },
-      { id: "extra-parmesan", name: "Extra parmesan", priceCents: 150 },
-    ],
-  },
-];
-
-const drinkModifiers: PosMenuModifierGroup[] = [
-  {
-    id: "drink-size",
-    name: "Size",
-    required: true,
-    selectionMode: "single",
-    options: [
-      { id: "regular", name: "Regular", priceCents: 0 },
-      { id: "large", name: "Large", priceCents: 100 },
-    ],
-  },
-  {
-    id: "drink-ice",
-    name: "Preparation",
-    required: false,
-    selectionMode: "single",
-    options: [
-      { id: "regular-ice", name: "Regular ice", priceCents: 0 },
-      { id: "no-ice", name: "No ice", priceCents: 0 },
-      { id: "light-ice", name: "Light ice", priceCents: 0 },
-    ],
-  },
-];
-
-const saladModifiers: PosMenuModifierGroup[] = [
-  {
-    id: "dressing",
-    name: "Dressing",
-    required: true,
-    selectionMode: "single",
-    options: [
-      { id: "house-dressing", name: "House dressing", priceCents: 0 },
-      { id: "caesar-dressing", name: "Caesar dressing", priceCents: 0 },
-      { id: "no-dressing", name: "No dressing", priceCents: 0 },
-    ],
-  },
-  {
-    id: "salad-extras",
-    name: "Add-ons",
-    required: false,
-    selectionMode: "multiple",
-    options: [
-      { id: "add-chicken", name: "Grilled chicken", priceCents: 450 },
-      { id: "add-avocado", name: "Avocado", priceCents: 250 },
-    ],
-  },
-];
-
-const demoMenuItems: {
-  id: string;
-  name: string;
-  category: string;
-  description: string;
-  priceCents: number;
-  station: string;
-  available: boolean;
-  modifierGroups: PosMenuModifierGroup[];
-}[] = [
-  {
-    id: "item-sourdough",
-    name: "Whipped butter & sourdough",
-    category: "Starters",
-    description: "Warm sourdough, cultured butter",
-    priceCents: 850,
-    station: "Cold prep",
-    available: true,
-    modifierGroups: [],
-  },
-  {
-    id: "item-burrata",
-    name: "Burrata & tomato",
-    category: "Starters",
-    description: "Heirloom tomato, basil oil",
-    priceCents: 1450,
-    station: "Cold prep",
-    available: true,
-    modifierGroups: [],
-  },
-  {
-    id: "item-caesar",
-    name: "Little gem Caesar",
-    category: "Salads",
-    description: "Anchovy dressing, parmesan, crisp crumbs",
-    priceCents: 1350,
-    station: "Cold prep",
-    available: true,
-    modifierGroups: saladModifiers,
-  },
-  {
-    id: "item-ribeye",
-    name: "Ribeye steak",
-    category: "Mains",
-    description: "280g, peppercorn butter, fries",
-    priceCents: 3490,
-    station: "Hot line",
-    available: true,
-    modifierGroups: steakModifiers,
-  },
-  {
-    id: "item-salmon",
-    name: "Roast salmon",
-    category: "Mains",
-    description: "Spring greens, lemon beurre blanc",
-    priceCents: 2790,
-    station: "Hot line",
-    available: true,
-    modifierGroups: [
-      {
-        id: "salmon-sides",
-        name: "Side",
-        required: true,
-        selectionMode: "single",
-        options: [
-          { id: "spring-greens", name: "Spring greens", priceCents: 0 },
-          { id: "fries", name: "Rosemary fries", priceCents: 0 },
-          { id: "mash", name: "Potato mash", priceCents: 0 },
-        ],
-      },
-      {
-        id: "salmon-extras",
-        name: "Add-ons",
-        required: false,
-        selectionMode: "multiple",
-        options: [{ id: "extra-salmon", name: "Extra salmon", priceCents: 700 }],
-      },
-    ],
-  },
-  {
-    id: "item-pasta",
-    name: "Wild mushroom pappardelle",
-    category: "Mains",
-    description: "Parmesan, thyme, crisp sage",
-    priceCents: 2390,
-    station: "Hot line",
-    available: true,
-    modifierGroups: pastaModifiers,
-  },
-  {
-    id: "item-fries",
-    name: "Rosemary fries",
-    category: "Sides",
-    description: "Sea salt, rosemary",
-    priceCents: 650,
-    station: "Hot line",
-    available: true,
-    modifierGroups: [],
-  },
-  {
-    id: "item-sparkling",
-    name: "Sparkling water",
-    category: "Drinks",
-    description: "Still or sparkling, 750ml",
-    priceCents: 650,
-    station: "Bar",
-    available: true,
-    modifierGroups: drinkModifiers,
-  },
-  {
-    id: "item-lemonade",
-    name: "House lemonade",
-    category: "Drinks",
-    description: "Fresh lemon, mint",
-    priceCents: 590,
-    station: "Bar",
-    available: true,
-    modifierGroups: [],
-  },
-  {
-    id: "item-espresso",
-    name: "Espresso martini",
-    category: "Cocktails",
-    description: "Vodka, coffee, vanilla",
-    priceCents: 1250,
-    station: "Bar",
-    available: true,
-    modifierGroups: [],
-  },
-  {
-    id: "item-cheesecake",
-    name: "Basque cheesecake",
-    category: "Desserts",
-    description: "Burnt top, berry compote",
-    priceCents: 990,
-    station: "Cold prep",
-    available: true,
-    modifierGroups: [],
-  },
-  { id: "item-soup", name: "Roasted tomato soup", category: "Soups", description: "Tomato, basil, sour cream", priceCents: 1050, station: "Hot line", available: true, modifierGroups: [] },
-  { id: "item-meatballs", name: "Beef meatballs", category: "Starters", description: "Tomato sugo, parmesan", priceCents: 1490, station: "Hot line", available: true, modifierGroups: [] },
-  { id: "item-calamari", name: "Crispy calamari", category: "Starters", description: "Lemon, herb aioli", priceCents: 1590, station: "Hot line", available: true, modifierGroups: [] },
-  { id: "item-chicken", name: "Roast chicken", category: "Mains", description: "Herb jus, seasonal vegetables", priceCents: 2490, station: "Hot line", available: true, modifierGroups: [] },
-  { id: "item-risotto", name: "Seafood risotto", category: "Mains", description: "Prawns, mussels, saffron", priceCents: 2890, station: "Hot line", available: true, modifierGroups: [] },
-  { id: "item-lasagna", name: "Beef lasagna", category: "Pasta", description: "Slow-cooked beef, béchamel", priceCents: 2190, station: "Hot line", available: true, modifierGroups: pastaModifiers },
-  { id: "item-carbonara", name: "Spaghetti carbonara", category: "Pasta", description: "Pancetta, egg, pecorino", priceCents: 2250, station: "Hot line", available: true, modifierGroups: pastaModifiers },
-  { id: "item-side-salad", name: "Side salad", category: "Sides", description: "Leaves, tomato, house dressing", priceCents: 690, station: "Cold prep", available: true, modifierGroups: saladModifiers },
-  { id: "item-mash", name: "Buttered potato mash", category: "Sides", description: "Chive, cultured butter", priceCents: 590, station: "Hot line", available: true, modifierGroups: [] },
-  { id: "item-panna-cotta", name: "Vanilla panna cotta", category: "Desserts", description: "Seasonal fruit", priceCents: 890, station: "Cold prep", available: true, modifierGroups: [] },
-  { id: "item-soda", name: "Sparkling citrus soda", category: "Drinks", description: "Citrus, bubbles", priceCents: 490, station: "Bar", available: true, modifierGroups: drinkModifiers },
-  { id: "item-cappuccino", name: "Cappuccino", category: "Drinks", description: "Double espresso, steamed milk", priceCents: 520, station: "Bar", available: true, modifierGroups: [] },
-  { id: "item-negroni", name: "Negroni", category: "Cocktails", description: "Gin, bitter aperitif, sweet vermouth", priceCents: 1400, station: "Bar", available: true, modifierGroups: [] },
-  { id: "item-house-white", name: "House white wine", category: "Wine", description: "Seasonal white · sample pour price", priceCents: 1100, station: "Bar", available: true, modifierGroups: [
-    {
-      id: "wine-pour",
-      name: "Pour",
-      required: true,
-      selectionMode: "single",
-      options: [
-        { id: "wine-glass", name: "Glass", priceCents: 0 },
-        { id: "wine-bottle", name: "Bottle", priceCents: 4400 },
-      ],
-    },
-  ] },
-  { id: "item-lager", name: "Draft lager", category: "Beer", description: "Crisp house lager · sample price", priceCents: 750, station: "Bar", available: true, modifierGroups: [
-    {
-      id: "beer-size",
-      name: "Size",
-      required: true,
-      selectionMode: "single",
-      options: [
-        { id: "beer-half", name: "Half pint", priceCents: 0 },
-        { id: "beer-pint", name: "Pint", priceCents: 350 },
-      ],
-    },
-  ] },
-  { id: "item-garden-salad", name: "Garden salad", category: "Salads", description: "Cucumber, tomato, leaves", priceCents: 1250, station: "Cold prep", available: true, modifierGroups: saladModifiers },
-];
-
-async function ensureDemoData(): Promise<void> {
-  await db
-    .insert(posTables)
-    .values(demoTables)
-    .onConflictDoUpdate({
-      target: posTables.id,
-      set: {
-        label: sql`excluded.label`,
-        section: sql`excluded.section`,
-        capacity: sql`excluded.capacity`,
-        mapX: sql`excluded.map_x`,
-        mapY: sql`excluded.map_y`,
-        shape: sql`excluded.shape`,
-      },
-    });
-
-  await db
-    .insert(posMenuItems)
-    .values(demoMenuItems)
-    .onConflictDoUpdate({
-      target: posMenuItems.id,
-      set: {
-        name: sql`excluded.name`,
-        category: sql`excluded.category`,
-        description: sql`excluded.description`,
-        priceCents: sql`excluded.price_cents`,
-        station: sql`excluded.station`,
-        available: sql`excluded.available`,
-        modifierGroups: sql`excluded.modifier_groups`,
-      },
-    });
-
-  await db
-    .insert(posOrders)
-    .values({
-      id: "demo-order-table-14",
-      tableId: "table-14",
-      mode: "table",
-      label: "Table 14",
-      status: "sent",
-      guestCount: 4,
-      openedAt: new Date(Date.now() - 24 * 60 * 1000),
-      sentAt: new Date(Date.now() - 12 * 60 * 1000),
-    })
-    .onConflictDoNothing({ target: posOrders.id });
-
-  await db
-    .insert(posOrderItems)
-    .values([
-      {
-        id: "demo-line-ribeye",
-        orderId: "demo-order-table-14",
-        menuItemId: "item-ribeye",
-        name: "Ribeye steak",
-        seatNumber: 1,
-        quantity: 1,
-        unitPriceCents: 3490,
-        notes: "Medium rare",
-        status: "sent",
-      },
-      {
-        id: "demo-line-caesar",
-        orderId: "demo-order-table-14",
-        menuItemId: "item-caesar",
-        name: "Little gem Caesar",
-        seatNumber: 1,
-        quantity: 1,
-        unitPriceCents: 1350,
-        notes: "",
-        status: "sent",
-      },
-      {
-        id: "demo-line-sparkling",
-        orderId: "demo-order-table-14",
-        menuItemId: "item-sparkling",
-        name: "Sparkling water",
-        seatNumber: 2,
-        quantity: 1,
-        unitPriceCents: 650,
-        notes: "",
-        status: "sent",
-      },
-    ])
-    .onConflictDoNothing({ target: posOrderItems.id });
-}
-
-function toOrderDto(
-  order: typeof posOrders.$inferSelect,
-  items: (typeof posOrderItems.$inferSelect)[],
-) {
-  return {
-    id: order.id,
-    tableId: order.tableId,
-    mode: order.mode as "table" | "quick_service" | "takeaway",
-    label: order.label,
-    status: order.status as "open" | "sent" | "paid",
-    guestCount: order.guestCount,
-    openedAt: order.openedAt.toISOString(),
-    subtotalCents: items.reduce(
-      (sum, item) =>
-        sum +
-        item.quantity * (item.unitPriceCents + item.modifierPriceCents),
-      0,
-    ),
-    sentAt: order.sentAt?.toISOString() ?? null,
-  };
-}
-
-function toOrderItemDto(item: typeof posOrderItems.$inferSelect) {
+function itemDto(item: Item) {
   return {
     id: item.id,
     orderId: item.orderId,
@@ -447,33 +40,14 @@ function toOrderItemDto(item: typeof posOrderItems.$inferSelect) {
     modifierPriceCents: item.modifierPriceCents,
     modifierSelections: item.modifierSelections,
     notes: item.notes,
-    status: item.status as "new" | "sent",
+    status: item.status,
   };
 }
 
-async function fetchOrder(orderId: string) {
-  const [order] = await db
-    .select()
-    .from(posOrders)
-    .where(eq(posOrders.id, orderId))
-    .limit(1);
-  if (!order) return null;
-
-  const items = await db
-    .select()
-    .from(posOrderItems)
-    .where(eq(posOrderItems.orderId, orderId))
-    .orderBy(posOrderItems.createdAt);
-
-  return { order, items, dto: toOrderDto(order, items) };
-}
-
-async function activeOrders() {
-  return db
-    .select()
-    .from(posOrders)
-    .where(inArray(posOrders.status, [...activeOrderStatuses]))
-    .orderBy(desc(posOrders.openedAt));
+function parse<T>(schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } }, value: unknown): T {
+  const result = schema.safeParse(value);
+  if (!result.success) throw new Refusal("Check the details and try again.", 400);
+  return result.data;
 }
 
 async function recentActivities() {
@@ -514,57 +88,28 @@ async function recentActivities() {
     .slice(0, 8);
 }
 
-router.get("/pos/bootstrap", async (req, res): Promise<void> => {
-  await ensureDemoData();
-  const query = GetPosBootstrapQueryParams.safeParse(req.query);
-  if (!query.success) {
-    res.status(400).json({ error: query.error.message });
-    return;
-  }
-  const { shiftId, staffId } = query.data;
-  const [tables, menu, orders, payments, activity] = await Promise.all([
+router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
+  const staff = staffOf(res);
+  const shift = await shiftOf(res);
+  const [tables, menu, orders, payments, activity, owners, taxBps] = await Promise.all([
     db.select().from(posTables).orderBy(posTables.id),
-    db
-      .select()
-      .from(posMenuItems)
-      .where(eq(posMenuItems.available, true))
-      .orderBy(asc(posMenuItems.category), asc(posMenuItems.name)),
-    activeOrders(),
+    db.select().from(posMenuItems).where(eq(posMenuItems.available, true)).orderBy(asc(posMenuItems.category), asc(posMenuItems.name)),
+    db.select().from(posOrders).where(inArray(posOrders.status, activeStatuses)).orderBy(desc(posOrders.openedAt)),
     db.select().from(posPayments).where(eq(posPayments.status, "approved")),
     recentActivities(),
+    db.select().from(posStaff),
+    storeTaxBps(),
   ]);
-
-  const openOrderItems =
-    orders.length > 0
-      ? await db
-          .select()
-          .from(posOrderItems)
-          .where(
-            inArray(
-              posOrderItems.orderId,
-              orders.map((order) => order.id),
-            ),
-          )
-      : [];
-  const itemsByOrder = new Map<string, typeof openOrderItems>();
-  for (const item of openOrderItems) {
-    const current = itemsByOrder.get(item.orderId) ?? [];
-    current.push(item);
-    itemsByOrder.set(item.orderId, current);
-  }
-  const orderByTable = new Map(
-    orders
-      .filter((order) => order.tableId)
-      .map((order) => [order.tableId as string, order]),
-  );
-  const shiftPayments = shiftId && staffId
-    ? payments.filter((payment) => payment.shiftId === shiftId && payment.staffId === staffId)
+  const items = orders.length
+    ? await db.select().from(posOrderItems).where(inArray(posOrderItems.orderId, orders.map((order) => order.id)))
     : [];
+  const dtos = orders.map((order) => orderDto(order, items.filter((item) => item.orderId === order.id), payments, taxBps, owners));
+  const mine = payments.filter((payment) => payment.shiftId === shift.id && payment.staffId === staff.id);
+  const sum = (tender: string) => mine.reduce((total, payment) => total + (payment.tenderType === tender ? payment.amountCents : 0), 0);
 
-  const response = {
+  res.json({
     tables: tables.map((table) => {
-      const order = orderByTable.get(table.id);
-      const orderItems = order ? (itemsByOrder.get(order.id) ?? []) : [];
+      const order = dtos.find((entry) => entry.tableId === table.id);
       return {
         id: table.id,
         label: table.label,
@@ -572,236 +117,95 @@ router.get("/pos/bootstrap", async (req, res): Promise<void> => {
         seats: table.capacity,
         x: table.mapX,
         y: table.mapY,
-        shape: table.shape as "round" | "square",
-        status: order ? "occupied" : (table.status as "available" | "reserved"),
+        shape: table.shape,
+        status: order ? "occupied" : table.status,
         guests: order?.guestCount ?? null,
-        openSince: order?.openedAt.toISOString() ?? null,
-        totalCents: orderItems.reduce(
-          (sum, item) =>
-            sum +
-            item.quantity * (item.unitPriceCents + item.modifierPriceCents),
-          0,
-        ),
+        openSince: order?.openedAt ?? null,
+        totalCents: order?.balanceCents ?? 0,
+        ownerName: order?.ownerName ?? null,
+        groupId: table.groupId,
       };
     }),
     categories: [...new Set(menu.map((item) => item.category))],
-    menuItems: menu.map((item) => ({
-      id: item.id,
-      name: item.name,
-      category: item.category,
-      description: item.description,
-      priceCents: item.priceCents,
-      station: item.station,
-      available: item.available,
-      modifierGroups: item.modifierGroups,
-    })),
+    menuItems: menu,
     summary: {
       openTables: orders.filter((order) => order.mode === "table").length,
-      covers: orders.reduce((sum, order) => sum + order.guestCount, 0),
+      covers: orders.reduce((total, order) => total + order.guestCount, 0),
       sentTickets: orders.filter((order) => order.status === "sent").length,
-      netSalesCents: payments.reduce(
-        (sum, payment) => sum + payment.amountCents,
-        0,
-      ),
+      netSalesCents: payments.reduce((total, payment) => total + payment.amountCents, 0),
     },
     shiftSummary: {
-      cashCents: shiftPayments.reduce(
-        (sum, payment) => sum + (payment.tenderType === "cash" ? payment.amountCents : 0),
-        0,
-      ),
-      cardCents: shiftPayments.reduce(
-        (sum, payment) => sum + (payment.tenderType === "card" ? payment.amountCents : 0),
-        0,
-      ),
-      tipCents: shiftPayments.reduce((sum, payment) => sum + payment.tipCents, 0),
-      approvedCount: shiftPayments.length,
+      cashCents: sum("cash"),
+      cardCents: sum("card"),
+      tipCents: mine.reduce((total, payment) => total + payment.tipCents, 0),
+      approvedCount: mine.length,
     },
     recentActivity: activity,
-    quickOrders: orders
-      .filter((order) => order.mode !== "table")
-      .map((order) => toOrderDto(order, itemsByOrder.get(order.id) ?? [])),
-  };
-
-  res.json(GetPosBootstrapResponse.parse(response));
+    quickOrders: dtos.filter((order) => order.mode !== "table"),
+  });
 });
 
 router.post("/pos/orders", async (req, res): Promise<void> => {
-  await ensureDemoData();
-  const parsed = CreateQuickOrderBody.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
-    return;
-  }
-
-  const id = `order-${randomUUID()}`;
-  const label = parsed.data.mode === "takeaway" ? "Takeaway" : "Counter";
-  const [order] = await db
-    .insert(posOrders)
-    .values({
-      id,
-      tableId: null,
-      mode: parsed.data.mode,
-      label,
-      status: "open",
-      guestCount: parsed.data.guestCount,
-    })
-    .returning();
-
-  res
-    .status(201)
-    .json(CreateQuickOrderResponse.parse(toOrderDto(order, [])));
-});
-
-router.get("/pos/tables/:tableId/order", async (req, res): Promise<void> => {
-  await ensureDemoData();
-  const params = GetTableOrderParams.safeParse(req.params);
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
-  }
-
-  const [table] = await db
-    .select()
-    .from(posTables)
-    .where(eq(posTables.id, params.data.tableId))
-    .limit(1);
-  if (!table) {
-    res.status(404).json({ error: "Table not found" });
-    return;
-  }
-
-  const [order] = await db
-    .select()
-    .from(posOrders)
-    .where(
-      and(
-        eq(posOrders.tableId, params.data.tableId),
-        inArray(posOrders.status, [...activeOrderStatuses]),
-      ),
-    )
-    .orderBy(desc(posOrders.openedAt))
-    .limit(1);
-
-  if (!order) {
-    res.json(GetTableOrderResponse.parse({ order: null, items: [] }));
-    return;
-  }
-
-  const items = await db
-    .select()
-    .from(posOrderItems)
-    .where(eq(posOrderItems.orderId, order.id))
-    .orderBy(posOrderItems.createdAt);
-  res.json(
-    GetTableOrderResponse.parse({
-      order: toOrderDto(order, items),
-      items: items.map(toOrderItemDto),
-    }),
-  );
-});
-
-router.post("/pos/tables/:tableId/order", async (req, res): Promise<void> => {
-  await ensureDemoData();
-  const params = OpenPosTableParams.safeParse(req.params);
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
-  }
-  const body = OpenPosTableBody.safeParse(req.body);
-  if (!body.success) {
-    res.status(400).json({ error: body.error.message });
-    return;
-  }
-
-  const [table] = await db
-    .select()
-    .from(posTables)
-    .where(eq(posTables.id, params.data.tableId))
-    .limit(1);
-  if (!table) {
-    res.status(404).json({ error: "Table not found" });
-    return;
-  }
-  if (body.data.guestCount > table.capacity) {
-    res.status(400).json({ error: "Guest count exceeds table capacity" });
-    return;
-  }
-
-  const [existing] = await db
-    .select()
-    .from(posOrders)
-    .where(
-      and(
-        eq(posOrders.tableId, table.id),
-        inArray(posOrders.status, [...activeOrderStatuses]),
-      ),
-    )
-    .orderBy(desc(posOrders.openedAt))
-    .limit(1);
-
-  if (existing) {
-    const current = await fetchOrder(existing.id);
-    if (!current) {
-      res.status(500).json({ error: "Could not load active order" });
-      return;
-    }
-    res.status(201).json(OpenPosTableResponse.parse(current.dto));
-    return;
-  }
-
+  const body = parse(CreateQuickOrderBody, req.body);
+  await shiftOf(res);
   const [order] = await db
     .insert(posOrders)
     .values({
       id: `order-${randomUUID()}`,
-      tableId: table.id,
-      mode: "table",
-      label: table.label,
-      status: "open",
-      guestCount: body.data.guestCount,
+      mode: body.mode,
+      label: body.mode === "takeaway" ? "Takeaway" : "Counter",
+      guestCount: body.guestCount,
+      ownerStaffId: staffOf(res).id,
     })
     .returning();
-  res
-    .status(201)
-    .json(OpenPosTableResponse.parse(toOrderDto(order, [])));
+  res.status(201).json((await loadOrder(order.id)).dto);
+});
+
+router.get("/pos/orders/:orderId", async (req, res): Promise<void> => {
+  const { orderId } = parse(GetOrderParams, req.params);
+  const snapshot = await loadOrder(orderId);
+  res.json({ order: snapshot.dto, items: snapshot.items.map(itemDto) });
+});
+
+router.get("/pos/tables/:tableId/order", async (req, res): Promise<void> => {
+  const { tableId } = parse(GetTableOrderParams, req.params);
+  const order = await activeTableOrder(tableId);
+  if (!order) {
+    res.json({ order: null, items: [] });
+    return;
+  }
+  const snapshot = await loadOrder(order.id);
+  res.json({ order: snapshot.dto, items: snapshot.items.map(itemDto) });
+});
+
+router.post("/pos/tables/:tableId/order", async (req, res): Promise<void> => {
+  const { tableId } = parse(OpenPosTableParams, req.params);
+  const body = parse(OpenPosTableBody, req.body);
+  await shiftOf(res);
+  const [table] = await db.select().from(posTables).where(eq(posTables.id, tableId));
+  if (!table) throw new Refusal("Table not found.", 404);
+  if (body.guestCount > table.capacity) throw new Refusal("Guest count exceeds table capacity.", 400);
+  let order = await activeTableOrder(tableId);
+  if (!order) {
+    [order] = await db
+      .insert(posOrders)
+      .values({ id: `order-${randomUUID()}`, tableId, mode: "table", label: table.label, guestCount: body.guestCount, ownerStaffId: staffOf(res).id })
+      .returning();
+  }
+  res.status(201).json((await loadOrder(order.id)).dto);
 });
 
 router.post("/pos/orders/:orderId/items", async (req, res): Promise<void> => {
-  await ensureDemoData();
-  const params = AddPosOrderItemParams.safeParse(req.params);
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
-  }
-  const body = AddPosOrderItemBody.safeParse(req.body);
-  if (!body.success) {
-    res.status(400).json({ error: body.error.message });
-    return;
-  }
-
-  const orderSnapshot = await fetchOrder(params.data.orderId);
-  if (!orderSnapshot || orderSnapshot.order.status === "paid") {
-    res.status(404).json({ error: "Active order not found" });
-    return;
-  }
-  if (body.data.seatNumber > orderSnapshot.order.guestCount) {
-    res.status(400).json({ error: "Seat number exceeds guest count" });
-    return;
-  }
-
+  const { orderId } = parse(AddPosOrderItemParams, req.params);
+  const body = { data: parse(AddPosOrderItemBody, req.body) };
+  const { order } = await editableOrder(orderId, staffOf(res));
+  // Seat 0 holds items the whole table shares.
+  if (body.data.seatNumber > order.guestCount) throw new Refusal("Seat number exceeds guest count.", 400);
   const [menuItem] = await db
     .select()
     .from(posMenuItems)
-    .where(
-      and(
-        eq(posMenuItems.id, body.data.menuItemId),
-        eq(posMenuItems.available, true),
-      ),
-    )
-    .limit(1);
-  if (!menuItem) {
-    res.status(404).json({ error: "Menu item not found or unavailable" });
-    return;
-  }
+    .where(and(eq(posMenuItems.id, body.data.menuItemId), eq(posMenuItems.available, true)));
+  if (!menuItem) throw new Refusal("Menu item not found or unavailable.", 404);
 
   const selectedIds = body.data.modifierOptionIds ?? [];
   const selectedIdSet = new Set(selectedIds);
@@ -836,192 +240,181 @@ router.post("/pos/orders/:orderId/items", async (req, res): Promise<void> => {
     res.status(400).json({ error: "One or more modifier choices are invalid" });
     return;
   }
-  const modifierPriceCents = selections.reduce(
-    (sum, selection) => sum + selection.priceCents,
-    0,
-  );
-
   const [item] = await db
     .insert(posOrderItems)
     .values({
       id: `line-${randomUUID()}`,
-      orderId: orderSnapshot.order.id,
+      orderId,
       menuItemId: menuItem.id,
       name: menuItem.name,
+      station: menuItem.station,
       seatNumber: body.data.seatNumber,
       quantity: body.data.quantity,
       unitPriceCents: menuItem.priceCents,
-      modifierPriceCents,
+      modifierPriceCents: selections.reduce((sum, selection) => sum + selection.priceCents, 0),
       modifierSelections: selections,
       notes: body.data.notes ?? "",
-      status: "new",
     })
     .returning();
-  res.status(201).json(AddPosOrderItemResponse.parse(toOrderItemDto(item)));
+  res.status(201).json(itemDto(item));
 });
 
-router.delete(
-  "/pos/orders/:orderId/items/:itemId",
-  async (req, res): Promise<void> => {
-    await ensureDemoData();
-    const params = RemovePosOrderItemParams.safeParse(req.params);
-    if (!params.success) {
-      res.status(400).json({ error: params.error.message });
-      return;
-    }
+router.delete("/pos/orders/:orderId/items/:itemId", async (req, res): Promise<void> => {
+  const { orderId, itemId } = parse(RemovePosOrderItemParams, req.params);
+  const { items } = await editableOrder(orderId, staffOf(res));
+  const item = items.find((entry) => entry.id === itemId);
+  if (!item) throw new Refusal("Order item not found.", 404);
+  if (item.status !== "new") throw new Refusal("Sent items need a manager void.");
+  await db.delete(posOrderItems).where(eq(posOrderItems.id, item.id));
+  res.status(204).send();
+});
 
-    const [item] = await db
-      .select()
-      .from(posOrderItems)
-      .where(
-        and(
-          eq(posOrderItems.id, params.data.itemId),
-          eq(posOrderItems.orderId, params.data.orderId),
-        ),
-      )
-      .limit(1);
-    if (!item) {
-      res.status(404).json({ error: "Order item not found" });
-      return;
-    }
-    if (item.status !== "new") {
-      res.status(409).json({ error: "Items already sent cannot be removed" });
-      return;
-    }
+router.post("/pos/orders/:orderId/items/:itemId/void", async (req, res): Promise<void> => {
+  const { orderId, itemId } = parse(VoidOrderItemParams, req.params);
+  const body = parse(VoidOrderItemBody, req.body);
+  const manager = await requireManagerCode(req, body.managerCode);
+  const { items, order } = await editableOrder(orderId, staffOf(res));
+  const item = items.find((entry) => entry.id === itemId);
+  if (!item || item.status !== "sent") throw new Refusal("Only a sent item can be voided.");
+  // Clearing bumpedAt puts the void back on the kitchen screen.
+  await db.update(posOrderItems).set({ status: "voided", voidReason: body.reason, bumpedAt: null }).where(eq(posOrderItems.id, itemId));
+  await audit(manager.id, "void", itemId, `${order.label}: ${item.quantity} x ${item.name} · ${body.reason}`);
+  await queuePrint("kitchen_printer", item.station, `VOID ${order.label}`, `VOID ${item.quantity} x ${item.name}\n${body.reason}`);
+  res.json({ message: `${item.name} voided.` });
+});
 
-    await db
-      .delete(posOrderItems)
-      .where(eq(posOrderItems.id, item.id));
-    res.status(204).send();
-  },
-);
+router.post("/pos/orders/:orderId/discount", async (req, res): Promise<void> => {
+  const { orderId } = parse(SetOrderDiscountParams, req.params);
+  const body = parse(SetOrderDiscountBody, req.body);
+  const manager = await requireManagerCode(req, body.managerCode);
+  await editableOrder(orderId, staffOf(res));
+  const none = body.kind === "none";
+  if (!none && (body.value <= 0 || body.reason.trim().length < 3)) throw new Refusal("Enter a discount and a reason.", 400);
+  if (body.kind === "percent" && body.value > 100) throw new Refusal("A discount cannot exceed 100%.", 400);
+  await db
+    .update(posOrders)
+    .set({ discountKind: none ? null : body.kind, discountValue: none ? 0 : body.value, discountReason: none ? "" : body.reason.trim() })
+    .where(eq(posOrders.id, orderId));
+  await audit(manager.id, "discount", orderId, `${body.kind} ${body.value} · ${body.reason}`);
+  res.json((await loadOrder(orderId)).dto);
+});
+
+router.post("/pos/orders/:orderId/release", async (req, res): Promise<void> => {
+  const { orderId } = parse(ReleaseOrderParams, req.params);
+  const { order, items, dto } = await editableOrder(orderId, staffOf(res));
+  if (dto.totalCents > 0 || items.some((item) => item.status === "new")) {
+    throw new Refusal("There is still something to send or pay.");
+  }
+  await settle(orderId);
+  await audit(staffOf(res).id, "release", orderId, order.label);
+  res.json({ message: `${order.label} is available again.` });
+});
 
 router.post("/pos/orders/:orderId/send", async (req, res): Promise<void> => {
-  await ensureDemoData();
-  const params = SendPosOrderParams.safeParse(req.params);
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
-  }
-  const snapshot = await fetchOrder(params.data.orderId);
-  if (!snapshot || snapshot.order.status === "paid") {
-    res.status(404).json({ error: "Active order not found" });
-    return;
-  }
-  const unsent = snapshot.items.filter((item) => item.status === "new");
-  if (unsent.length === 0) {
-    res.status(409).json({ error: "There are no new items to send" });
-    return;
-  }
-
+  const { orderId } = parse(SendPosOrderParams, req.params);
+  const { order, items } = await editableOrder(orderId, staffOf(res));
+  if (!items.some((item) => item.status === "new")) throw new Refusal("There are no new items to send.");
   const sentAt = new Date();
-  await db
+  const sent = await db
     .update(posOrderItems)
-    .set({ status: "sent" })
-    .where(
-      and(
-        eq(posOrderItems.orderId, snapshot.order.id),
-        eq(posOrderItems.status, "new"),
-      ),
-    );
-  const [updated] = await db
-    .update(posOrders)
     .set({ status: "sent", sentAt })
-    .where(eq(posOrders.id, snapshot.order.id))
+    .where(and(eq(posOrderItems.orderId, orderId), eq(posOrderItems.status, "new")))
     .returning();
-  const refreshed = await fetchOrder(updated.id);
-  if (!refreshed) {
-    res.status(500).json({ error: "Could not load updated order" });
-    return;
+  await db.update(posOrders).set({ status: "sent", sentAt }).where(eq(posOrders.id, orderId));
+  for (const station of new Set(sent.map((item) => item.station))) {
+    const lines = sent
+      .filter((item) => item.station === station)
+      .map((item) => `${item.quantity} x ${item.name} (${item.seatNumber ? `seat ${item.seatNumber}` : "table"}) ${item.modifierSelections.map((m) => m.optionName).join(", ")}`);
+    await queuePrint("kitchen_printer", station, `${station} ticket ${order.label}`, lines.join("\n"));
   }
-  res.json(SendPosOrderResponse.parse(refreshed.dto));
+  res.json((await loadOrder(orderId)).dto);
 });
 
-router.post(
-  "/pos/orders/:orderId/payments",
-  async (req, res): Promise<void> => {
-    await ensureDemoData();
-    const params = SimulatePosPaymentParams.safeParse(req.params);
-    if (!params.success) {
-      res.status(400).json({ error: params.error.message });
-      return;
-    }
-    const body = SimulatePosPaymentBody.safeParse(req.body);
-    if (!body.success) {
-      res.status(400).json({ error: body.error.message });
-      return;
-    }
+router.post("/pos/orders/:orderId/payments", async (req, res): Promise<void> => {
+  const { orderId } = parse(SimulatePosPaymentParams, req.params);
+  const body = parse(SimulatePosPaymentBody, req.body);
+  const shift = await shiftOf(res);
+  const { order, items, taxBps } = await editableOrder(orderId, staffOf(res), { allowPartPaid: true });
+  if (items.some((item) => item.status === "new")) throw new Refusal("Send new items before checkout.");
+  const message = `Simulator ${body.outcome} as ${body.tenderType}. No real payment was processed.`;
 
-    const snapshot = await fetchOrder(params.data.orderId);
-    if (!snapshot) {
-      res.status(404).json({ error: "Order not found" });
-      return;
-    }
-    if (snapshot.order.status === "paid") {
-      res.status(409).json({ error: "Order is already paid" });
-      return;
-    }
-    if (snapshot.items.some((item) => item.status === "new")) {
-      res.status(409).json({ error: "Send new items before checkout" });
-      return;
-    }
-    if (body.data.amountCents !== snapshot.dto.subtotalCents) {
-      res.status(409).json({ error: "Payment amount does not match the order" });
-      return;
-    }
-
-    const message =
-      body.data.outcome === "approved"
-        ? `Simulator approved as ${body.data.tenderType}. No real payment was processed.`
-        : `Simulator declined as ${body.data.tenderType}. No real payment was processed.`;
-    const [payment] = await db
+  // Lock the order row so two terminals cannot both pay the same balance.
+  const payment = await db.transaction(async (tx) => {
+    const [locked] = await tx.select().from(posOrders).where(eq(posOrders.id, orderId)).for("update");
+    const paid = await tx.select().from(posPayments).where(eq(posPayments.orderId, orderId));
+    const due = totals(locked, items, paid, taxBps).balanceCents;
+    if (locked.status === "paid" || body.amountCents > due) throw new Refusal("Payment amount does not match the order.");
+    const [row] = await tx
       .insert(posPayments)
-      .values({
-        id: `payment-${randomUUID()}`,
-        orderId: snapshot.order.id,
-        provider: "simulator",
-        status: body.data.outcome,
-        tenderType: body.data.tenderType,
-        amountCents: body.data.amountCents,
-        tipCents: body.data.tipCents,
-        shiftId: body.data.shiftId,
-        staffId: body.data.staffId,
-        message,
-      })
+      .values({ id: `payment-${randomUUID()}`, orderId, provider: "simulator", status: body.outcome, tenderType: body.tenderType, amountCents: body.amountCents, tipCents: body.tipCents, shiftId: shift.id, staffId: staffOf(res).id, message })
       .returning();
+    if (body.outcome === "approved") {
+      await tx.update(posOrders).set({ taxRateBps: order.taxRateBps ?? taxBps }).where(eq(posOrders.id, orderId));
+    }
+    return row;
+  });
 
-    if (body.data.outcome === "approved") {
-      await db
-        .update(posOrders)
-        .set({ status: "paid", closedAt: new Date() })
-        .where(eq(posOrders.id, snapshot.order.id));
-      if (snapshot.order.tableId) {
-        await db
-          .update(posTables)
-          .set({ status: "available" })
-          .where(eq(posTables.id, snapshot.order.tableId));
+  if (body.outcome === "approved") {
+    if (body.tenderType === "cash") {
+      const [drawer] = await db.select().from(posDevices).where(and(eq(posDevices.kind, "cash_drawer"), eq(posDevices.active, true)));
+      if (drawer) await queuePrint("cash_drawer", drawer.station, `Open drawer for ${order.label}`, "Drawer kick");
+    }
+    await settle(orderId);
+  }
+
+  res.status(201).json({
+    id: payment.id,
+    orderId,
+    provider: "simulator",
+    status: payment.status,
+    tenderType: body.tenderType,
+    amountCents: payment.amountCents,
+    tipCents: payment.tipCents,
+    createdAt: payment.createdAt.toISOString(),
+    message,
+  });
+});
+
+router.post("/pos/transfer-tables", async (req, res): Promise<void> => {
+  const body = parse(TransferTablesBody, req.body);
+  const staff = staffOf(res);
+  const receiver = await findByCode(req, body.receiverCode);
+  if (!receiver || receiver.id === staff.id) throw new Refusal("Enter the PIN or swipe the card of a different server.", 403);
+  const moved = await db
+    .update(posOrders)
+    .set({ ownerStaffId: receiver.id })
+    .where(and(eq(posOrders.ownerStaffId, staff.id), eq(posOrders.mode, "table"), inArray(posOrders.status, activeStatuses)))
+    .returning();
+  await audit(staff.id, "transfer", receiver.id, moved.map((order) => order.label).join(", "));
+  res.json({ message: `Transferred ${moved.length} open ${moved.length === 1 ? "table" : "tables"} to ${receiver.name}.` });
+});
+
+router.post("/pos/table-groups", async (req, res): Promise<void> => {
+  const body = parse(UpdateTableGroupsBody, req.body);
+  await db.transaction(async (tx) => {
+    const tables = await tx.select().from(posTables).for("update");
+    const chosen = tables.filter((table) => body.tableIds.includes(table.id));
+    if (body.action === "attach") {
+      if (chosen.length < 2) throw new Refusal("Select at least two tables.", 400);
+      // Joining a table that is already grouped merges the whole group.
+      const oldGroups = chosen.flatMap((table) => table.groupId ?? []);
+      const ids = tables.filter((table) => chosen.includes(table) || (table.groupId && oldGroups.includes(table.groupId))).map((table) => table.id);
+      await tx.update(posTables).set({ groupId: oldGroups[0] ?? `group-${randomUUID()}` }).where(inArray(posTables.id, ids));
+    } else if (chosen.length) {
+      await tx.update(posTables).set({ groupId: null }).where(inArray(posTables.id, chosen.map((table) => table.id)));
+      const rest = await tx.select().from(posTables);
+      for (const table of rest) {
+        if (table.groupId && rest.filter((other) => other.groupId === table.groupId).length < 2) {
+          await tx.update(posTables).set({ groupId: null }).where(eq(posTables.id, table.id));
+        }
       }
     }
-
-    res.status(201).json(
-      SimulatePosPaymentResponse.parse({
-        id: payment.id,
-        orderId: payment.orderId,
-        provider: "simulator",
-        status: payment.status,
-        tenderType: body.data.tenderType,
-        amountCents: payment.amountCents,
-        tipCents: payment.tipCents,
-        createdAt: payment.createdAt.toISOString(),
-        message: payment.message,
-      }),
-    );
-  },
-);
+  });
+  res.json({ message: body.action === "attach" ? "Tables attached." : "Tables detached." });
+});
 
 router.get("/pos/activity", async (_req, res): Promise<void> => {
-  await ensureDemoData();
-  res.json(ListPosActivityResponse.parse(await recentActivities()));
+  res.json(await recentActivities());
 });
 
 export default router;

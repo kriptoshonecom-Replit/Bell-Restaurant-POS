@@ -23,17 +23,20 @@ Restaurant point of sale for table and quick service, starting with a seat-based
 ## Where things live
 
 - `artifacts/bell-pos/` — POS experience and theme.
-- `artifacts/api-server/src/routes/pos.ts` — POS order, kitchen-send, and simulated-payment API.
+- `artifacts/api-server/src/routes/` — `auth` (sign-in, shifts), `pos` (orders, payments), `manage` (kitchen, manager), `terminal` (Stripe test pad).
+- `artifacts/api-server/src/lib/orders.ts` — bill totals, edit permissions, closing and print queue.
 - `lib/api-spec/openapi.yaml` — source of truth for the POS API contract.
-- `lib/db/src/schema/pos.ts` — PostgreSQL schema for tables, menu items, orders, order lines, and simulator payments.
+- `lib/db/src/schema/pos.ts` — PostgreSQL schema for the whole POS.
 
 ## Architecture decisions
 
-- Order totals are derived from persisted order lines; the API validates simulator payments against the current subtotal.
+- Totals (discount, then one store-wide tax rate) are computed on the server. Split payments may not exceed the balance; a part-paid bill is locked.
 - Tables carry floor-plan coordinates and shape; menu items carry required/optional modifier groups with single/multiple choice rules.
 - Selected modifier labels and their added prices are saved with each order line so order totals and receipts use the same choice snapshot.
 - Simulated approvals are explicitly marked as simulator results and never represent real card processing.
-- Demo cash/card/tip totals are attributed to a browser-session shift and demo employee; they are not a trustworthy payroll record or settlement report.
+- Staff, shifts, table ownership and table groups live in PostgreSQL. PINs and cards are stored as keyed hashes (`SESSION_SECRET`); the sign-in token is held in memory only.
+- Sample accounts are seeded only in development. A published store needs `BELL_MANAGER_PIN` (6–8 digits) to create its first manager.
+- Printers and drawers are virtual: jobs are queued and shown in the manager screen, nothing physical is driven.
 - Demo floor and menu rows are inserted idempotently by the POS API; they are sample data, not a live restaurant configuration.
 - Payment provider details stay outside the POS workflow so a real provider can be added behind the same payment boundary.
 
@@ -49,21 +52,20 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 - Keep table-service and quick-service POS in one product.
 - Kiosk flow: Bell welcome screen → staff PIN/card sign-in → choose the role assigned for today → floor plan. Selecting a table or starting a quick order opens the dedicated full-screen order view.
 - Locking/exiting from the floor or order screen preserves the checked-in staff member and role for the browser session. Unlock requires only the PIN/card credential and returns directly to the floor; it must not repeat clock-in or role selection.
-- Employees may choose an assigned role at clock-in. Changing roles after clock-in requires manager authorization; the local demo accepts manager PIN `2468` or card token `MGR-2468` only as a simulation, and production must verify the manager server-side.
+- Employees choose a role at clock-in. Role change, clock out, voids and discounts need a manager PIN/card, checked on the server. Only a manager sees "Manage store". The kitchen display is `/kitchen`.
+- Ticket: "Table" holds items shared by everyone; the button is "Send" and sits beside Checkout.
 - Keep the floor screen focused on the map, sections, and working service actions. Do not add dashboard panels, recent activity, or admin navigation. A compact top-bar tape for the signed-in employee's current shift is allowed, including date/time, terminal identity, and simulated cash/card/tip totals.
 - Floor section buttons, the table-status legend, and floor quick-action labels should use 12px text; align the legend beside the section buttons, flush with their bottom edge.
 - Floor quick actions: quick order, table view (name/amount/server, `N/A` when no server), attach, detach, gift card lookup, loyalty lookup (both placeholders until integrated), table transfer, change role, clock out, lock/exit.
-- Clock out ends the current employee's shift only after manager PIN/card approval (same demo manager flow as role change), then returns to the welcome screen. Clock out is blocked while the employee owns any open table; they must close (pay) or transfer it first. Lock/exit keeps the shift.
-- Table transfer moves all the current server's open tables to another server after their PIN/card. Demo receiver: Mark, `1009` / `CARD-1009`. Ownership and table groups are browser-session only.
+- Clock out is blocked while the employee owns an open table. Lock/exit keeps the shift. Table transfer moves all open tables to another server after their PIN/card.
 - Keep order entry separate from the floor plan: ticket and seat sheet on the left, menu taking roughly the right two-thirds, categories above the menu grid. Do not embed ticket entry in the floor view.
-- Until a staff-authentication and daily-role API exists, label any local PIN/card sign-in as demonstration-only; it is not production authentication.
 - Keep payments provider-agnostic; Stripe is the intended first processor, with NCR/Verifone as a possible later adapter.
 - The virtual payment terminal is simulation-only until a real payment integration is connected.
 - User decisions (Dec 2026): stay on PostgreSQL if it covers everything; use Stripe now (sandbox, emulated PIN pad via Terminal simulated reader, `STRIPE_SECRET_KEY` test key only); NCR access is under review. Devices remain in scope. Cash is still simulator-only.
 
 ## Gotchas
 
-- Demo prices are illustrative and exclude tax; no real store tax or currency rules have been configured.
+- Demo prices are illustrative; the tax rate starts at 0 until a manager sets it.
 - The current workspace did not expose a Stripe integration when the initial build started. Do not imply live card processing is active.
 - The Bell name has known same-category uses from a preliminary web search; trademark clearance remains unresolved.
 

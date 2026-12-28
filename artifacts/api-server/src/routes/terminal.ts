@@ -1,6 +1,6 @@
 // Stripe Terminal test mode with a simulated reader, standing in for a physical PIN pad.
 // Card data never passes through this app: the reader and Stripe handle it.
-import { and, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import Stripe from "stripe";
 import {
@@ -11,17 +11,14 @@ import {
   StartTerminalPaymentBody,
   StartTerminalPaymentParams,
 } from "@workspace/api-zod";
-import { db, posOrderItems, posOrders, posPayments, posTables } from "@workspace/db";
+import { db, posOrders, posPayments } from "@workspace/db";
+import { requireStaff, shiftOf, staffOf } from "../lib/auth";
+import { editableOrder, settle } from "../lib/orders";
+import { failure, recordIntent, testStripe } from "../lib/stripe";
 
 const router: IRouter = Router();
 const READER_LABEL = "Bell test PIN pad 01";
 const currency = (process.env.STRIPE_CURRENCY ?? "usd").toLowerCase();
-
-// Only test-mode keys are accepted, so this emulator can never charge a real card.
-function testStripe(): Stripe | null {
-  const key = process.env.STRIPE_SECRET_KEY ?? "";
-  return /^(sk|rk)_test_/.test(key) ? new Stripe(key) : null;
-}
 
 let readerPromise: Promise<string> | null = null;
 function readerId(stripe: Stripe): Promise<string> {
@@ -57,7 +54,6 @@ function readerId(stripe: Stripe): Promise<string> {
   return readerPromise;
 }
 
-// Records an approved PaymentIntent exactly once and closes its order.
 async function toDto(intent: Stripe.PaymentIntent) {
   const tipCents = Number(intent.metadata.tipCents ?? 0);
   const base = { paymentIntentId: intent.id, amountCents: intent.amount - tipCents, tipCents };
@@ -69,21 +65,11 @@ async function toDto(intent: Stripe.PaymentIntent) {
       ? { ...base, status: "declined" as const, message: intent.last_payment_error.message ?? "Card declined." }
       : { ...base, status: "waiting" as const, message: "Waiting for a card on the test PIN pad." };
   }
-  const { orderId, shiftId, staffId } = intent.metadata;
-  const message = "Stripe test payment approved. No real money moved.";
+  await recordIntent(intent);
+  const { orderId } = intent.metadata;
+  await settle(orderId);
   const id = `stripe-${intent.id}`;
-  await db
-    .insert(posPayments)
-    .values({ id, orderId, provider: "stripe", status: "approved", tenderType: "card", amountCents: base.amountCents, tipCents, shiftId, staffId, message })
-    .onConflictDoNothing();
-  const [order] = await db
-    .update(posOrders)
-    .set({ status: "paid", closedAt: new Date() })
-    .where(and(eq(posOrders.id, orderId), inArray(posOrders.status, ["open", "sent"])))
-    .returning();
-  if (order?.tableId) {
-    await db.update(posTables).set({ status: "available" }).where(eq(posTables.id, order.tableId));
-  }
+  const message = "Stripe test payment approved. No real money moved.";
   const [payment] = await db.select().from(posPayments).where(eq(posPayments.id, id));
   return {
     ...base,
@@ -93,13 +79,7 @@ async function toDto(intent: Stripe.PaymentIntent) {
   };
 }
 
-// Stripe's authentication errors echo part of the key, so they are replaced.
-const failure = (error: unknown) =>
-  error instanceof Stripe.errors.StripeAuthenticationError
-    ? "Stripe rejected the sandbox key."
-    : `Stripe: ${error instanceof Error ? error.message : "request failed"}`;
-
-router.get("/pos/terminal", async (req, res): Promise<void> => {
+router.get("/pos/terminal", requireStaff, async (req, res): Promise<void> => {
   const stripe = testStripe();
   let configured = false;
   let message = "Stripe sandbox key not added yet.";
@@ -116,7 +96,7 @@ router.get("/pos/terminal", async (req, res): Promise<void> => {
   res.json(GetTerminalStatusResponse.parse({ configured, message }));
 });
 
-router.post("/pos/orders/:orderId/terminal-payment", async (req, res): Promise<void> => {
+router.post("/pos/orders/:orderId/terminal-payment", requireStaff, async (req, res): Promise<void> => {
   const params = StartTerminalPaymentParams.safeParse(req.params);
   const body = StartTerminalPaymentBody.safeParse(req.body);
   const stripe = testStripe();
@@ -128,26 +108,27 @@ router.post("/pos/orders/:orderId/terminal-payment", async (req, res): Promise<v
     res.status(409).json({ error: "Stripe sandbox key not added yet." });
     return;
   }
-  const [order] = await db.select().from(posOrders).where(eq(posOrders.id, params.data.orderId));
-  const items = await db.select().from(posOrderItems).where(eq(posOrderItems.orderId, params.data.orderId));
-  // The amount always comes from the stored order, never from the browser.
-  const subtotal = items.reduce((sum, item) => sum + item.quantity * (item.unitPriceCents + item.modifierPriceCents), 0);
-  if (!order || order.status === "paid" || subtotal <= 0 || items.some((item) => item.status === "new")) {
+  const shift = await shiftOf(res);
+  // The amount due always comes from the stored order; a split may only lower it.
+  const { order, items, dto, taxBps } = await editableOrder(params.data.orderId, staffOf(res), { allowPartPaid: true });
+  const amount = body.data.amountCents ?? dto.balanceCents;
+  if (amount <= 0 || amount > dto.balanceCents || items.some((item) => item.status === "new")) {
     res.status(409).json({ error: "This order is not ready for payment." });
     return;
   }
   try {
     const reader = await readerId(stripe);
     const intent = await stripe.paymentIntents.create({
-      amount: subtotal + body.data.tipCents,
+      amount: amount + body.data.tipCents,
       currency,
       allowed_payment_method_types: ["card_present"],
       capture_method: "automatic",
-      metadata: { orderId: order.id, shiftId: body.data.shiftId, staffId: body.data.staffId, tipCents: String(body.data.tipCents) },
+      metadata: { orderId: order.id, shiftId: shift.id, staffId: staffOf(res).id, tipCents: String(body.data.tipCents) },
     });
     // Clear any abandoned request so the single test reader is free.
     await stripe.terminal.readers.cancelAction(reader).catch(() => undefined);
     await stripe.terminal.readers.processPaymentIntent(reader, { payment_intent: intent.id });
+    await db.update(posOrders).set({ pendingIntentId: intent.id, taxRateBps: order.taxRateBps ?? taxBps }).where(eq(posOrders.id, order.id));
     res.json(await toDto(intent));
   } catch (error) {
     req.log.error({ reason: failure(error) }, "Terminal payment failed to start");
@@ -155,7 +136,7 @@ router.post("/pos/orders/:orderId/terminal-payment", async (req, res): Promise<v
   }
 });
 
-router.post("/pos/terminal-payments/:paymentIntentId/present", async (req, res): Promise<void> => {
+router.post("/pos/terminal-payments/:paymentIntentId/present", requireStaff, async (req, res): Promise<void> => {
   const params = PresentTestCardParams.safeParse(req.params);
   const body = PresentTestCardBody.safeParse(req.body);
   const stripe = testStripe();
@@ -181,7 +162,7 @@ router.post("/pos/terminal-payments/:paymentIntentId/present", async (req, res):
   }
 });
 
-router.post("/pos/terminal-payments/:paymentIntentId/cancel", async (req, res): Promise<void> => {
+router.post("/pos/terminal-payments/:paymentIntentId/cancel", requireStaff, async (req, res): Promise<void> => {
   const params = CancelTerminalPaymentParams.safeParse(req.params);
   const stripe = testStripe();
   if (!params.success || !stripe) {
@@ -195,6 +176,7 @@ router.post("/pos/terminal-payments/:paymentIntentId/cancel", async (req, res): 
     if (intent.status !== "succeeded" && intent.status !== "canceled") {
       intent = await stripe.paymentIntents.cancel(intent.id);
     }
+    await db.update(posOrders).set({ pendingIntentId: null }).where(eq(posOrders.pendingIntentId, intent.id));
     res.json(await toDto(intent));
   } catch (error) {
     req.log.error({ reason: failure(error) }, "Terminal cancel failed");

@@ -14,9 +14,5 @@ export interface PaymentSimulationInput {
   /** @minimum 0 */
   tipCents: number;
   tenderType: PaymentSimulationInputTenderType;
-  /** @minLength 1 */
-  shiftId: string;
-  /** @minLength 1 */
-  staffId: string;
   outcome: PaymentSimulationInputOutcome;
 }

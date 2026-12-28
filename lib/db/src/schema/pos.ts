@@ -41,6 +41,7 @@ export const posTables = pgTable("pos_tables", {
   mapY: integer("map_y").notNull().default(50),
   shape: text("shape").notNull().default("round"),
   status: text("status").notNull().default("available"),
+  groupId: text("group_id"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -86,6 +87,13 @@ export const posOrders = pgTable(
       .defaultNow(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     closedAt: timestamp("closed_at", { withTimezone: true }),
+    ownerStaffId: text("owner_staff_id"),
+    discountKind: text("discount_kind"),
+    discountValue: integer("discount_value").notNull().default(0),
+    discountReason: text("discount_reason").notNull().default(""),
+    // Copied from store settings at the first payment so a later change cannot alter a part-paid bill.
+    taxRateBps: integer("tax_rate_bps"),
+    pendingIntentId: text("pending_intent_id"),
   },
   (table) => [
     index("pos_orders_table_status_idx").on(table.tableId, table.status),
@@ -122,6 +130,10 @@ export const posOrderItems = pgTable(
       .default([]),
     notes: text("notes").notNull().default(""),
     status: text("status").notNull().default("new"),
+    station: text("station").notNull().default("Kitchen"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    bumpedAt: timestamp("bumped_at", { withTimezone: true }),
+    voidReason: text("void_reason").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -169,3 +181,55 @@ export const insertPosPaymentSchema = createInsertSchema(posPayments).omit({
 });
 export type InsertPosPayment = z.infer<typeof insertPosPaymentSchema>;
 export type PosPaymentRecord = typeof posPayments.$inferSelect;
+
+export const posStaff = pgTable("pos_staff", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  // Keyed hashes of the PIN and card token; the raw values are never stored.
+  pinHash: text("pin_hash").notNull().unique(),
+  cardHash: text("card_hash").unique(),
+  isManager: boolean("is_manager").notNull().default(false),
+  active: boolean("active").notNull().default(true),
+});
+
+export const posShifts = pgTable("pos_shifts", {
+  id: text("id").primaryKey(),
+  staffId: text("staff_id").notNull(),
+  role: text("role").notNull(),
+  openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
+  closedAt: timestamp("closed_at", { withTimezone: true }),
+});
+
+export const posSettings = pgTable("pos_settings", {
+  id: text("id").primaryKey(),
+  taxRateBps: integer("tax_rate_bps").notNull().default(0),
+});
+
+export const posDevices = pgTable("pos_devices", {
+  id: text("id").primaryKey(),
+  kind: text("kind").notNull(),
+  name: text("name").notNull(),
+  station: text("station").notNull().default("All"),
+  address: text("address").notNull().default(""),
+  active: boolean("active").notNull().default(true),
+  lastTestAt: timestamp("last_test_at", { withTimezone: true }),
+  lastTestResult: text("last_test_result").notNull().default(""),
+});
+
+export const posPrintJobs = pgTable("pos_print_jobs", {
+  id: text("id").primaryKey(),
+  deviceId: text("device_id"),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  status: text("status").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const posAudit = pgTable("pos_audit", {
+  id: text("id").primaryKey(),
+  actorId: text("actor_id").notNull(),
+  action: text("action").notNull(),
+  objectId: text("object_id").notNull(),
+  detail: text("detail").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

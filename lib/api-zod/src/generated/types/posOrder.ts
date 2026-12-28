@@ -20,4 +20,12 @@ export interface PosOrder {
   subtotalCents: number;
   /** @nullable */
   sentAt: Date | null;
+  discountCents: number;
+  discountReason: string;
+  taxCents: number;
+  totalCents: number;
+  paidCents: number;
+  balanceCents: number;
+  /** @nullable */
+  ownerName: string | null;
 }

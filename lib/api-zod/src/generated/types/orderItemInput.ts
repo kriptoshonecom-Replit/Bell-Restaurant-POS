@@ -9,7 +9,8 @@
 export interface OrderItemInput {
   menuItemId: string;
   /**
-     * @minimum 1
+     * 0 means shared by the whole table
+     * @minimum 0
      * @maximum 20
      */
   seatNumber: number;

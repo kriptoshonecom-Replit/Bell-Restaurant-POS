@@ -1,0 +1,91 @@
+import { FormEvent, useState } from 'react';
+import { X } from 'lucide-react';
+import {
+  useCreateDevice, useCreateStaff, useGetAdminOverview, useSetDeviceActive, useSetStaffActive, useTestDevice, useUpdateSettings,
+} from '@workspace/api-client-react';
+import type { DeviceInputKind } from '@workspace/api-client-react';
+import { errorText } from '@/session';
+
+const kinds: Record<DeviceInputKind, string> = {
+  receipt_printer: 'Receipt printer', kitchen_printer: 'Kitchen / bar printer', cash_drawer: 'Cash drawer', pin_pad: 'PIN pad', kitchen_display: 'Kitchen display',
+};
+
+export function ManagerScreen({ onClose }: { onClose: () => void }) {
+  const overview = useGetAdminOverview();
+  const createStaff = useCreateStaff();
+  const staffActive = useSetStaffActive();
+  const settings = useUpdateSettings();
+  const createDevice = useCreateDevice();
+  const deviceActive = useSetDeviceActive();
+  const testDevice = useTestDevice();
+  const [tab, setTab] = useState<'devices' | 'staff' | 'store'>('devices');
+  const [message, setMessage] = useState('');
+  const [staff, setStaff] = useState({ name: '', pin: '', card: '', isManager: false });
+  const [device, setDevice] = useState({ kind: 'receipt_printer' as DeviceInputKind, name: '', station: '', address: '' });
+  const [tax, setTax] = useState('');
+  const handlers = {
+    onSuccess: (result: { message: string }) => { setMessage(result.message); void overview.refetch(); },
+    onError: (error: unknown) => setMessage(errorText(error)),
+  };
+  const data = overview.data;
+
+  const addStaff = (event: FormEvent) => {
+    event.preventDefault();
+    createStaff.mutate({ data: staff }, { ...handlers, onSuccess: (result) => { handlers.onSuccess(result); setStaff({ name: '', pin: '', card: '', isManager: false }); } });
+  };
+  const addDevice = (event: FormEvent) => {
+    event.preventDefault();
+    createDevice.mutate({ data: device }, { ...handlers, onSuccess: (result) => { handlers.onSuccess(result); setDevice({ ...device, name: '', address: '' }); } });
+  };
+
+  return <div className="shade" role="presentation">
+    <section className="dialog manager-dialog" role="dialog" aria-modal="true" aria-labelledby="manager-title" data-testid="dialog-manager">
+      <div className="dialog-head">
+        <div><h2 id="manager-title">Manage store</h2><div className="dialog-copy"><a href={`${import.meta.env.BASE_URL}kitchen`} target="_blank" rel="noreferrer">Open the kitchen display</a></div></div>
+        <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
+      </div>
+      <div className="section-tabs">{(['devices', 'staff', 'store'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : 'Tax'}</button>)}</div>
+      {message && <div className="status-message" role="status" data-testid="manager-message">{message}</div>}
+      {overview.isError && <div className="error-banner" role="alert">{errorText(overview.error)}</div>}
+
+      {data && tab === 'devices' && <>
+        {data.devices.map((item) => <div className="manager-row" key={item.id}>
+          <div><strong>{item.name}</strong><span>{kinds[item.kind]} · {item.station}{item.address && ` · ${item.address}`}{!item.active && ' · off'}</span>{item.lastTestResult && <span>{item.lastTestResult}</span>}</div>
+          <button className="button small" data-testid={`test-device-${item.id}`} disabled={!item.active} onClick={() => testDevice.mutate({ deviceId: item.id }, handlers)}>Test</button>
+          <button className="button small" onClick={() => deviceActive.mutate({ deviceId: item.id, data: { active: !item.active } }, handlers)}>{item.active ? 'Turn off' : 'Turn on'}</button>
+        </div>)}
+        <form className="manager-form" onSubmit={addDevice}>
+          <select className="field-select" aria-label="Device type" value={device.kind} onChange={(event) => setDevice({ ...device, kind: event.target.value as DeviceInputKind })}>{Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+          <input className="field-input" aria-label="Device name" placeholder="Name" required maxLength={60} data-testid="input-device-name" value={device.name} onChange={(event) => setDevice({ ...device, name: event.target.value })} />
+          <input className="field-input" aria-label="Station" placeholder="Station: Bar, Hot line…" maxLength={40} value={device.station} onChange={(event) => setDevice({ ...device, station: event.target.value })} />
+          <input className="field-input" aria-label="Address" placeholder="IP or serial (optional)" maxLength={80} value={device.address} onChange={(event) => setDevice({ ...device, address: event.target.value })} />
+          <button className="button primary" data-testid="button-add-device">Register device</button>
+        </form>
+        <h3>Print queue</h3>
+        <div className="simulator-note">Virtual only: no physical printer or drawer is driven yet.</div>
+        {data.jobs.length === 0 && <div className="dialog-copy">Nothing printed yet.</div>}
+        {data.jobs.map((job) => <details className="print-job" key={job.id}><summary>{job.title} · {new Date(job.createdAt).toLocaleTimeString()}</summary><pre>{job.body}</pre></details>)}
+      </>}
+
+      {data && tab === 'staff' && <>
+        {data.staff.map((person) => <div className="manager-row" key={person.id}>
+          <div><strong>{person.name}</strong><span>{person.isManager ? 'Manager' : 'Staff'}{!person.active && ' · off'}</span></div>
+          <button className="button small" onClick={() => staffActive.mutate({ staffId: person.id, data: { active: !person.active } }, handlers)}>{person.active ? 'Turn off' : 'Turn on'}</button>
+        </div>)}
+        <form className="manager-form" onSubmit={addStaff}>
+          <input className="field-input" aria-label="Staff name" placeholder="Name" required maxLength={60} data-testid="input-staff-name" value={staff.name} onChange={(event) => setStaff({ ...staff, name: event.target.value })} />
+          <input className="field-input" aria-label="PIN" placeholder="PIN, 4–8 digits" type="password" autoComplete="new-password" inputMode="numeric" pattern="[0-9]{4,8}" required data-testid="input-staff-pin" value={staff.pin} onChange={(event) => setStaff({ ...staff, pin: event.target.value })} />
+          <input className="field-input" aria-label="Card code" placeholder="Card code (optional)" type="password" autoComplete="off" maxLength={40} value={staff.card} onChange={(event) => setStaff({ ...staff, card: event.target.value })} />
+          <label className="manager-check"><input type="checkbox" checked={staff.isManager} onChange={(event) => setStaff({ ...staff, isManager: event.target.checked })} /> Manager</label>
+          <button className="button primary" data-testid="button-add-staff">Add person</button>
+        </form>
+      </>}
+
+      {data && tab === 'store' && <form className="manager-form" onSubmit={(event) => { event.preventDefault(); settings.mutate({ data: { taxRateBps: Math.round(Number(tax) * 100) } }, handlers); }}>
+        <div className="dialog-copy">Current tax rate: {(data.taxRateBps / 100).toFixed(2)}%. One rate applies to every item, added on top of menu prices.</div>
+        <input className="field-input" aria-label="Tax rate percent" placeholder="Tax rate %" type="number" min={0} max={40} step={0.01} required data-testid="input-tax-rate" value={tax} onChange={(event) => setTax(event.target.value)} />
+        <button className="button primary" data-testid="button-save-tax">Save tax rate</button>
+      </form>}
+    </section>
+  </div>;
+}

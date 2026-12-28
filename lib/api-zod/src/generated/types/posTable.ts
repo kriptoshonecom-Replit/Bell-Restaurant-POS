@@ -30,4 +30,8 @@ export interface PosTable {
   /** @nullable */
   openSince: Date | null;
   totalCents: number;
+  /** @nullable */
+  ownerName: string | null;
+  /** @nullable */
+  groupId: string | null;
 }

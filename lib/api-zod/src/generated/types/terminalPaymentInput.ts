@@ -9,8 +9,6 @@
 export interface TerminalPaymentInput {
   /** @minimum 0 */
   tipCents: number;
-  /** @minLength 1 */
-  shiftId: string;
-  /** @minLength 1 */
-  staffId: string;
+  /** @minimum 1 */
+  amountCents?: number;
 }

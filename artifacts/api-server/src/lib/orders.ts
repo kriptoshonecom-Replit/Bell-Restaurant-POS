@@ -1,0 +1,123 @@
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { db, posDevices, posOrderItems, posOrders, posPayments, posPrintJobs, posSettings, posStaff, posTables } from "@workspace/db";
+import { randomUUID, Refusal, type Staff } from "./auth";
+import { releasePending } from "./stripe";
+
+export const activeStatuses = ["open", "sent"];
+export type Order = typeof posOrders.$inferSelect;
+export type Item = typeof posOrderItems.$inferSelect;
+export type Payment = typeof posPayments.$inferSelect;
+
+export const lineTotal = (item: Item) =>
+  item.status === "voided" ? 0 : item.quantity * (item.unitPriceCents + item.modifierPriceCents);
+
+export function totals(order: Order, items: Item[], payments: Payment[], storeTaxBps: number) {
+  const subtotalCents = items.reduce((sum, item) => sum + lineTotal(item), 0);
+  const discountCents = Math.min(
+    subtotalCents,
+    order.discountKind === "percent"
+      ? Math.round((subtotalCents * order.discountValue) / 100)
+      : order.discountKind === "amount" ? order.discountValue : 0,
+  );
+  const taxCents = Math.round(((subtotalCents - discountCents) * (order.taxRateBps ?? storeTaxBps)) / 10_000);
+  const totalCents = subtotalCents - discountCents + taxCents;
+  const paidCents = payments
+    .filter((payment) => payment.orderId === order.id && payment.status === "approved")
+    .reduce((sum, payment) => sum + payment.amountCents, 0);
+  return { subtotalCents, discountCents, taxCents, totalCents, paidCents, balanceCents: totalCents - paidCents };
+}
+
+export async function storeTaxBps(): Promise<number> {
+  const [settings] = await db.select().from(posSettings).where(eq(posSettings.id, "store"));
+  return settings?.taxRateBps ?? 0;
+}
+
+export function orderDto(order: Order, items: Item[], payments: Payment[], taxBps: number, owners: Staff[]) {
+  return {
+    id: order.id,
+    tableId: order.tableId,
+    mode: order.mode as "table" | "quick_service" | "takeaway",
+    label: order.label,
+    status: order.status as "open" | "sent" | "paid",
+    guestCount: order.guestCount,
+    openedAt: order.openedAt.toISOString(),
+    sentAt: order.sentAt?.toISOString() ?? null,
+    discountReason: order.discountReason,
+    ownerName: owners.find((staff) => staff.id === order.ownerStaffId)?.name ?? null,
+    ...totals(order, items, payments, taxBps),
+  };
+}
+
+export async function loadOrder(orderId: string) {
+  const [order] = await db.select().from(posOrders).where(eq(posOrders.id, orderId));
+  if (!order) throw new Refusal("Order not found.", 404);
+  const [items, payments, taxBps, owners] = await Promise.all([
+    db.select().from(posOrderItems).where(eq(posOrderItems.orderId, orderId)).orderBy(posOrderItems.createdAt),
+    db.select().from(posPayments).where(eq(posPayments.orderId, orderId)),
+    storeTaxBps(),
+    db.select().from(posStaff),
+  ]);
+  return { order, items, payments, taxBps, dto: orderDto(order, items, payments, taxBps, owners) };
+}
+
+export async function activeTableOrder(tableId: string) {
+  const [order] = await db
+    .select()
+    .from(posOrders)
+    .where(and(eq(posOrders.tableId, tableId), inArray(posOrders.status, activeStatuses)))
+    .orderBy(desc(posOrders.openedAt))
+    .limit(1);
+  return order ?? null;
+}
+
+/**
+ * Loads an order the signed-in person may change. Another server's order needs
+ * a manager, and a bill that is already part-paid is locked.
+ */
+export async function editableOrder(orderId: string, staff: Staff, { allowPartPaid = false } = {}) {
+  const snapshot = await loadOrder(orderId);
+  const { order, dto } = snapshot;
+  if (order.status === "paid") throw new Refusal("This order is already closed.");
+  if (order.ownerStaffId && order.ownerStaffId !== staff.id && !staff.isManager) {
+    throw new Refusal(`This is ${dto.ownerName ?? "another server"}’s order. Ask them or a manager.`, 403);
+  }
+  if (!allowPartPaid && dto.paidCents > 0) throw new Refusal("This bill is part-paid and can no longer be changed.");
+  if (order.pendingIntentId) {
+    await releasePending(order);
+    return editableOrder(orderId, staff, { allowPartPaid });
+  }
+  return snapshot;
+}
+
+/** Queues a ticket for the first matching device. No physical printer is driven yet. */
+export async function queuePrint(kind: string, station: string, title: string, body: string): Promise<void> {
+  const devices = await db.select().from(posDevices).where(and(eq(posDevices.kind, kind), eq(posDevices.active, true)));
+  const device = devices.find((entry) => entry.station === station) ?? devices.find((entry) => entry.station === "All");
+  await db.insert(posPrintJobs).values({
+    id: `job-${randomUUID()}`,
+    deviceId: device?.id ?? null,
+    title: `${title} → ${device?.name ?? "no device assigned"}`,
+    body,
+    status: device ? "virtual" : "no_device",
+  });
+}
+
+const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+
+/** Closes the order once nothing is left to pay, freeing its table. */
+export async function settle(orderId: string): Promise<void> {
+  const { order, items, dto } = await loadOrder(orderId);
+  if (order.status === "paid" || dto.balanceCents > 0) return;
+  const [closed] = await db
+    .update(posOrders)
+    .set({ status: "paid", closedAt: new Date(), pendingIntentId: null })
+    .where(and(eq(posOrders.id, orderId), inArray(posOrders.status, activeStatuses)))
+    .returning();
+  if (!closed) return;
+  if (closed.tableId) await db.update(posTables).set({ status: "available", groupId: null }).where(eq(posTables.id, closed.tableId));
+  if (dto.totalCents > 0) {
+    const lines = items.filter((item) => item.status !== "voided").map((item) => `${item.quantity} x ${item.name}  ${money(lineTotal(item))}`);
+    await queuePrint("receipt_printer", "All", `Receipt ${order.label}`,
+      [...lines, `Subtotal ${money(dto.subtotalCents)}`, `Discount -${money(dto.discountCents)}`, `Tax ${money(dto.taxCents)}`, `Total ${money(dto.totalCents)}`].join("\n"));
+  }
+}

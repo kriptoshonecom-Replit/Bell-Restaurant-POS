@@ -52,6 +52,10 @@ export interface PosTable {
   /** @nullable */
   openSince: string | null;
   totalCents: number;
+  /** @nullable */
+  ownerName: string | null;
+  /** @nullable */
+  groupId: string | null;
 }
 
 export type MenuModifierGroupSelectionMode = typeof MenuModifierGroupSelectionMode[keyof typeof MenuModifierGroupSelectionMode];
@@ -149,6 +153,14 @@ export interface PosOrder {
   subtotalCents: number;
   /** @nullable */
   sentAt: string | null;
+  discountCents: number;
+  discountReason: string;
+  taxCents: number;
+  totalCents: number;
+  paidCents: number;
+  balanceCents: number;
+  /** @nullable */
+  ownerName: string | null;
 }
 
 export interface PosBootstrap {
@@ -175,6 +187,7 @@ export type PosOrderItemStatus = typeof PosOrderItemStatus[keyof typeof PosOrder
 export const PosOrderItemStatus = {
   new: 'new',
   sent: 'sent',
+  voided: 'voided',
 } as const;
 
 export interface PosOrderItem {
@@ -204,10 +217,8 @@ export interface TerminalStatus {
 export interface TerminalPaymentInput {
   /** @minimum 0 */
   tipCents: number;
-  /** @minLength 1 */
-  shiftId: string;
-  /** @minLength 1 */
-  staffId: string;
+  /** @minimum 1 */
+  amountCents?: number;
 }
 
 export type TestCardInputCard = typeof TestCardInputCard[keyof typeof TestCardInputCard];
@@ -305,7 +316,8 @@ export interface QuickOrderInput {
 export interface OrderItemInput {
   menuItemId: string;
   /**
-     * @minimum 1
+     * 0 means shared by the whole table
+     * @minimum 0
      * @maximum 20
      */
   seatNumber: number;
@@ -342,15 +354,250 @@ export interface PaymentSimulationInput {
   /** @minimum 0 */
   tipCents: number;
   tenderType: PaymentSimulationInputTenderType;
-  /** @minLength 1 */
-  shiftId: string;
-  /** @minLength 1 */
-  staffId: string;
   outcome: PaymentSimulationInputOutcome;
 }
 
-export type GetPosBootstrapParams = {
-  shiftId?: string;
-  staffId?: string;
-};
+export interface LoginInput {
+  /**
+     * @minLength 4
+     * @maxLength 40
+     */
+  code: string;
+}
+
+export interface StaffProfile {
+  id: string;
+  name: string;
+  isManager: boolean;
+}
+
+export interface Shift {
+  id: string;
+  role: string;
+}
+
+export interface Session {
+  token: string;
+  staff: StaffProfile;
+  shift: Shift | null;
+}
+
+export type RoleInputRole = typeof RoleInputRole[keyof typeof RoleInputRole];
+
+
+export const RoleInputRole = {
+  Server: 'Server',
+  Bartender: 'Bartender',
+  Cashier: 'Cashier',
+  Floor_lead: 'Floor lead',
+} as const;
+
+export interface RoleInput {
+  role: RoleInputRole;
+}
+
+export type RoleChangeInputRole = typeof RoleChangeInputRole[keyof typeof RoleChangeInputRole];
+
+
+export const RoleChangeInputRole = {
+  Server: 'Server',
+  Bartender: 'Bartender',
+  Cashier: 'Cashier',
+  Floor_lead: 'Floor lead',
+} as const;
+
+export interface RoleChangeInput {
+  role: RoleChangeInputRole;
+  /**
+     * @minLength 4
+     * @maxLength 40
+     */
+  managerCode: string;
+}
+
+export interface ManagerInput {
+  /**
+     * @minLength 4
+     * @maxLength 40
+     */
+  managerCode: string;
+}
+
+export interface Message {
+  message: string;
+}
+
+export interface TransferInput {
+  /**
+     * @minLength 4
+     * @maxLength 40
+     */
+  receiverCode: string;
+}
+
+export type TableGroupInputAction = typeof TableGroupInputAction[keyof typeof TableGroupInputAction];
+
+
+export const TableGroupInputAction = {
+  attach: 'attach',
+  detach: 'detach',
+} as const;
+
+export interface TableGroupInput {
+  action: TableGroupInputAction;
+  /** @minItems 1 */
+  tableIds: string[];
+}
+
+export interface VoidInput {
+  /**
+     * @minLength 4
+     * @maxLength 40
+     */
+  managerCode: string;
+  /**
+     * @minLength 3
+     * @maxLength 120
+     */
+  reason: string;
+}
+
+export type DiscountInputKind = typeof DiscountInputKind[keyof typeof DiscountInputKind];
+
+
+export const DiscountInputKind = {
+  percent: 'percent',
+  amount: 'amount',
+  none: 'none',
+} as const;
+
+export interface DiscountInput {
+  kind: DiscountInputKind;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  value: number;
+  /** @maxLength 120 */
+  reason: string;
+  /**
+     * @minLength 4
+     * @maxLength 40
+     */
+  managerCode: string;
+}
+
+export interface KitchenItem {
+  id: string;
+  name: string;
+  quantity: number;
+  seatNumber: number;
+  details: string;
+  station: string;
+  voided: boolean;
+}
+
+export interface KitchenTicket {
+  id: string;
+  label: string;
+  sentAt: string;
+  items: KitchenItem[];
+}
+
+export interface BumpInput {
+  /** @minItems 1 */
+  itemIds: string[];
+}
+
+export interface StaffRecord {
+  id: string;
+  name: string;
+  isManager: boolean;
+  active: boolean;
+}
+
+export type DeviceKind = typeof DeviceKind[keyof typeof DeviceKind];
+
+
+export const DeviceKind = {
+  receipt_printer: 'receipt_printer',
+  kitchen_printer: 'kitchen_printer',
+  cash_drawer: 'cash_drawer',
+  pin_pad: 'pin_pad',
+  kitchen_display: 'kitchen_display',
+} as const;
+
+export interface Device {
+  id: string;
+  kind: DeviceKind;
+  name: string;
+  station: string;
+  address: string;
+  active: boolean;
+  lastTestResult: string;
+}
+
+export interface PrintJob {
+  id: string;
+  title: string;
+  body: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdminOverview {
+  taxRateBps: number;
+  staff: StaffRecord[];
+  devices: Device[];
+  jobs: PrintJob[];
+}
+
+export interface StaffInput {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  name: string;
+  /** @pattern ^[0-9]{4,8}$ */
+  pin: string;
+  /** @maxLength 40 */
+  card?: string;
+  isManager: boolean;
+}
+
+export interface ActiveInput {
+  active: boolean;
+}
+
+export interface SettingsInput {
+  /**
+     * @minimum 0
+     * @maximum 4000
+     */
+  taxRateBps: number;
+}
+
+export type DeviceInputKind = typeof DeviceInputKind[keyof typeof DeviceInputKind];
+
+
+export const DeviceInputKind = {
+  receipt_printer: 'receipt_printer',
+  kitchen_printer: 'kitchen_printer',
+  cash_drawer: 'cash_drawer',
+  pin_pad: 'pin_pad',
+  kitchen_display: 'kitchen_display',
+} as const;
+
+export interface DeviceInput {
+  kind: DeviceInputKind;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  name: string;
+  /** @maxLength 40 */
+  station: string;
+  /** @maxLength 80 */
+  address: string;
+}
 

@@ -12,4 +12,5 @@ export type PosOrderItemStatus = typeof PosOrderItemStatus[keyof typeof PosOrder
 export const PosOrderItemStatus = {
   new: 'new',
   sent: 'sent',
+  voided: 'voided',
 } as const;

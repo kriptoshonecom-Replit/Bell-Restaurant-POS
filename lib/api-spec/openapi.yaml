@@ -31,17 +31,6 @@ paths:
       operationId: getPosBootstrap
       tags: [pos]
       summary: Get POS home data
-      parameters:
-        - in: query
-          name: shiftId
-          required: false
-          schema:
-            type: string
-        - in: query
-          name: staffId
-          required: false
-          schema:
-            type: string
       responses:
         "200":
           description: Floor, menu, service summary, and recent activity
@@ -126,6 +115,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /pos/orders/{orderId}:
+    get:
+      operationId: getOrder
+      tags: [pos]
+      summary: Get one order with its lines
+      parameters:
+        - { in: path, name: orderId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TableOrderSnapshot" }
   /pos/orders/{orderId}/items:
     post:
       operationId: addPosOrderItem
@@ -362,6 +364,377 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /auth/login:
+    post:
+      operationId: signIn
+      tags: [pos]
+      summary: signIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /shifts/clock-in:
+    post:
+      operationId: clockIn
+      tags: [pos]
+      summary: clockIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoleInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shift" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /shifts/role:
+    post:
+      operationId: changeRole
+      tags: [pos]
+      summary: changeRole
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoleChangeInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shift" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /shifts/clock-out:
+    post:
+      operationId: clockOut
+      tags: [pos]
+      summary: clockOut
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagerInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /pos/transfer-tables:
+    post:
+      operationId: transferTables
+      tags: [pos]
+      summary: transferTables
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TransferInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /pos/table-groups:
+    post:
+      operationId: updateTableGroups
+      tags: [pos]
+      summary: updateTableGroups
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TableGroupInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /pos/orders/{orderId}/items/{itemId}/void:
+    post:
+      operationId: voidOrderItem
+      tags: [pos]
+      summary: voidOrderItem
+      parameters:
+        - { in: path, name: orderId, required: true, schema: { type: string } }
+        - { in: path, name: itemId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VoidInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /pos/orders/{orderId}/discount:
+    post:
+      operationId: setOrderDiscount
+      tags: [pos]
+      summary: setOrderDiscount
+      parameters:
+        - { in: path, name: orderId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DiscountInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PosOrder" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /pos/orders/{orderId}/release:
+    post:
+      operationId: releaseOrder
+      tags: [pos]
+      summary: releaseOrder
+      parameters:
+        - { in: path, name: orderId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /pos/kitchen:
+    get:
+      operationId: listKitchenTickets
+      tags: [pos]
+      summary: listKitchenTickets
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/KitchenTicket" } }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /pos/kitchen/bump:
+    post:
+      operationId: bumpKitchenItems
+      tags: [pos]
+      summary: bumpKitchenItems
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BumpInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin:
+    get:
+      operationId: getAdminOverview
+      tags: [pos]
+      summary: getAdminOverview
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminOverview" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/staff:
+    post:
+      operationId: createStaff
+      tags: [pos]
+      summary: createStaff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StaffInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/staff/{staffId}/active:
+    post:
+      operationId: setStaffActive
+      tags: [pos]
+      summary: setStaffActive
+      parameters:
+        - { in: path, name: staffId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActiveInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/settings:
+    post:
+      operationId: updateSettings
+      tags: [pos]
+      summary: updateSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SettingsInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/devices:
+    post:
+      operationId: createDevice
+      tags: [pos]
+      summary: createDevice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeviceInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/devices/{deviceId}/active:
+    post:
+      operationId: setDeviceActive
+      tags: [pos]
+      summary: setDeviceActive
+      parameters:
+        - { in: path, name: deviceId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActiveInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/devices/{deviceId}/test:
+    post:
+      operationId: testDevice
+      tags: [pos]
+      summary: testDevice
+      parameters:
+        - { in: path, name: deviceId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /pos/activity:
     get:
       operationId: listPosActivity
@@ -450,7 +823,9 @@ components:
           format: date-time
         totalCents:
           type: integer
-      required: [id, label, section, seats, status, x, y, shape, guests, openSince, totalCents]
+        ownerName: { type: [string, "null"] }
+        groupId: { type: [string, "null"] }
+      required: [id, label, section, seats, status, x, y, shape, guests, openSince, totalCents, ownerName, groupId]
     MenuItem:
       type: object
       properties:
@@ -580,7 +955,14 @@ components:
         sentAt:
           type: [string, "null"]
           format: date-time
-      required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt]
+        discountCents: { type: integer }
+        discountReason: { type: string }
+        taxCents: { type: integer }
+        totalCents: { type: integer }
+        paidCents: { type: integer }
+        balanceCents: { type: integer }
+        ownerName: { type: [string, "null"] }
+      required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName]
     PosOrderItem:
       type: object
       properties:
@@ -608,7 +990,7 @@ components:
           type: string
         status:
           type: string
-          enum: [new, sent]
+          enum: [new, sent, voided]
       required: [id, orderId, menuItemId, name, seatNumber, quantity, unitPriceCents, modifierPriceCents, modifierSelections, notes, status]
     TableOrderSnapshot:
       type: object
@@ -636,13 +1018,10 @@ components:
         tipCents:
           type: integer
           minimum: 0
-        shiftId:
-          type: string
-          minLength: 1
-        staffId:
-          type: string
-          minLength: 1
-      required: [tipCents, shiftId, staffId]
+        amountCents:
+          type: integer
+          minimum: 1
+      required: [tipCents]
     TestCardInput:
       type: object
       properties:
@@ -719,7 +1098,8 @@ components:
           type: string
         seatNumber:
           type: integer
-          minimum: 1
+          description: 0 means shared by the whole table
+          minimum: 0
           maximum: 20
         quantity:
           type: integer
@@ -746,14 +1126,164 @@ components:
         tenderType:
           type: string
           enum: [cash, card]
-        shiftId:
-          type: string
-          minLength: 1
-        staffId:
-          type: string
-          minLength: 1
         outcome:
           type: string
           enum: [approved, declined]
-      required: [amountCents, tipCents, tenderType, shiftId, staffId, outcome]
-
+      required: [amountCents, tipCents, tenderType, outcome]
+    LoginInput:
+      type: object
+      properties:
+        code: { type: string, minLength: 4, maxLength: 40 }
+      required: [code]
+    StaffProfile:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        isManager: { type: boolean }
+      required: [id, name, isManager]
+    Shift:
+      type: object
+      properties:
+        id: { type: string }
+        role: { type: string }
+      required: [id, role]
+    Session:
+      type: object
+      properties:
+        token: { type: string }
+        staff: { $ref: "#/components/schemas/StaffProfile" }
+        shift: { oneOf: [ { $ref: "#/components/schemas/Shift" }, { type: "null" } ] }
+      required: [token, staff, shift]
+    RoleInput:
+      type: object
+      properties:
+        role: { type: string, enum: [Server, Bartender, Cashier, Floor lead] }
+      required: [role]
+    RoleChangeInput:
+      type: object
+      properties:
+        role: { type: string, enum: [Server, Bartender, Cashier, Floor lead] }
+        managerCode: { type: string, minLength: 4, maxLength: 40 }
+      required: [role, managerCode]
+    ManagerInput:
+      type: object
+      properties:
+        managerCode: { type: string, minLength: 4, maxLength: 40 }
+      required: [managerCode]
+    Message:
+      type: object
+      properties:
+        message: { type: string }
+      required: [message]
+    TransferInput:
+      type: object
+      properties:
+        receiverCode: { type: string, minLength: 4, maxLength: 40 }
+      required: [receiverCode]
+    TableGroupInput:
+      type: object
+      properties:
+        action: { type: string, enum: [attach, detach] }
+        tableIds: { type: array, minItems: 1, items: { type: string } }
+      required: [action, tableIds]
+    VoidInput:
+      type: object
+      properties:
+        managerCode: { type: string, minLength: 4, maxLength: 40 }
+        reason: { type: string, minLength: 3, maxLength: 120 }
+      required: [managerCode, reason]
+    DiscountInput:
+      type: object
+      properties:
+        kind: { type: string, enum: [percent, amount, none] }
+        value: { type: integer, minimum: 0, maximum: 1000000 }
+        reason: { type: string, maxLength: 120 }
+        managerCode: { type: string, minLength: 4, maxLength: 40 }
+      required: [kind, value, reason, managerCode]
+    KitchenItem:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        quantity: { type: integer }
+        seatNumber: { type: integer }
+        details: { type: string }
+        station: { type: string }
+        voided: { type: boolean }
+      required: [id, name, quantity, seatNumber, details, station, voided]
+    KitchenTicket:
+      type: object
+      properties:
+        id: { type: string }
+        label: { type: string }
+        sentAt: { type: string, format: date-time }
+        items: { type: array, items: { $ref: "#/components/schemas/KitchenItem" } }
+      required: [id, label, sentAt, items]
+    BumpInput:
+      type: object
+      properties:
+        itemIds: { type: array, minItems: 1, items: { type: string } }
+      required: [itemIds]
+    StaffRecord:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        isManager: { type: boolean }
+        active: { type: boolean }
+      required: [id, name, isManager, active]
+    Device:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [receipt_printer, kitchen_printer, cash_drawer, pin_pad, kitchen_display] }
+        name: { type: string }
+        station: { type: string }
+        address: { type: string }
+        active: { type: boolean }
+        lastTestResult: { type: string }
+      required: [id, kind, name, station, address, active, lastTestResult]
+    PrintJob:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        body: { type: string }
+        status: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, title, body, status, createdAt]
+    AdminOverview:
+      type: object
+      properties:
+        taxRateBps: { type: integer }
+        staff: { type: array, items: { $ref: "#/components/schemas/StaffRecord" } }
+        devices: { type: array, items: { $ref: "#/components/schemas/Device" } }
+        jobs: { type: array, items: { $ref: "#/components/schemas/PrintJob" } }
+      required: [taxRateBps, staff, devices, jobs]
+    StaffInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        pin: { type: string, pattern: "^[0-9]{4,8}$" }
+        card: { type: string, maxLength: 40 }
+        isManager: { type: boolean }
+      required: [name, pin, isManager]
+    ActiveInput:
+      type: object
+      properties:
+        active: { type: boolean }
+      required: [active]
+    SettingsInput:
+      type: object
+      properties:
+        taxRateBps: { type: integer, minimum: 0, maximum: 4000 }
+      required: [taxRateBps]
+    DeviceInput:
+      type: object
+      properties:
+        kind: { type: string, enum: [receipt_printer, kitchen_printer, cash_drawer, pin_pad, kitchen_display] }
+        name: { type: string, minLength: 1, maxLength: 60 }
+        station: { type: string, maxLength: 40 }
+        address: { type: string, maxLength: 80 }
+      required: [kind, name, station, address]

@@ -6,7 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type GetPosBootstrapParams = {
-  shiftId?: string;
-  staffId?: string;
-};
+export interface SettingsInput {
+  /**
+     * @minimum 0
+     * @maximum 4000
+     */
+  taxRateBps: number;
+}
