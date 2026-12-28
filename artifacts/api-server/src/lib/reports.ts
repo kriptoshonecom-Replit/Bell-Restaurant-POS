@@ -76,7 +76,7 @@ export async function buildReport({ from, to, generatedBy, staffId, shiftId }: O
       label: allOrders.find((order) => order.id === payment.orderId)?.label ?? "Order",
       staff: nameOf(payment.staffId),
       tender: payment.tenderType ?? "",
-      provider: payment.provider === "stripe" ? "Stripe test" : "Simulator",
+      provider: payment.provider !== "stripe" ? "Simulator" : payment.unchargedCents ? "Stripe test, tip not charged" : "Stripe test",
       cents: payment.amountCents,
       tipCents: payment.tipCents,
     })),
@@ -88,7 +88,10 @@ export async function buildReport({ from, to, generatedBy, staffId, shiftId }: O
       .map((order) => ({ order, check: dto(order) }))
       .filter(({ check }) => check.balanceCents > 0)
       .map(({ order, check }) => ({ label: order.label, staff: nameOf(order.ownerStaffId), cents: check.balanceCents })),
-    notes: ["Test data: card payments are Stripe sandbox or simulated, cash is simulated. No real money moved."],
+    notes: [
+      "Test data: card payments are Stripe sandbox or simulated, cash is simulated. No real money moved.",
+      ...(mine.some((payment) => payment.unchargedCents) ? [`Card tips include ${(mine.reduce((sum, payment) => sum + payment.unchargedCents, 0) / 100).toFixed(2)} of practice tips that were not charged.`] : []),
+    ],
   };
 }
 

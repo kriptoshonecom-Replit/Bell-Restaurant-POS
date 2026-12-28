@@ -1291,6 +1291,7 @@ export const ListClosedPaymentsResponseItem = zod.object({
   "amountCents": zod.int(),
   "tipCents": zod.int(),
   "held": zod.boolean(),
+  "unchargedCents": zod.int(),
   "paidAt": zod.string()
 })
 export const ListClosedPaymentsResponse = zod.array(ListClosedPaymentsResponseItem)

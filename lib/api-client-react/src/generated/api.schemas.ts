@@ -553,6 +553,7 @@ export interface ClosedPayment {
   amountCents: number;
   tipCents: number;
   held: boolean;
+  unchargedCents: number;
   paidAt: string;
 }
 

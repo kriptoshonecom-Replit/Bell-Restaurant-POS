@@ -55,20 +55,25 @@ export async function capturePayment(payment: typeof posPayments.$inferSelect, t
   const stripe = testStripe();
   if (!stripe) throw new Refusal("Stripe test mode is unavailable. The card was not charged.");
   const id = intentOf(payment.id);
+  const total = payment.amountCents + tipCents;
   try {
     let intent = await stripe.paymentIntents.retrieve(id);
+    let uncharged = 0;
     if (intent.status === "requires_capture") {
-      const total = payment.amountCents + tipCents;
+      let charging = total;
       // Stripe's on-receipt tip limit: the larger of half the authorized amount or 50.00.
       const most = intent.amount + Math.max(Math.floor(intent.amount / 2), 5000);
       if (total > most) throw new Refusal(`The tip is too large for this card. The total can be at most ${(most / 100).toFixed(2)}.`);
       if (total > intent.amount) {
         const charge = await stripe.charges.retrieve(String(intent.latest_charge));
         if (!charge.payment_method_details?.card_present?.overcapture_supported) {
-          throw new Refusal(`Stripe does not allow a tip to be added to this card payment, so nothing was charged. The most you can charge is ${(intent.amount / 100).toFixed(2)}. Check that the business category in Stripe is a restaurant or bar.`);
+          // Practice mode, never for real money: charge what was held and record the tip as not charged.
+          if (intent.livemode) throw new Refusal(`Stripe does not allow a tip to be added to this card payment, so nothing was charged. The most you can charge is ${(intent.amount / 100).toFixed(2)}.`);
+          uncharged = total - intent.amount;
+          charging = intent.amount;
         }
       }
-      intent = await stripe.paymentIntents.capture(id, { amount_to_capture: total }, { idempotencyKey: `bell-capture-${id}-${total}` });
+      intent = await stripe.paymentIntents.capture(id, { amount_to_capture: charging }, { idempotencyKey: `bell-capture-${id}-${charging}` });
     }
     if (intent.status === "canceled") {
       await db.update(posPayments).set({ status: "expired", held: false }).where(eq(posPayments.id, payment.id));
@@ -76,7 +81,7 @@ export async function capturePayment(payment: typeof posPayments.$inferSelect, t
     }
     if (intent.status !== "succeeded") throw new Refusal("Stripe has not confirmed the charge. Try again.");
     // What Stripe actually took wins, for example after a retry.
-    await db.update(posPayments).set({ tipCents: intent.amount_received - payment.amountCents, held: false }).where(eq(posPayments.id, payment.id));
+    await db.update(posPayments).set({ tipCents: intent.amount_received + uncharged - payment.amountCents, unchargedCents: uncharged, held: false }).where(eq(posPayments.id, payment.id));
   } catch (error) {
     if (error instanceof Refusal) throw error;
     throw new Refusal(`The card was not charged. ${failure(error)}`);

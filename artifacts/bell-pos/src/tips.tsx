@@ -27,7 +27,7 @@ function TipRow({ payment, onDone }: { payment: ClosedPayment; onDone: (message:
   // A card can be charged once: with its tip while held, never again afterwards.
   const charged = payment.provider === 'stripe' && !payment.held;
   return <form className="manager-row" onSubmit={save} data-testid={`tip-row-${payment.id}`}>
-    <div><strong>{payment.label} · {money(payment.amountCents)}</strong><span>{new Date(payment.paidAt).toLocaleTimeString()} · {payment.staffName} · {payment.tenderType}{payment.held && ' · waiting to be charged'}{charged && ' · charged, tip is final'}</span></div>
+    <div><strong>{payment.label} · {money(payment.amountCents)}</strong><span>{new Date(payment.paidAt).toLocaleTimeString()} · {payment.staffName} · {payment.tenderType}{payment.held && ' · waiting to be charged'}{charged && ' · charged, tip is final'}{payment.unchargedCents > 0 && ` · test tip, ${money(payment.unchargedCents)} not charged`}</span></div>
     <input className="field-input tip-input" aria-label={`Tip for ${payment.label}`} type="number" min={0} max={10000} step={0.01} required disabled={charged} value={tip} onChange={(event) => setTip(event.target.value)} />
     <button className="button small" data-testid={`save-tip-${payment.id}`} disabled={adjust.isPending || tip === '' || charged || (!payment.held && cents === payment.tipCents)}>{payment.held ? 'Charge with tip' : 'Save tip'}</button>
   </form>;

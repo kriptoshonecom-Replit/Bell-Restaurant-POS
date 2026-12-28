@@ -111,6 +111,7 @@ router.get("/admin/closed-checks", async (_req, res): Promise<void> => {
     amountCents: payment.amountCents,
     tipCents: payment.tipCents,
     held: payment.held,
+    unchargedCents: payment.unchargedCents,
     paidAt: payment.createdAt.toISOString(),
   })));
 });
@@ -126,6 +127,11 @@ router.post("/admin/payments/:paymentId/tip", async (req, res): Promise<void> =>
   else await db.update(posPayments).set({ tipCents }).where(eq(posPayments.id, row.payment.id));
   const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
   await audit(staffOf(res).id, "tip", row.orderId, `${row.label}: tip ${money(row.payment.tipCents)} to ${money(tipCents)}`);
+  const uncharged = card ? (await db.select().from(posPayments).where(eq(posPayments.id, row.payment.id)))[0].unchargedCents : 0;
+  if (uncharged) {
+    res.json({ message: `Practice mode: ${row.label} card charged ${money(row.payment.amountCents + tipCents - uncharged)}. Tip ${money(tipCents)} recorded, but ${money(uncharged)} is a test tip and was not charged.` });
+    return;
+  }
   res.json({ message: card ? `${row.label}: card charged ${money(row.payment.amountCents + tipCents)}, including ${money(tipCents)} tip.` : `${row.label} tip is now ${money(tipCents)}.` });
 });
 

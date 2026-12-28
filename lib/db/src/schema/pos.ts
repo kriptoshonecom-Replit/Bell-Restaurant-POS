@@ -209,6 +209,8 @@ export const posPayments = pgTable(
     message: text("message").notNull(),
     // A card amount that is authorized but not yet charged, so a tip can still be added.
     held: boolean("held").notNull().default(false),
+    // Sandbox practice: the part of the tip that Stripe would not let us charge.
+    unchargedCents: integer("uncharged_cents").notNull().default(0),
     // Which part of a split bill this payment covered.
     split: jsonb("split").$type<PosSplit>(),
     createdAt: timestamp("created_at", { withTimezone: true })
