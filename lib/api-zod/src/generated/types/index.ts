@@ -26,6 +26,7 @@ export * from './menuModifierGroup';
 export * from './menuModifierGroupSelectionMode';
 export * from './menuModifierOption';
 export * from './message';
+export * from './modifierChangeInput';
 export * from './modifierSelection';
 export * from './openTableInput';
 export * from './orderItemInput';

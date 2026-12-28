@@ -14,7 +14,7 @@ import {
   useAddPosOrderItem, useCreateQuickOrder, useGetPosBootstrap, useGetTableOrder,
   getGetOrderQueryKey, useGetOrder, useChangeRole, useClockIn, useClockOut, useReleaseOrder, useSignIn, useTransferTables, useUpdateTableGroups,
   useOpenPosTable, useRemovePosOrderItem, useSendPosOrder,
-  useSimulatePosPayment, useGetTerminalStatus, getGetTerminalStatusQueryKey,
+  useDuplicateOrderItem, useSimulatePosPayment, useGetTerminalStatus, getGetTerminalStatusQueryKey,
 } from '@workspace/api-client-react';
 import type { MenuItem, PaymentTransaction, PosOrder, PosOrderItem, PosTable } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,6 +28,8 @@ import { CardTerminal } from '@/card-terminal';
 import { ApprovalDialog, type Approval } from '@/approval-dialog';
 import { ManagerScreen } from '@/manager';
 import Kitchen from '@/kitchen';
+import { TicketLines } from '@/ticket-lines';
+import { LineDialog } from '@/line-dialog';
 import { errorText, money, setToken } from '@/session';
 
 const queryClient = new QueryClient();
@@ -123,8 +125,8 @@ function Home() {
   const [notice, setNotice] = useState('');
   const [menuSearch, setMenuSearch] = useState('');
   const [screen, setScreen] = useState<'floor' | 'order'>('floor');
-  const [modifierItem, setModifierItem] = useState<MenuItem | null>(null);
-  const [modifierSelections, setModifierSelections] = useState<Record<string, string[]>>({});
+  const [openLineId, setOpenLineId] = useState<string | null>(null);
+  const duplicateMutation = useDuplicateOrderItem();
   const [pin, setPin] = useState('');
   const cardWedgeBuffer = useRef('');
   const [loginError, setLoginError] = useState('');
@@ -279,7 +281,7 @@ function Home() {
     setClockOutBlocked(false);
     setOpenDialog(false);
     setQuickDialog(false);
-    setModifierItem(null);
+    setOpenLineId(null);
     setTerminalOpen(false);
     setApproval(null);
     setManagerOpen(false);
@@ -510,11 +512,11 @@ function Home() {
       onError: (error) => setNotice(errorText(error, 'Could not start the order. Try again.')),
     });
   };
-  const addMenuItem = (item: MenuItem, modifierOptionIds: string[] = []) => {
+  const addMenuItem = (item: MenuItem) => {
     if (!currentOrder) return;
     addItemMutation.mutate({
       orderId: currentOrder.id,
-      data: { menuItemId: item.id, seatNumber: activeSeat, quantity: 1, ...(modifierOptionIds.length ? { modifierOptionIds } : {}) },
+      data: { menuItemId: item.id, seatNumber: activeSeat, quantity: 1 },
     }, {
       onSuccess: () => {
         refreshOrder();
@@ -523,34 +525,16 @@ function Home() {
       onError: (error) => setNotice(errorText(error, `Couldn't add ${item.name}. Please retry.`)),
     });
   };
-  const requestMenuItem = (item: MenuItem) => {
-    if (item.modifierGroups?.length) {
-      setModifierItem(item);
-      setModifierSelections({});
-    } else {
-      addMenuItem(item);
-    }
-  };
-  const toggleModifierOption = (groupId: string, optionId: string, mode: 'single' | 'multiple') => {
-    setModifierSelections((current) => {
-      const selected = current[groupId] ?? [];
-      const next = mode === 'single'
-        ? (selected.includes(optionId) ? [] : [optionId])
-        : (selected.includes(optionId) ? selected.filter((id) => id !== optionId) : [...selected, optionId]);
-      return { ...current, [groupId]: next };
+  const duplicateItem = (item: PosOrderItem) => {
+    duplicateMutation.mutate({ orderId: item.orderId, itemId: item.id }, {
+      onSuccess: () => {
+        refreshOrder();
+        setNotice(`${item.name} duplicated.`);
+      },
+      onError: (error) => setNotice(errorText(error, 'This item could not be duplicated.')),
     });
   };
-  const selectedModifierIds = modifierItem?.modifierGroups.flatMap((group) => modifierSelections[group.id] ?? []) ?? [];
-  const modifierExtra = modifierItem?.modifierGroups.reduce((sum, group) =>
-    sum + group.options.filter((option) => (modifierSelections[group.id] ?? []).includes(option.id)).reduce((groupSum, option) => groupSum + option.priceCents, 0), 0,
-  ) ?? 0;
-  const requiredModifiersComplete = Boolean(modifierItem?.modifierGroups.filter((group) => group.required).every((group) => (modifierSelections[group.id] ?? []).length > 0));
-  const confirmModifiers = () => {
-    if (!modifierItem || !requiredModifiersComplete) return;
-    addMenuItem(modifierItem, selectedModifierIds);
-    setModifierItem(null);
-    setModifierSelections({});
-  };
+  const openLine = orderItems.find((item) => item.id === openLineId) ?? null;
   const removeItem = (item: PosOrderItem) => {
     removeMutation.mutate({ orderId: item.orderId, itemId: item.id }, {
       onSuccess: refreshOrder,
@@ -807,7 +791,7 @@ function Home() {
             <aside className="ticket-sheet" data-testid="order-ticket">
               <div className="ticket-titlebar">
                 <div><div className="ticket-overline">ACTIVE TICKET</div><h2>{currentOrder.label}</h2></div>
-                <span className="ticket-count">{orderItems.length} {orderItems.length === 1 ? 'item' : 'items'}</span>
+                <span className="ticket-count">{liveItems.reduce((sum, item) => sum + item.quantity, 0)} {liveItems.length === 1 ? 'item' : 'items'}</span>
               </div>
               <div className="seat-assignment">
                 <div className="ticket-section-label">Assign to seat or table</div>
@@ -819,13 +803,8 @@ function Home() {
                     const seatItems = orderItems.filter((item) => item.seatNumber === seat);
                     if (!seatItems.length) return null;
                     return <section className="ticket-seat-group" key={seat} data-testid={`ticket-seat-${seat}`}>
-                      <div className="ticket-seat-heading"><span className="seat-marker" />{seat === 0 ? 'Table · shared' : `Seat ${seat}`}<span>{seatItems.length}</span></div>
-                      {seatItems.map((item) => <div className={`ticket-line ${item.status === 'voided' ? 'voided' : ''}`} key={item.id} data-testid={`order-item-${item.id}`}>
-                        <div className="ticket-line-main"><div className="ticket-line-name">{item.quantity} × {item.name}</div><div className="ticket-line-price">{money((item.unitPriceCents + item.modifierPriceCents) * item.quantity)}</div></div>
-                        {item.modifierSelections?.length > 0 && <div className="line-modifiers">{item.modifierSelections.map((modifier) => modifier.optionName).join(' · ')}{item.modifierPriceCents > 0 ? ` · +${money(item.modifierPriceCents)}` : ' · included'}</div>}
-                        {item.notes && <div className="line-modifiers">{item.notes}</div>}
-                        <div className="ticket-line-bottom"><span>{item.status === 'new' ? 'Not sent' : item.status === 'voided' ? 'Voided' : 'Sent'}</span>{item.status === 'sent' && !partPaid && <button className="remove-line" data-testid={`void-item-${item.id}`} onClick={() => setApproval({ kind: 'void', item })}>Void</button>}{item.status === 'new' && <button className="remove-line" aria-label={`Remove ${item.name}`} data-testid={`remove-item-${item.id}`} onClick={() => removeItem(item)}><Trash2 size={15} /> Remove</button>}</div>
-                      </div>)}
+                      <div className="ticket-seat-heading"><span className="seat-marker" />{seat === 0 ? 'Table · shared' : `Seat ${seat}`}<span>{seatItems.reduce((sum, item) => sum + (item.status === 'voided' ? 0 : item.quantity), 0)}</span></div>
+                      <TicketLines items={seatItems} locked={partPaid} onOpen={(item) => setOpenLineId(item.id)} onDuplicate={duplicateItem} />
                     </section>;
                   })}
               </div>
@@ -854,8 +833,8 @@ function Home() {
               <div className="category-scroll menu-categories" aria-label="Menu categories">{categories.map((name) => <button key={name} className={`category-chip ${category === name ? 'active' : ''}`} data-testid={`filter-category-${name.toLowerCase().replace(/\W+/g, '-')}`} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}</div>
               {waiting ? <div className="menu-grid-loading" aria-label="Loading menu">{Array.from({ length: 12 }, (_, index) => <div className="menu-skeleton" key={index} />)}</div> :
                 loadError ? <div className="menu-error" role="alert">Menu couldn't load. <button className="button small" data-testid="button-retry-menu" onClick={() => void bootstrap.refetch()}>Retry</button></div> :
-                <div className="menu-grid" data-testid="menu-list">{menuItems.map((item, index) => <button key={item.id} className="menu-tile" disabled={!item.available || busy || currentOrder.status === 'paid'} data-testid={`menu-item-${item.id}`} onClick={() => requestMenuItem(item)}>
-                  <span className="menu-tile-index">{String(index + 1).padStart(2, '0')}</span><span className="menu-tile-category">{item.category}</span><span className="menu-tile-name">{item.name}</span><span className="menu-tile-description">{item.description}</span><span className="menu-tile-bottom"><span>{item.modifierGroups?.length ? 'Customize' : item.station}</span><strong>{money(item.priceCents)}</strong></span>
+                <div className="menu-grid" data-testid="menu-list">{menuItems.map((item, index) => <button key={item.id} className="menu-tile" disabled={!item.available || busy || currentOrder.status === 'paid'} data-testid={`menu-item-${item.id}`} onClick={() => addMenuItem(item)}>
+                  <span className="menu-tile-index">{String(index + 1).padStart(2, '0')}</span><span className="menu-tile-category">{item.category}</span><span className="menu-tile-name">{item.name}</span><span className="menu-tile-description">{item.description}</span><span className="menu-tile-bottom"><span>{item.station}</span><strong>{money(item.priceCents)}</strong></span>
                 </button>)}{menuItems.length === 0 && <div className="menu-empty">No items match this view.<br />Try a different category or search.</div>}</div>}
             </section>
           </div>
@@ -885,7 +864,12 @@ function Home() {
 
       {quickDialog && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuickDialog(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="quick-modal-title"><div className="dialog-head"><div><h2 id="quick-modal-title">Start a quick order</h2><div className="dialog-copy">Counter service or packed to go — choose the flow.</div></div><button className="close-button" data-testid="button-close-quick-dialog" onClick={() => setQuickDialog(false)} aria-label="Close"><X size={15} /></button></div><label className="field-label" htmlFor="quick-mode">Order type</label><select id="quick-mode" className="field-select" data-testid="select-quick-mode" value={quickMode} onChange={(event) => setQuickMode(event.target.value as 'quick_service' | 'takeaway')}><option value="quick_service">Quick service · dine in</option><option value="takeaway">Takeaway · to go</option></select><label className="field-label" htmlFor="quick-guests">Guest count</label><input id="quick-guests" className="field-input" type="number" min={1} max={20} data-testid="input-quick-guests" value={guestCount} onChange={(event) => setGuestCount(Math.max(1, Math.min(20, Number(event.target.value) || 1)))} /><div className="dialog-actions"><button className="button" data-testid="button-cancel-quick-order" onClick={() => setQuickDialog(false)}>Cancel</button><button className="button primary" data-testid="button-create-quick-order" onClick={startQuickOrder} disabled={createQuickMutation.isPending}>{createQuickMutation.isPending ? 'Starting…' : 'Start order'} <Plus size={14} /></button></div></section></div>}
 
-      {modifierItem && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModifierItem(null); }}><section className="dialog modifier-dialog" role="dialog" aria-modal="true" aria-labelledby="modifier-title"><div className="dialog-head"><div><div className="eyebrow" style={{ marginBottom: 6 }}>Customize item</div><h2 id="modifier-title">{modifierItem.name}</h2><div className="dialog-copy">{money(modifierItem.priceCents)} base · assigned to {seatName(activeSeat)}</div></div><button className="close-button" data-testid="button-close-modifiers" onClick={() => setModifierItem(null)} aria-label="Close modifiers"><X size={18} /></button></div><div className="modifier-body">{modifierItem.modifierGroups.map((group) => <section className="modifier-group" key={group.id} data-testid={`modifier-group-${group.id}`}><div className="modifier-group-head"><div><div className="modifier-group-title">{group.name}</div><div className="modifier-group-hint">{group.selectionMode === 'single' ? 'Choose one' : 'Choose any that apply'} · {group.required ? 'Required' : 'Optional'}</div></div>{group.required && <span className="required-tag">Required</span>}</div>{group.options.map((option) => { const chosen = (modifierSelections[group.id] ?? []).includes(option.id); return <button key={option.id} className={`modifier-option ${group.selectionMode === 'multiple' ? 'multiple' : ''} ${chosen ? 'selected' : ''}`} type="button" aria-pressed={chosen} data-testid={`modifier-option-${option.id}`} onClick={() => toggleModifierOption(group.id, option.id, group.selectionMode)}><span className="option-indicator">{chosen && <Check size={13} />}</span><span className="option-name">{option.name}</span><span className="option-price">{option.priceCents ? `+${money(option.priceCents)}` : 'Included'}</span></button>; })}</section>)}</div><div className="modifier-footer"><div className="modifier-total"><span>Item total</span><strong>{money(modifierItem.priceCents + modifierExtra)}</strong></div><div className="dialog-actions"><button className="button" data-testid="button-cancel-modifiers" onClick={() => setModifierItem(null)}>Cancel</button><button className="button primary" data-testid="button-add-customized-item" onClick={confirmModifiers} disabled={!requiredModifiersComplete || busy || currentOrder?.status === 'paid'}>Add to {seatName(activeSeat).toLowerCase()} · {money(modifierItem.priceCents + modifierExtra)} <Plus size={16} /></button></div></div></section></div>}
+      {openLine && <LineDialog key={openLine.id} item={openLine} menuItem={data?.menuItems.find((item) => item.id === openLine.menuItemId)} seatLabel={seatName(openLine.seatNumber)} locked={partPaid}
+        onClose={() => setOpenLineId(null)}
+        onSaved={() => { setOpenLineId(null); setNotice(`${openLine.name} updated.`); refreshOrder(); }}
+        onDuplicate={() => { setOpenLineId(null); duplicateItem(openLine); }}
+        onRemove={() => { setOpenLineId(null); removeItem(openLine); }}
+        onVoid={() => { setOpenLineId(null); setApproval({ kind: 'void', item: openLine }); }} />}
 
       {terminalOpen && currentOrder && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !cardPending) setTerminalOpen(false); }}>
         <section className="dialog wide" role="dialog" aria-modal="true" aria-labelledby="terminal-title">

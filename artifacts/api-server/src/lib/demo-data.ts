@@ -29,6 +29,7 @@ const steakModifiers: PosMenuModifierGroup[] = [
     name: "How would you like it cooked?",
     required: true,
     selectionMode: "single",
+    defaultOptionId: "medium",
     options: [
       { id: "rare", name: "Rare", priceCents: 0 },
       { id: "medium-rare", name: "Medium rare", priceCents: 0 },
@@ -81,6 +82,7 @@ const drinkModifiers: PosMenuModifierGroup[] = [
     name: "Size",
     required: true,
     selectionMode: "single",
+    defaultOptionId: "regular",
     options: [
       { id: "regular", name: "Regular", priceCents: 0 },
       { id: "large", name: "Large", priceCents: 100 },
@@ -105,6 +107,7 @@ const saladModifiers: PosMenuModifierGroup[] = [
     name: "Dressing",
     required: true,
     selectionMode: "single",
+    defaultOptionId: "house-dressing",
     options: [
       { id: "house-dressing", name: "House dressing", priceCents: 0 },
       { id: "caesar-dressing", name: "Caesar dressing", priceCents: 0 },
@@ -187,6 +190,7 @@ const demoMenuItems: {
         name: "Side",
         required: true,
         selectionMode: "single",
+        defaultOptionId: "spring-greens",
         options: [
           { id: "spring-greens", name: "Spring greens", priceCents: 0 },
           { id: "fries", name: "Rosemary fries", priceCents: 0 },
@@ -281,6 +285,7 @@ const demoMenuItems: {
       name: "Pour",
       required: true,
       selectionMode: "single",
+      defaultOptionId: "wine-glass",
       options: [
         { id: "wine-glass", name: "Glass", priceCents: 0 },
         { id: "wine-bottle", name: "Bottle", priceCents: 4400 },
@@ -293,6 +298,7 @@ const demoMenuItems: {
       name: "Size",
       required: true,
       selectionMode: "single",
+      defaultOptionId: "beer-half",
       options: [
         { id: "beer-half", name: "Half pint", priceCents: 0 },
         { id: "beer-pint", name: "Pint", priceCents: 350 },

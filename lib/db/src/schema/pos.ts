@@ -21,6 +21,8 @@ export type PosMenuModifierGroup = {
   name: string;
   required: boolean;
   selectionMode: "single" | "multiple";
+  /** Applied to a required group when an item is added with one tap. */
+  defaultOptionId?: string;
   options: PosMenuModifierOption[];
 };
 

@@ -601,3 +601,8 @@ export interface DeviceInput {
   address: string;
 }
 
+export interface ModifierChangeInput {
+  /** @maxItems 16 */
+  modifierOptionIds: string[];
+}
+

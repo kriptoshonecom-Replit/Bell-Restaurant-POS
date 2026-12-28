@@ -3,6 +3,9 @@ import { Router, type IRouter } from "express";
 import {
   AddPosOrderItemBody,
   AddPosOrderItemParams,
+  ChangeItemModifiersBody,
+  ChangeItemModifiersParams,
+  DuplicateOrderItemParams,
   CreateQuickOrderBody,
   GetOrderParams,
   GetTableOrderParams,
@@ -20,12 +23,32 @@ import {
   VoidOrderItemBody,
   VoidOrderItemParams,
 } from "@workspace/api-zod";
-import { db, posDevices, posMenuItems, posOrderItems, posOrders, posPayments, posStaff, posTables, type PosModifierSelection } from "@workspace/db";
+import { db, posDevices, posMenuItems, posOrderItems, posOrders, posPayments, posStaff, posTables, type PosMenuModifierGroup, type PosModifierSelection } from "@workspace/db";
 import { audit, findByCode, randomUUID, Refusal, requireManagerCode, requireStaff, shiftOf, staffOf } from "../lib/auth";
 import { ensureDemoData } from "../lib/demo-data";
 import { activeStatuses, activeTableOrder, editableOrder, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item } from "../lib/orders";
 
 const router: IRouter = Router();
+
+/** Validates the chosen options; optionally fills unanswered required groups with their defaults. */
+function chooseModifiers(groups: PosMenuModifierGroup[], ids: string[], useDefaults: boolean): PosModifierSelection[] {
+  const wanted = new Set(ids);
+  if (wanted.size !== ids.length) throw new Refusal("Modifier choices cannot be repeated.", 400);
+  let matched = 0;
+  const selections = groups.flatMap((group) => {
+    let chosen = group.options.filter((option) => wanted.has(option.id));
+    matched += chosen.length;
+    if (group.required && chosen.length === 0) {
+      if (!useDefaults) throw new Refusal(`Choose an option for ${group.name}`, 400);
+      chosen = [group.options.find((option) => option.id === group.defaultOptionId) ?? group.options[0]];
+    }
+    if (group.selectionMode === "single" && chosen.length > 1) throw new Refusal(`Choose only one option for ${group.name}`, 400);
+    return chosen.map((option) => ({ groupId: group.id, groupName: group.name, optionId: option.id, optionName: option.name, priceCents: option.priceCents }));
+  });
+  if (matched !== wanted.size) throw new Refusal("One or more modifier choices are invalid.", 400);
+  return selections;
+}
+const priceOf = (selections: PosModifierSelection[]) => selections.reduce((sum, selection) => sum + selection.priceCents, 0);
 router.use("/pos", requireStaff);
 
 function itemDto(item: Item) {
@@ -207,39 +230,7 @@ router.post("/pos/orders/:orderId/items", async (req, res): Promise<void> => {
     .where(and(eq(posMenuItems.id, body.data.menuItemId), eq(posMenuItems.available, true)));
   if (!menuItem) throw new Refusal("Menu item not found or unavailable.", 404);
 
-  const selectedIds = body.data.modifierOptionIds ?? [];
-  const selectedIdSet = new Set(selectedIds);
-  if (selectedIdSet.size !== selectedIds.length) {
-    res.status(400).json({ error: "Modifier choices cannot be repeated" });
-    return;
-  }
-  const selections: PosModifierSelection[] = [];
-  for (const group of menuItem.modifierGroups) {
-    const chosen = group.options.filter((option) =>
-      selectedIdSet.has(option.id),
-    );
-    if (group.required && chosen.length === 0) {
-      res.status(400).json({ error: `Choose an option for ${group.name}` });
-      return;
-    }
-    if (group.selectionMode === "single" && chosen.length > 1) {
-      res.status(400).json({ error: `Choose only one option for ${group.name}` });
-      return;
-    }
-    selections.push(
-      ...chosen.map((option) => ({
-        groupId: group.id,
-        groupName: group.name,
-        optionId: option.id,
-        optionName: option.name,
-        priceCents: option.priceCents,
-      })),
-    );
-  }
-  if (selectedIdSet.size !== selections.length) {
-    res.status(400).json({ error: "One or more modifier choices are invalid" });
-    return;
-  }
+  const selections = chooseModifiers(menuItem.modifierGroups, body.data.modifierOptionIds ?? [], true);
   const [item] = await db
     .insert(posOrderItems)
     .values({
@@ -251,12 +242,56 @@ router.post("/pos/orders/:orderId/items", async (req, res): Promise<void> => {
       seatNumber: body.data.seatNumber,
       quantity: body.data.quantity,
       unitPriceCents: menuItem.priceCents,
-      modifierPriceCents: selections.reduce((sum, selection) => sum + selection.priceCents, 0),
+      modifierPriceCents: priceOf(selections),
       modifierSelections: selections,
       notes: body.data.notes ?? "",
     })
     .returning();
   res.status(201).json(itemDto(item));
+});
+
+router.post("/pos/orders/:orderId/items/:itemId/modifiers", async (req, res): Promise<void> => {
+  const { orderId, itemId } = parse(ChangeItemModifiersParams, req.params);
+  const body = parse(ChangeItemModifiersBody, req.body);
+  const { items } = await editableOrder(orderId, staffOf(res));
+  const item = items.find((entry) => entry.id === itemId);
+  if (!item) throw new Refusal("Order item not found.", 404);
+  if (item.status !== "new") throw new Refusal("The kitchen already has this item. Void it and add it again.");
+  const [menuItem] = await db.select().from(posMenuItems).where(eq(posMenuItems.id, item.menuItemId));
+  const selections = chooseModifiers(menuItem.modifierGroups, body.modifierOptionIds, false);
+  const [updated] = await db
+    .update(posOrderItems)
+    .set({ modifierSelections: selections, modifierPriceCents: priceOf(selections) })
+    .where(and(eq(posOrderItems.id, itemId), eq(posOrderItems.status, "new")))
+    .returning();
+  if (!updated) throw new Refusal("This item was just sent.");
+  res.json(itemDto(updated));
+});
+
+router.post("/pos/orders/:orderId/items/:itemId/duplicate", async (req, res): Promise<void> => {
+  const { orderId, itemId } = parse(DuplicateOrderItemParams, req.params);
+  const { items } = await editableOrder(orderId, staffOf(res));
+  const source = items.find((entry) => entry.id === itemId);
+  if (!source || source.status === "voided") throw new Refusal("Order item not found.", 404);
+  const [menuItem] = await db.select().from(posMenuItems).where(and(eq(posMenuItems.id, source.menuItemId), eq(posMenuItems.available, true)));
+  if (!menuItem) throw new Refusal("This item is no longer available.");
+  const [copy] = await db
+    .insert(posOrderItems)
+    .values({
+      id: `line-${randomUUID()}`,
+      orderId,
+      menuItemId: source.menuItemId,
+      name: source.name,
+      station: source.station,
+      seatNumber: source.seatNumber,
+      quantity: source.quantity,
+      unitPriceCents: source.unitPriceCents,
+      modifierPriceCents: source.modifierPriceCents,
+      modifierSelections: source.modifierSelections,
+      notes: source.notes,
+    })
+    .returning();
+  res.json(itemDto(copy));
 });
 
 router.delete("/pos/orders/:orderId/items/:itemId", async (req, res): Promise<void> => {

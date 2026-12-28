@@ -36,6 +36,7 @@ import type {
   LoginInput,
   ManagerInput,
   Message,
+  ModifierChangeInput,
   OpenTableInput,
   OrderItemInput,
   PaymentSimulationInput,
@@ -1715,6 +1716,155 @@ export const useUpdateTableGroups = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getUpdateTableGroupsMutationOptions(options), queryClient);
+    }
+
+export const getChangeItemModifiersUrl = (orderId: string,
+    itemId: string,) => {
+
+
+
+
+  return `/api/pos/orders/${orderId}/items/${itemId}/modifiers`
+}
+
+/**
+ * @summary changeItemModifiers
+ */
+export const changeItemModifiers = async (orderId: string,
+    itemId: string,
+    modifierChangeInput: ModifierChangeInput, options?: Parameters<typeof customFetch>[1]): Promise<PosOrderItem> => {
+
+  return customFetch<PosOrderItem>(getChangeItemModifiersUrl(orderId,itemId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(modifierChangeInput)
+  }
+);}
+
+
+
+
+
+export const getChangeItemModifiersMutationKey = () => ['changeItemModifiers'] as const;
+
+export const getChangeItemModifiersMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeItemModifiers>>, TError,ChangeItemModifiersMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeItemModifiers>>, TError,ChangeItemModifiersMutationVariables, TContext> => {
+
+const mutationKey = getChangeItemModifiersMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeItemModifiers>>, ChangeItemModifiersMutationVariables> = (props) => {
+          const {orderId,itemId,data} = props ?? {};
+
+          return  changeItemModifiers(orderId,itemId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeItemModifiersMutationResult = NonNullable<Awaited<ReturnType<typeof changeItemModifiers>>>
+    export type ChangeItemModifiersMutationBody = BodyType<ModifierChangeInput>
+    export type ChangeItemModifiersMutationError = ErrorType<unknown>
+    export type ChangeItemModifiersMutationVariables = {orderId: string;itemId: string;data: BodyType<ModifierChangeInput>}
+
+    /** @summary changeItemModifiers */
+export const useChangeItemModifiers = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeItemModifiers>>, TError,ChangeItemModifiersMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeItemModifiers>>,
+        TError,
+        ChangeItemModifiersMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeItemModifiersMutationOptions(options), queryClient);
+    }
+
+export const getDuplicateOrderItemUrl = (orderId: string,
+    itemId: string,) => {
+
+
+
+
+  return `/api/pos/orders/${orderId}/items/${itemId}/duplicate`
+}
+
+/**
+ * @summary duplicateOrderItem
+ */
+export const duplicateOrderItem = async (orderId: string,
+    itemId: string, options?: Parameters<typeof customFetch>[1]): Promise<PosOrderItem> => {
+
+  return customFetch<PosOrderItem>(getDuplicateOrderItemUrl(orderId,itemId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getDuplicateOrderItemMutationKey = () => ['duplicateOrderItem'] as const;
+
+export const getDuplicateOrderItemMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof duplicateOrderItem>>, TError,DuplicateOrderItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof duplicateOrderItem>>, TError,DuplicateOrderItemMutationVariables, TContext> => {
+
+const mutationKey = getDuplicateOrderItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof duplicateOrderItem>>, DuplicateOrderItemMutationVariables> = (props) => {
+          const {orderId,itemId} = props ?? {};
+
+          return  duplicateOrderItem(orderId,itemId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DuplicateOrderItemMutationResult = NonNullable<Awaited<ReturnType<typeof duplicateOrderItem>>>
+
+    export type DuplicateOrderItemMutationError = ErrorType<unknown>
+    export type DuplicateOrderItemMutationVariables = {orderId: string;itemId: string}
+
+    /** @summary duplicateOrderItem */
+export const useDuplicateOrderItem = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof duplicateOrderItem>>, TError,DuplicateOrderItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof duplicateOrderItem>>,
+        TError,
+        DuplicateOrderItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDuplicateOrderItemMutationOptions(options), queryClient);
     }
 
 export const getVoidOrderItemUrl = (orderId: string,
