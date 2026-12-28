@@ -68,3 +68,6 @@
 .menu-admin-groups > .button { align-self:flex-start; }
 .menu-subcategories { margin-top:-4px; }
 @media(max-width:1000px) { .menu-admin { flex:none; } .menu-admin-body { grid-template-columns:1fr; } .menu-admin-panel { overflow:visible; } }
+.table-list-tools { display:flex; gap:8px; margin-bottom:8px; }
+.table-list-tools .field-select { flex:1; min-width:0; margin:0; }
+.table-list-tools .button { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
