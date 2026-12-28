@@ -21,4 +21,6 @@ export interface PosOrderItem {
   notes: string;
   status: PosOrderItemStatus;
   held: boolean;
+  /** @nullable */
+  taxRateBps: number | null;
 }

@@ -5,6 +5,111 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+export interface Saved {
+  message: string;
+  id: string;
+}
+
+export interface Menu {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+export interface MenuCategory {
+  id: string;
+  menuId: string;
+  /** @nullable */
+  parentId: string | null;
+  name: string;
+}
+
+export interface ProductGroup {
+  id: string;
+  name: string;
+  /** @nullable */
+  taxRateBps: number | null;
+}
+
+export type MenuModifierGroupSelectionMode = typeof MenuModifierGroupSelectionMode[keyof typeof MenuModifierGroupSelectionMode];
+
+
+export const MenuModifierGroupSelectionMode = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
+export interface MenuModifierOption {
+  id: string;
+  name: string;
+  /** @minimum 0 */
+  priceCents: number;
+}
+
+export interface MenuModifierGroup {
+  id: string;
+  name: string;
+  required: boolean;
+  selectionMode: MenuModifierGroupSelectionMode;
+  defaultOptionId?: string;
+  options: MenuModifierOption[];
+}
+
+export interface MenuItem {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  priceCents: number;
+  station: string;
+  available: boolean;
+  modifierGroups: MenuModifierGroup[];
+  sku: string;
+  categoryId: string;
+  groupId: string;
+}
+
+export interface MenuSetup {
+  menus: Menu[];
+  categories: MenuCategory[];
+  groups: ProductGroup[];
+  items: MenuItem[];
+}
+
+export interface MenuInput {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  name: string;
+  active: boolean;
+}
+
+export interface CategoryInput {
+  menuId: string;
+  /** @nullable */
+  parentId: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  name: string;
+}
+
+export interface ProductGroupInput {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  name: string;
+  /**
+     * @minimum 0
+     * @maximum 4000
+     * @nullable
+     */
+  taxRateBps: number | null;
+}
+
 export interface AdminSignInInput {
   /**
      * @minLength 8
@@ -304,41 +409,6 @@ export interface PosTable {
   heldCount: number;
 }
 
-export type MenuModifierGroupSelectionMode = typeof MenuModifierGroupSelectionMode[keyof typeof MenuModifierGroupSelectionMode];
-
-
-export const MenuModifierGroupSelectionMode = {
-  single: 'single',
-  multiple: 'multiple',
-} as const;
-
-export interface MenuModifierOption {
-  id: string;
-  name: string;
-  /** @minimum 0 */
-  priceCents: number;
-}
-
-export interface MenuModifierGroup {
-  id: string;
-  name: string;
-  required: boolean;
-  selectionMode: MenuModifierGroupSelectionMode;
-  defaultOptionId?: string;
-  options: MenuModifierOption[];
-}
-
-export interface MenuItem {
-  id: string;
-  name: string;
-  category: string;
-  description: string;
-  priceCents: number;
-  station: string;
-  available: boolean;
-  modifierGroups: MenuModifierGroup[];
-}
-
 export interface PosSummary {
   openTables: number;
   covers: number;
@@ -428,6 +498,7 @@ export interface PosOrder {
   paidItemIds: string[];
   heldCount: number;
   itemCount: number;
+  taxRateBps: number;
 }
 
 export interface ActiveServer {
@@ -445,7 +516,8 @@ export interface ReadyOrder {
 
 export interface PosBootstrap {
   tables: PosTable[];
-  categories: string[];
+  categories: MenuCategory[];
+  menus: Menu[];
   menuItems: MenuItem[];
   summary: PosSummary;
   shiftSummary: ShiftSalesSummary;
@@ -557,6 +629,8 @@ export interface PosOrderItem {
   notes: string;
   status: PosOrderItemStatus;
   held: boolean;
+  /** @nullable */
+  taxRateBps: number | null;
 }
 
 export interface TableOrderSnapshot {
@@ -934,7 +1008,6 @@ export interface AdminOverview {
   staff: StaffRecord[];
   devices: Device[];
   jobs: PrintJob[];
-  menuItems: MenuItem[];
 }
 
 export interface AdminMenuItemInput {
@@ -944,10 +1017,12 @@ export interface AdminMenuItemInput {
      */
   name: string;
   /**
-     * @minLength 1
-     * @maxLength 50
+     * Blank gets the next free SKU
+     * @maxLength 32
      */
-  category: string;
+  sku: string;
+  categoryId: string;
+  groupId: string;
   /** @maxLength 240 */
   description: string;
   /**

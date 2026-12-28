@@ -20,14 +20,17 @@ export function totals(order: Order, items: Item[], payments: Payment[], storeTa
       ? Math.round((subtotalCents * order.discountValue) / 100)
       : order.discountKind === "amount" ? order.discountValue : 0,
   );
-  const taxCents = Math.round(((subtotalCents - discountCents) * (order.taxRateBps ?? storeTaxBps)) / 10_000);
+  const taxRateBps = order.taxRateBps ?? storeTaxBps;
+  // A discount lowers every line's taxable amount by the same share.
+  const taxed = items.reduce((sum, item) => sum + lineTotal(item) * (item.taxRateBps ?? taxRateBps), 0);
+  const taxCents = subtotalCents ? Math.round((taxed * (subtotalCents - discountCents)) / subtotalCents / 10_000) : 0;
   const totalCents = subtotalCents - discountCents + taxCents;
   const approved = payments.filter((payment) => payment.orderId === order.id && payment.status === "approved");
   const splits = approved.flatMap((payment) => payment.split ?? []);
   const paidCents = approved
     .reduce((sum, payment) => sum + payment.amountCents, 0);
   return {
-    subtotalCents, discountCents, taxCents, totalCents, paidCents, balanceCents: totalCents - paidCents,
+    taxRateBps, subtotalCents, discountCents, taxCents, totalCents, paidCents, balanceCents: totalCents - paidCents,
     splitKind: splits[0]?.kind ?? null,
     equalPaid: splits.filter((split) => split.kind === "equal").length,
     paidSeats: splits.flatMap((split) => (split.kind === "seat" && split.seat ? [split.seat] : [])),

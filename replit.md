@@ -30,7 +30,7 @@ Restaurant point of sale for table and quick service, starting with a seat-based
 
 ## Architecture decisions
 
-- Totals (discount, then one store-wide tax rate) are computed on the server. Split payments may not exceed the balance; a part-paid bill is locked.
+- Totals (discount, then tax per line: the product group rate or the store rate) are computed on the server. Split payments may not exceed the balance; a part-paid bill is locked.
 - Tables carry floor-plan coordinates and shape; menu items carry required/optional modifier groups with single/multiple choice rules.
 - Selected modifier labels and their added prices are saved with each order line so order totals and receipts use the same choice snapshot.
 - Simulated approvals are explicitly marked as simulator results and never represent real card processing.
@@ -79,6 +79,7 @@ The POS supports a manager-editable visual floor plan and menu, table and seat a
 
 - Back office (`/office`): only for the Bell administrator (the owner, who sets up businesses as a service), signed in with the `BELL_ADMIN_PIN` secret (8–32 digits). Business managers must not see it or have links to it; their only back-office API is the floor plan. Banners → stores → nodes. This installation runs one store (`is_current`); other stores are configuration only. Only the current store's tax rate and a paired node's name affect the POS; other store and node settings are saved but not applied. Banner values and locks are fixed in `lib/db/src/store-settings.ts`. Adding banners or stores is not built.
 - Floor plans: Floor design button in the rail, or back office → Floor design (current store only). `pos_floors` holds floors and decorations; `pos_tables.section` is the floor name. Designer and POS share the 48×30 grid in `lib/db/src/floor.ts`. Removing a table with past checks archives it; one with an open order cannot be removed.
+- Menu management (Manage store → Menu management, business managers): menus → categories → one level of sub-categories → items. Every item has a unique SKU (auto `SKU-0001` when blank) and a product group; a group may set its own tax rate, else the store rate. A group rate is snapshotted on the order line when added. Removed items are archived. Stock quantities and online ordering are not built.
 - Demo prices are illustrative; the tax rate starts at 0 until a manager sets it.
 - The current workspace did not expose a Stripe integration when the initial build started. Do not imply live card processing is active.
 - The Bell name has known same-category uses from a preliminary web search; trademark clearance remains unresolved.

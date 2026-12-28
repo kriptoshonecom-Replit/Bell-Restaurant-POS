@@ -7,6 +7,8 @@
  */
 import type { ActiveServer } from './activeServer';
 import type { Floor } from './floor';
+import type { Menu } from './menu';
+import type { MenuCategory } from './menuCategory';
 import type { MenuItem } from './menuItem';
 import type { PosActivity } from './posActivity';
 import type { PosOrder } from './posOrder';
@@ -17,7 +19,8 @@ import type { ShiftSalesSummary } from './shiftSalesSummary';
 
 export interface PosBootstrap {
   tables: PosTable[];
-  categories: string[];
+  categories: MenuCategory[];
+  menus: Menu[];
   menuItems: MenuItem[];
   summary: PosSummary;
   shiftSummary: ShiftSalesSummary;

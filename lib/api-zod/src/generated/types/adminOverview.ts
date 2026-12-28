@@ -6,7 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Device } from './device';
-import type { MenuItem } from './menuItem';
 import type { PrintJob } from './printJob';
 import type { StaffRecord } from './staffRecord';
 
@@ -15,5 +14,4 @@ export interface AdminOverview {
   staff: StaffRecord[];
   devices: Device[];
   jobs: PrintJob[];
-  menuItems: MenuItem[];
 }

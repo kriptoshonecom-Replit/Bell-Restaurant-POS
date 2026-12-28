@@ -1,8 +1,9 @@
 // Pure bill-splitting arithmetic, shared so the screen and the server always agree.
-export type SplitLine = { id: string; seatNumber: number; quantity: number; unitPriceCents: number; modifierPriceCents: number; status: string };
-export type SplitBill = { totalCents: number; balanceCents: number; guestCount: number; equalPaid: number; paidSeats: number[]; paidItemIds: string[] };
+export type SplitLine = { id: string; seatNumber: number; quantity: number; unitPriceCents: number; modifierPriceCents: number; status: string; taxRateBps?: number | null };
+export type SplitBill = { totalCents: number; balanceCents: number; guestCount: number; equalPaid: number; paidSeats: number[]; paidItemIds: string[]; taxRateBps?: number };
 
-const cents = (lines: SplitLine[]) => lines.reduce((sum, line) => sum + line.quantity * (line.unitPriceCents + line.modifierPriceCents), 0);
+// Each line weighs its price plus its tax, so checks stay right when groups are taxed differently.
+const weigh = (lines: SplitLine[], storeBps = 0) => lines.reduce((sum, line) => sum + line.quantity * (line.unitPriceCents + line.modifierPriceCents) * (10_000 + (line.taxRateBps ?? storeBps)), 0);
 const live = (lines: SplitLine[]) => lines.filter((line) => line.status !== "voided");
 
 /** Seats that still owe something. Shared items are divided evenly between all seats. */
@@ -15,6 +16,7 @@ export function seatsOwing(bill: SplitBill, lines: SplitLine[]): number[] {
 
 /** The amount for one check, including its part of any discount and tax. The last check takes the rounding. */
 export function splitCents(bill: SplitBill, lines: SplitLine[], split: { kind: "equal" | "seat" | "items"; seat?: number; itemIds?: string[] }): number {
+  const cents = (part: SplitLine[]) => weigh(part, bill.taxRateBps);
   const items = live(lines);
   const subtotal = cents(items);
   const share = (part: number) => Math.min(bill.balanceCents, subtotal ? Math.round((bill.totalCents * part) / subtotal) : 0);

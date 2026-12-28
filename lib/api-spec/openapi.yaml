@@ -723,58 +723,6 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
-  /admin/menu-items:
-    post:
-      operationId: createMenuItem
-      tags: [pos]
-      summary: Add a menu item
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/AdminMenuItemInput" }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Message" }
-  /admin/menu-items/{menuItemId}:
-    post:
-      operationId: updateMenuItem
-      tags: [pos]
-      summary: Update a menu item
-      parameters:
-        - { in: path, name: menuItemId, required: true, schema: { type: string } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/AdminMenuItemInput" }
-      responses:
-        "200":
-          description: Updated
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Message" }
-  /admin/menu-items/{menuItemId}/active:
-    post:
-      operationId: setMenuItemActive
-      tags: [pos]
-      summary: Change menu availability
-      parameters:
-        - { in: path, name: menuItemId, required: true, schema: { type: string } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/ActiveInput" }
-      responses:
-        "200":
-          description: Updated
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Message" }
   /admin/checks:
     get:
       operationId: listClosedChecks
@@ -1289,8 +1237,280 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/menu-setup:
+    get:
+      operationId: getMenuSetup
+      tags: [pos]
+      summary: getMenuSetup
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MenuSetup" }
+  /admin/menu-setup/menus:
+    post:
+      operationId: createMenu
+      tags: [pos]
+      summary: createMenu
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MenuInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/menus/{id}:
+    post:
+      operationId: updateMenu
+      tags: [pos]
+      summary: updateMenu
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MenuInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/menus/{id}/delete:
+    post:
+      operationId: deleteMenu
+      tags: [pos]
+      summary: deleteMenu
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/categories:
+    post:
+      operationId: createCategory
+      tags: [pos]
+      summary: createCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoryInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/categories/{id}:
+    post:
+      operationId: updateCategory
+      tags: [pos]
+      summary: updateCategory
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoryInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/categories/{id}/delete:
+    post:
+      operationId: deleteCategory
+      tags: [pos]
+      summary: deleteCategory
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/groups:
+    post:
+      operationId: createProductGroup
+      tags: [pos]
+      summary: createProductGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductGroupInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/groups/{id}:
+    post:
+      operationId: updateProductGroup
+      tags: [pos]
+      summary: updateProductGroup
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductGroupInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/groups/{id}/delete:
+    post:
+      operationId: deleteProductGroup
+      tags: [pos]
+      summary: deleteProductGroup
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/items:
+    post:
+      operationId: createMenuItem
+      tags: [pos]
+      summary: createMenuItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminMenuItemInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/items/{id}:
+    post:
+      operationId: updateMenuItem
+      tags: [pos]
+      summary: updateMenuItem
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminMenuItemInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/items/{id}/delete:
+    post:
+      operationId: deleteMenuItem
+      tags: [pos]
+      summary: deleteMenuItem
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/items/{id}/active:
+    post:
+      operationId: setMenuItemActive
+      tags: [pos]
+      summary: setMenuItemActive
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActiveInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
 components:
   schemas:
+    Saved:
+      type: object
+      properties:
+        message: { type: string }
+        id: { type: string }
+      required: [message, id]
+    Menu:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        active: { type: boolean }
+      required: [id, name, active]
+    MenuCategory:
+      type: object
+      properties:
+        id: { type: string }
+        menuId: { type: string }
+        parentId: { type: [string, "null"] }
+        name: { type: string }
+      required: [id, menuId, parentId, name]
+    ProductGroup:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        taxRateBps: { type: [integer, "null"] }
+      required: [id, name, taxRateBps]
+    MenuSetup:
+      type: object
+      properties:
+        menus: { type: array, items: { $ref: "#/components/schemas/Menu" } }
+        categories: { type: array, items: { $ref: "#/components/schemas/MenuCategory" } }
+        groups: { type: array, items: { $ref: "#/components/schemas/ProductGroup" } }
+        items: { type: array, items: { $ref: "#/components/schemas/MenuItem" } }
+      required: [menus, categories, groups, items]
+    MenuInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 50 }
+        active: { type: boolean }
+      required: [name, active]
+    CategoryInput:
+      type: object
+      properties:
+        menuId: { type: string }
+        parentId: { type: [string, "null"] }
+        name: { type: string, minLength: 1, maxLength: 50 }
+      required: [menuId, parentId, name]
+    ProductGroupInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 50 }
+        taxRateBps: { type: [integer, "null"], minimum: 0, maximum: 4000 }
+      required: [name, taxRateBps]
     AdminSignInInput:
       type: object
       properties:
@@ -1449,8 +1669,10 @@ components:
             $ref: "#/components/schemas/PosTable"
         categories:
           type: array
-          items:
-            type: string
+          items: { $ref: "#/components/schemas/MenuCategory" }
+        menus:
+          type: array
+          items: { $ref: "#/components/schemas/Menu" }
         menuItems:
           type: array
           items:
@@ -1476,7 +1698,7 @@ components:
         readyOrders:
           type: array
           items: { $ref: "#/components/schemas/ReadyOrder" }
-      required: [readyOrders, floors, tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders, servers]
+      required: [menus, readyOrders, floors, tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders, servers]
     PosTable:
       type: object
       properties:
@@ -1540,7 +1762,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/MenuModifierGroup"
-      required: [id, name, category, description, priceCents, station, available, modifierGroups]
+        sku: { type: string }
+        categoryId: { type: string }
+        groupId: { type: string }
+      required: [id, name, category, description, priceCents, station, available, modifierGroups, sku, categoryId, groupId]
     MenuModifierOption:
       type: object
       properties:
@@ -1665,7 +1890,8 @@ components:
           type: integer
         itemCount:
           type: integer
-      required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName, splitKind, equalPaid, paidSeats, paidItemIds, heldCount, itemCount]
+        taxRateBps: { type: integer }
+      required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName, splitKind, equalPaid, paidSeats, paidItemIds, heldCount, itemCount, taxRateBps]
     TipInput:
       type: object
       properties:
@@ -1749,7 +1975,8 @@ components:
           enum: [new, sent, voided]
         held:
           type: boolean
-      required: [id, orderId, menuItemId, name, seatNumber, quantity, unitPriceCents, modifierPriceCents, modifierSelections, notes, status, held]
+        taxRateBps: { type: [integer, "null"] }
+      required: [id, orderId, menuItemId, name, seatNumber, quantity, unitPriceCents, modifierPriceCents, modifierSelections, notes, status, held, taxRateBps]
     TableOrderSnapshot:
       type: object
       properties:
@@ -2030,19 +2257,20 @@ components:
         staff: { type: array, items: { $ref: "#/components/schemas/StaffRecord" } }
         devices: { type: array, items: { $ref: "#/components/schemas/Device" } }
         jobs: { type: array, items: { $ref: "#/components/schemas/PrintJob" } }
-        menuItems: { type: array, items: { $ref: "#/components/schemas/MenuItem" } }
-      required: [taxRateBps, staff, devices, jobs, menuItems]
+      required: [taxRateBps, staff, devices, jobs]
     AdminMenuItemInput:
       type: object
       properties:
         name: { type: string, minLength: 1, maxLength: 80 }
-        category: { type: string, minLength: 1, maxLength: 50 }
+        sku: { type: string, maxLength: 32, description: Blank gets the next free SKU }
+        categoryId: { type: string }
+        groupId: { type: string }
         description: { type: string, maxLength: 240 }
         priceCents: { type: integer, minimum: 0, maximum: 1000000 }
         station: { type: string, minLength: 1, maxLength: 60 }
         available: { type: boolean }
         modifierGroups: { type: array, items: { $ref: "#/components/schemas/MenuModifierGroup" } }
-      required: [name, category, description, priceCents, station, available, modifierGroups]
+      required: [name, sku, categoryId, groupId, description, priceCents, station, available, modifierGroups]
     StaffInput:
       type: object
       properties:

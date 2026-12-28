@@ -79,7 +79,17 @@ export const GetPosBootstrapResponse = zod.object({
   "locked": zod.boolean(),
   "heldCount": zod.int()
 })),
-  "categories": zod.array(zod.string()),
+  "categories": zod.array(zod.object({
+  "id": zod.string(),
+  "menuId": zod.string(),
+  "parentId": zod.string().nullable(),
+  "name": zod.string()
+})),
+  "menus": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "active": zod.boolean()
+})),
   "menuItems": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -99,7 +109,10 @@ export const GetPosBootstrapResponse = zod.object({
   "name": zod.string(),
   "priceCents": zod.int().min(getPosBootstrapResponseMenuItemsItemModifierGroupsItemOptionsItemPriceCentsMin)
 }))
-}))
+})),
+  "sku": zod.string(),
+  "categoryId": zod.string(),
+  "groupId": zod.string()
 })),
   "summary": zod.object({
   "openTables": zod.int(),
@@ -142,7 +155,8 @@ export const GetPosBootstrapResponse = zod.object({
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
-  "itemCount": zod.int()
+  "itemCount": zod.int(),
+  "taxRateBps": zod.int()
 })),
   "servers": zod.array(zod.object({
   "name": zod.string(),
@@ -208,7 +222,8 @@ export const CreateQuickOrderResponse = zod.object({
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
-  "itemCount": zod.int()
+  "itemCount": zod.int(),
+  "taxRateBps": zod.int()
 })
 
 
@@ -242,7 +257,8 @@ export const GetTableOrderResponse = zod.object({
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
-  "itemCount": zod.int()
+  "itemCount": zod.int(),
+  "taxRateBps": zod.int()
 }),zod.null()]),
   "items": zod.array(zod.object({
   "id": zod.string(),
@@ -262,7 +278,8 @@ export const GetTableOrderResponse = zod.object({
 })),
   "notes": zod.string(),
   "status": zod.enum(['new', 'sent', 'voided']),
-  "held": zod.boolean()
+  "held": zod.boolean(),
+  "taxRateBps": zod.int().nullable()
 }))
 })
 
@@ -305,7 +322,8 @@ export const OpenPosTableResponse = zod.object({
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
-  "itemCount": zod.int()
+  "itemCount": zod.int(),
+  "taxRateBps": zod.int()
 })
 
 
@@ -339,7 +357,8 @@ export const GetOrderResponse = zod.object({
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
-  "itemCount": zod.int()
+  "itemCount": zod.int(),
+  "taxRateBps": zod.int()
 }),zod.null()]),
   "items": zod.array(zod.object({
   "id": zod.string(),
@@ -359,7 +378,8 @@ export const GetOrderResponse = zod.object({
 })),
   "notes": zod.string(),
   "status": zod.enum(['new', 'sent', 'voided']),
-  "held": zod.boolean()
+  "held": zod.boolean(),
+  "taxRateBps": zod.int().nullable()
 }))
 })
 
@@ -409,7 +429,8 @@ export const AddPosOrderItemResponse = zod.object({
 })),
   "notes": zod.string(),
   "status": zod.enum(['new', 'sent', 'voided']),
-  "held": zod.boolean()
+  "held": zod.boolean(),
+  "taxRateBps": zod.int().nullable()
 })
 
 
@@ -454,7 +475,8 @@ export const SetOrderItemHoldResponse = zod.object({
 })),
   "notes": zod.string(),
   "status": zod.enum(['new', 'sent', 'voided']),
-  "held": zod.boolean()
+  "held": zod.boolean(),
+  "taxRateBps": zod.int().nullable()
 })
 
 
@@ -487,7 +509,8 @@ export const SendPosOrderResponse = zod.object({
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
-  "itemCount": zod.int()
+  "itemCount": zod.int(),
+  "taxRateBps": zod.int()
 })
 
 
@@ -817,7 +840,8 @@ export const ChangeItemModifiersResponse = zod.object({
 })),
   "notes": zod.string(),
   "status": zod.enum(['new', 'sent', 'voided']),
-  "held": zod.boolean()
+  "held": zod.boolean(),
+  "taxRateBps": zod.int().nullable()
 })
 
 
@@ -847,7 +871,8 @@ export const DuplicateOrderItemResponse = zod.object({
 })),
   "notes": zod.string(),
   "status": zod.enum(['new', 'sent', 'voided']),
-  "held": zod.boolean()
+  "held": zod.boolean(),
+  "taxRateBps": zod.int().nullable()
 })
 
 
@@ -923,7 +948,8 @@ export const SetOrderDiscountResponse = zod.object({
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
-  "itemCount": zod.int()
+  "itemCount": zod.int(),
+  "taxRateBps": zod.int()
 })
 
 
@@ -1008,10 +1034,6 @@ export const PickUpOrderResponse = zod.object({
 /**
  * @summary getAdminOverview
  */
-export const getAdminOverviewResponseMenuItemsItemModifierGroupsItemOptionsItemPriceCentsMin = 0;
-
-
-
 export const GetAdminOverviewResponse = zod.object({
   "taxRateBps": zod.int(),
   "staff": zod.array(zod.object({
@@ -1035,142 +1057,7 @@ export const GetAdminOverviewResponse = zod.object({
   "body": zod.string(),
   "status": zod.string(),
   "createdAt": zod.coerce.date()
-})),
-  "menuItems": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "category": zod.string(),
-  "description": zod.string(),
-  "priceCents": zod.int(),
-  "station": zod.string(),
-  "available": zod.boolean(),
-  "modifierGroups": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "required": zod.boolean(),
-  "selectionMode": zod.enum(['single', 'multiple']),
-  "defaultOptionId": zod.string().optional(),
-  "options": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "priceCents": zod.int().min(getAdminOverviewResponseMenuItemsItemModifierGroupsItemOptionsItemPriceCentsMin)
 }))
-}))
-}))
-})
-
-
-/**
- * @summary Add a menu item
- */
-export const createMenuItemBodyNameMin = 1;
-export const createMenuItemBodyNameMax = 80;
-
-export const createMenuItemBodyCategoryMin = 1;
-export const createMenuItemBodyCategoryMax = 50;
-
-export const createMenuItemBodyDescriptionMax = 240;
-
-export const createMenuItemBodyPriceCentsMin = 0;
-export const createMenuItemBodyPriceCentsMax = 1000000;
-
-export const createMenuItemBodyStationMin = 1;
-export const createMenuItemBodyStationMax = 60;
-
-export const createMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin = 0;
-
-
-
-export const CreateMenuItemBody = zod.object({
-  "name": zod.string().min(createMenuItemBodyNameMin).max(createMenuItemBodyNameMax),
-  "category": zod.string().min(createMenuItemBodyCategoryMin).max(createMenuItemBodyCategoryMax),
-  "description": zod.string().max(createMenuItemBodyDescriptionMax),
-  "priceCents": zod.int().min(createMenuItemBodyPriceCentsMin).max(createMenuItemBodyPriceCentsMax),
-  "station": zod.string().min(createMenuItemBodyStationMin).max(createMenuItemBodyStationMax),
-  "available": zod.boolean(),
-  "modifierGroups": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "required": zod.boolean(),
-  "selectionMode": zod.enum(['single', 'multiple']),
-  "defaultOptionId": zod.string().optional(),
-  "options": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "priceCents": zod.int().min(createMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin)
-}))
-}))
-})
-
-export const CreateMenuItemResponse = zod.object({
-  "message": zod.string()
-})
-
-
-/**
- * @summary Update a menu item
- */
-export const UpdateMenuItemParams = zod.object({
-  "menuItemId": zod.coerce.string()
-})
-
-export const updateMenuItemBodyNameMin = 1;
-export const updateMenuItemBodyNameMax = 80;
-
-export const updateMenuItemBodyCategoryMin = 1;
-export const updateMenuItemBodyCategoryMax = 50;
-
-export const updateMenuItemBodyDescriptionMax = 240;
-
-export const updateMenuItemBodyPriceCentsMin = 0;
-export const updateMenuItemBodyPriceCentsMax = 1000000;
-
-export const updateMenuItemBodyStationMin = 1;
-export const updateMenuItemBodyStationMax = 60;
-
-export const updateMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin = 0;
-
-
-
-export const UpdateMenuItemBody = zod.object({
-  "name": zod.string().min(updateMenuItemBodyNameMin).max(updateMenuItemBodyNameMax),
-  "category": zod.string().min(updateMenuItemBodyCategoryMin).max(updateMenuItemBodyCategoryMax),
-  "description": zod.string().max(updateMenuItemBodyDescriptionMax),
-  "priceCents": zod.int().min(updateMenuItemBodyPriceCentsMin).max(updateMenuItemBodyPriceCentsMax),
-  "station": zod.string().min(updateMenuItemBodyStationMin).max(updateMenuItemBodyStationMax),
-  "available": zod.boolean(),
-  "modifierGroups": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "required": zod.boolean(),
-  "selectionMode": zod.enum(['single', 'multiple']),
-  "defaultOptionId": zod.string().optional(),
-  "options": zod.array(zod.object({
-  "id": zod.string(),
-  "name": zod.string(),
-  "priceCents": zod.int().min(updateMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin)
-}))
-}))
-})
-
-export const UpdateMenuItemResponse = zod.object({
-  "message": zod.string()
-})
-
-
-/**
- * @summary Change menu availability
- */
-export const SetMenuItemActiveParams = zod.object({
-  "menuItemId": zod.coerce.string()
-})
-
-export const SetMenuItemActiveBody = zod.object({
-  "active": zod.boolean()
-})
-
-export const SetMenuItemActiveResponse = zod.object({
-  "message": zod.string()
 })
 
 
@@ -1799,6 +1686,362 @@ export const SaveFloorPlanBody = zod.object({
 
 export const SaveFloorPlanResponse = zod.object({
   "message": zod.string()
+})
+
+
+/**
+ * @summary getMenuSetup
+ */
+export const getMenuSetupResponseItemsItemModifierGroupsItemOptionsItemPriceCentsMin = 0;
+
+
+
+export const GetMenuSetupResponse = zod.object({
+  "menus": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "active": zod.boolean()
+})),
+  "categories": zod.array(zod.object({
+  "id": zod.string(),
+  "menuId": zod.string(),
+  "parentId": zod.string().nullable(),
+  "name": zod.string()
+})),
+  "groups": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "taxRateBps": zod.int().nullable()
+})),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "category": zod.string(),
+  "description": zod.string(),
+  "priceCents": zod.int(),
+  "station": zod.string(),
+  "available": zod.boolean(),
+  "modifierGroups": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "required": zod.boolean(),
+  "selectionMode": zod.enum(['single', 'multiple']),
+  "defaultOptionId": zod.string().optional(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "priceCents": zod.int().min(getMenuSetupResponseItemsItemModifierGroupsItemOptionsItemPriceCentsMin)
+}))
+})),
+  "sku": zod.string(),
+  "categoryId": zod.string(),
+  "groupId": zod.string()
+}))
+})
+
+
+/**
+ * @summary createMenu
+ */
+export const createMenuBodyNameMin = 1;
+export const createMenuBodyNameMax = 50;
+
+
+
+export const CreateMenuBody = zod.object({
+  "name": zod.string().min(createMenuBodyNameMin).max(createMenuBodyNameMax),
+  "active": zod.boolean()
+})
+
+export const CreateMenuResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary updateMenu
+ */
+export const UpdateMenuParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateMenuBodyNameMin = 1;
+export const updateMenuBodyNameMax = 50;
+
+
+
+export const UpdateMenuBody = zod.object({
+  "name": zod.string().min(updateMenuBodyNameMin).max(updateMenuBodyNameMax),
+  "active": zod.boolean()
+})
+
+export const UpdateMenuResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary deleteMenu
+ */
+export const DeleteMenuParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteMenuResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary createCategory
+ */
+export const createCategoryBodyNameMin = 1;
+export const createCategoryBodyNameMax = 50;
+
+
+
+export const CreateCategoryBody = zod.object({
+  "menuId": zod.string(),
+  "parentId": zod.string().nullable(),
+  "name": zod.string().min(createCategoryBodyNameMin).max(createCategoryBodyNameMax)
+})
+
+export const CreateCategoryResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary updateCategory
+ */
+export const UpdateCategoryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateCategoryBodyNameMin = 1;
+export const updateCategoryBodyNameMax = 50;
+
+
+
+export const UpdateCategoryBody = zod.object({
+  "menuId": zod.string(),
+  "parentId": zod.string().nullable(),
+  "name": zod.string().min(updateCategoryBodyNameMin).max(updateCategoryBodyNameMax)
+})
+
+export const UpdateCategoryResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary deleteCategory
+ */
+export const DeleteCategoryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteCategoryResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary createProductGroup
+ */
+export const createProductGroupBodyNameMin = 1;
+export const createProductGroupBodyNameMax = 50;
+
+export const createProductGroupBodyTaxRateBpsMin = 0;
+export const createProductGroupBodyTaxRateBpsMax = 4000;
+
+
+
+export const CreateProductGroupBody = zod.object({
+  "name": zod.string().min(createProductGroupBodyNameMin).max(createProductGroupBodyNameMax),
+  "taxRateBps": zod.int().min(createProductGroupBodyTaxRateBpsMin).max(createProductGroupBodyTaxRateBpsMax).nullable()
+})
+
+export const CreateProductGroupResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary updateProductGroup
+ */
+export const UpdateProductGroupParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateProductGroupBodyNameMin = 1;
+export const updateProductGroupBodyNameMax = 50;
+
+export const updateProductGroupBodyTaxRateBpsMin = 0;
+export const updateProductGroupBodyTaxRateBpsMax = 4000;
+
+
+
+export const UpdateProductGroupBody = zod.object({
+  "name": zod.string().min(updateProductGroupBodyNameMin).max(updateProductGroupBodyNameMax),
+  "taxRateBps": zod.int().min(updateProductGroupBodyTaxRateBpsMin).max(updateProductGroupBodyTaxRateBpsMax).nullable()
+})
+
+export const UpdateProductGroupResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary deleteProductGroup
+ */
+export const DeleteProductGroupParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteProductGroupResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary createMenuItem
+ */
+export const createMenuItemBodyNameMin = 1;
+export const createMenuItemBodyNameMax = 80;
+
+export const createMenuItemBodySkuMax = 32;
+
+export const createMenuItemBodyDescriptionMax = 240;
+
+export const createMenuItemBodyPriceCentsMin = 0;
+export const createMenuItemBodyPriceCentsMax = 1000000;
+
+export const createMenuItemBodyStationMin = 1;
+export const createMenuItemBodyStationMax = 60;
+
+export const createMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin = 0;
+
+
+
+export const CreateMenuItemBody = zod.object({
+  "name": zod.string().min(createMenuItemBodyNameMin).max(createMenuItemBodyNameMax),
+  "sku": zod.string().max(createMenuItemBodySkuMax).describe('Blank gets the next free SKU'),
+  "categoryId": zod.string(),
+  "groupId": zod.string(),
+  "description": zod.string().max(createMenuItemBodyDescriptionMax),
+  "priceCents": zod.int().min(createMenuItemBodyPriceCentsMin).max(createMenuItemBodyPriceCentsMax),
+  "station": zod.string().min(createMenuItemBodyStationMin).max(createMenuItemBodyStationMax),
+  "available": zod.boolean(),
+  "modifierGroups": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "required": zod.boolean(),
+  "selectionMode": zod.enum(['single', 'multiple']),
+  "defaultOptionId": zod.string().optional(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "priceCents": zod.int().min(createMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin)
+}))
+}))
+})
+
+export const CreateMenuItemResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary updateMenuItem
+ */
+export const UpdateMenuItemParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateMenuItemBodyNameMin = 1;
+export const updateMenuItemBodyNameMax = 80;
+
+export const updateMenuItemBodySkuMax = 32;
+
+export const updateMenuItemBodyDescriptionMax = 240;
+
+export const updateMenuItemBodyPriceCentsMin = 0;
+export const updateMenuItemBodyPriceCentsMax = 1000000;
+
+export const updateMenuItemBodyStationMin = 1;
+export const updateMenuItemBodyStationMax = 60;
+
+export const updateMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin = 0;
+
+
+
+export const UpdateMenuItemBody = zod.object({
+  "name": zod.string().min(updateMenuItemBodyNameMin).max(updateMenuItemBodyNameMax),
+  "sku": zod.string().max(updateMenuItemBodySkuMax).describe('Blank gets the next free SKU'),
+  "categoryId": zod.string(),
+  "groupId": zod.string(),
+  "description": zod.string().max(updateMenuItemBodyDescriptionMax),
+  "priceCents": zod.int().min(updateMenuItemBodyPriceCentsMin).max(updateMenuItemBodyPriceCentsMax),
+  "station": zod.string().min(updateMenuItemBodyStationMin).max(updateMenuItemBodyStationMax),
+  "available": zod.boolean(),
+  "modifierGroups": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "required": zod.boolean(),
+  "selectionMode": zod.enum(['single', 'multiple']),
+  "defaultOptionId": zod.string().optional(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "priceCents": zod.int().min(updateMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin)
+}))
+}))
+})
+
+export const UpdateMenuItemResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary deleteMenuItem
+ */
+export const DeleteMenuItemParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteMenuItemResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary setMenuItemActive
+ */
+export const SetMenuItemActiveParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const SetMenuItemActiveBody = zod.object({
+  "active": zod.boolean()
+})
+
+export const SetMenuItemActiveResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
 })
 
 

@@ -14,10 +14,12 @@ export interface AdminMenuItemInput {
      */
   name: string;
   /**
-     * @minLength 1
-     * @maxLength 50
+     * Blank gets the next free SKU
+     * @maxLength 32
      */
-  category: string;
+  sku: string;
+  categoryId: string;
+  groupId: string;
   /** @maxLength 240 */
   description: string;
   /**

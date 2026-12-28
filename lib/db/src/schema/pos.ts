@@ -6,8 +6,7 @@ import {
   jsonb,
   pgTable,
   text,
-  timestamp,
-} from "drizzle-orm/pg-core";
+  timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { z } from "zod/v4";
 import type { ReportData } from "../report";
 
@@ -61,6 +60,28 @@ export const insertPosTableSchema = createInsertSchema(posTables).omit({
 export type InsertPosTable = z.infer<typeof insertPosTableSchema>;
 export type PosTableRecord = typeof posTables.$inferSelect;
 
+export const posMenus = pgTable("pos_menus", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  active: boolean("active").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+// A category belongs to a menu; with a parent it is a sub-category (one level).
+export const posCategories = pgTable("pos_categories", {
+  id: text("id").primaryKey(),
+  menuId: text("menu_id").notNull(),
+  parentId: text("parent_id"),
+  name: text("name").notNull(),
+});
+
+// What kind of product it is (food, drink...). A null rate means the store's tax rate.
+export const posProductGroups = pgTable("pos_product_groups", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  taxRateBps: integer("tax_rate_bps"),
+});
+
 export const posMenuItems = pgTable("pos_menu_items", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -73,7 +94,12 @@ export const posMenuItems = pgTable("pos_menu_items", {
     .$type<PosMenuModifierGroup[]>()
     .notNull()
     .default([]),
-});
+  sku: text("sku"),
+  categoryId: text("category_id"),
+  groupId: text("group_id"),
+  // Removed from the menu but kept for past orders.
+  archived: boolean("archived").notNull().default(false),
+}, (table) => [uniqueIndex("pos_menu_items_sku_idx").on(table.sku)]);
 
 export const insertPosMenuItemSchema = createInsertSchema(posMenuItems);
 export type InsertPosMenuItem = z.infer<typeof insertPosMenuItemSchema>;
@@ -133,6 +159,8 @@ export const posOrderItems = pgTable(
     quantity: integer("quantity").notNull().default(1),
     unitPriceCents: integer("unit_price_cents").notNull(),
     modifierPriceCents: integer("modifier_price_cents").notNull().default(0),
+    // The product group's own rate when added; null follows the store rate.
+    taxRateBps: integer("tax_rate_bps"),
     modifierSelections: jsonb("modifier_selections")
       .$type<PosModifierSelection[]>()
       .notNull()

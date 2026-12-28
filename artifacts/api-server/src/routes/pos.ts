@@ -27,10 +27,11 @@ import {
   VoidOrderItemBody,
   VoidOrderItemParams,
 } from "@workspace/api-zod";
-import { db, posDevices, posMenuItems, posOrderItems, posOrders, posPayments, posShifts, posStaff, posTables, type PosMenuModifierGroup, type PosModifierSelection } from "@workspace/db";
+import { db, posDevices, posMenuItems, posOrderItems, posOrders, posPayments, posProductGroups, posShifts, posStaff, posTables, type PosMenuModifierGroup, type PosModifierSelection } from "@workspace/db";
 import { audit, findByCode, randomUUID, Refusal, requireManagerCode, requireStaff, shiftOf, staffOf } from "../lib/auth";
 import { releasePending } from "../lib/stripe";
 import { ensureFloors } from "../lib/floors";
+import { ensureMenu } from "../lib/menu";
 import { ensureDemoData } from "../lib/demo-data";
 import { activeStatuses, activeTableOrder, checkSplit, editableOrder, requireAccess, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item, type Order, readyOrders } from "../lib/orders";
 
@@ -75,6 +76,7 @@ function itemDto(item: Item) {
     notes: item.notes,
     status: item.status,
     held: item.held,
+    taxRateBps: item.taxRateBps,
   };
 }
 
@@ -126,9 +128,11 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
   const staff = staffOf(res);
   const shift = await shiftOf(res);
   const floors = await ensureFloors();
-  const [tables, menu, orders, payments, activity, owners, taxBps] = await Promise.all([
+  const setup = await ensureMenu();
+  const menus = setup.menus.filter((entry) => entry.active);
+  const categories = setup.categories.filter((entry) => menus.some((menu) => menu.id === entry.menuId));
+  const [tables, orders, payments, activity, owners, taxBps] = await Promise.all([
     db.select().from(posTables).where(eq(posTables.archived, false)).orderBy(posTables.id),
-    db.select().from(posMenuItems).where(eq(posMenuItems.available, true)).orderBy(asc(posMenuItems.category), asc(posMenuItems.name)),
     db.select().from(posOrders).where(inArray(posOrders.status, activeStatuses)).orderBy(desc(posOrders.openedAt)),
     db.select().from(posPayments).where(eq(posPayments.status, "approved")),
     recentActivities(),
@@ -174,8 +178,9 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
         heldCount: locked ? 0 : order?.heldCount ?? 0,
       };
     }),
-    categories: [...new Set(menu.map((item) => item.category))],
-    menuItems: menu,
+    menus,
+    categories,
+    menuItems: setup.items.filter((item) => item.available && categories.some((entry) => entry.id === item.categoryId)),
     summary: {
       openTables: orders.filter((order) => order.mode === "table").length,
       covers: orders.reduce((total, order) => total + order.guestCount, 0),
@@ -268,6 +273,7 @@ router.post("/pos/orders/:orderId/items", async (req, res): Promise<void> => {
       menuItemId: menuItem.id,
       name: menuItem.name,
       station: menuItem.station,
+      taxRateBps: (await db.select().from(posProductGroups).where(eq(posProductGroups.id, menuItem.groupId ?? "")))[0]?.taxRateBps ?? null,
       seatNumber: body.data.seatNumber,
       quantity: body.data.quantity,
       unitPriceCents: menuItem.priceCents,
@@ -312,6 +318,7 @@ router.post("/pos/orders/:orderId/items/:itemId/duplicate", async (req, res): Pr
       menuItemId: source.menuItemId,
       name: source.name,
       station: source.station,
+      taxRateBps: source.taxRateBps,
       seatNumber: source.seatNumber,
       quantity: source.quantity,
       unitPriceCents: source.unitPriceCents,

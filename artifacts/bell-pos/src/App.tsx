@@ -33,6 +33,8 @@ import { ReportSummaryView } from '@/report-summary';
 import Kitchen from '@/kitchen';
 import Office from '@/office';
 import { FloorDesigner } from '@/floor-designer';
+import { MenuManagement } from '@/menu-manager';
+import '@/floor.css';
 import { ElementArt, elementStyle, FloorStage, tableStyle } from '@/floor';
 import { NodeHeartbeat, PairUnit, useNode } from '@/node';
 import { seatsOwing, splitCents } from '@workspace/db/split';
@@ -153,11 +155,13 @@ function Home() {
   const [receipt, setReceipt] = useState<ReceiptSnapshot | null>(null);
   const [receiptPrintMessage, setReceiptPrintMessage] = useState('');
   const [tipPct, setTipPct] = useState(18);
-  const [category, setCategory] = useKept('category', 'All items');
+  // '' means everything in the chosen menu.
+  const [category, setCategory] = useKept('menuCategory', '');
+  const [menuChoice, setMenuChoice] = useKept('menuChoice', '');
   const [section, setSection] = useKept('section', '');
   const [notice, setNotice] = useState('');
   const [menuSearch, setMenuSearch] = useState('');
-  const [screen, setScreen] = useKept<'floor' | 'order' | 'design'>('screen', 'floor');
+  const [screen, setScreen] = useKept<'floor' | 'order' | 'design' | 'menu'>('screen', 'floor');
   const [openLineId, setOpenLineId] = useState<string | null>(null);
   const duplicateMutation = useDuplicateOrderItem();
   const [pin, setPin] = useState('');
@@ -189,7 +193,12 @@ function Home() {
   const orderItems = snapshot?.items ?? [];
   const floors = data?.floors ?? [];
   const sections = floors.map((floor) => floor.name);
-  const categories = ['All items', ...(data?.categories ?? [])];
+  const menus = data?.menus ?? [];
+  const activeMenu = menus.find((menu) => menu.id === menuChoice) ?? menus[0];
+  const menuCategories = (data?.categories ?? []).filter((entry) => entry.menuId === activeMenu?.id);
+  const chosenCategory = menuCategories.find((entry) => entry.id === category);
+  const topCategory = chosenCategory?.parentId ?? chosenCategory?.id;
+  const subCategories = menuCategories.filter((entry) => entry.parentId === topCategory && topCategory);
   // The first floor when nothing, or a floor that no longer exists, was chosen.
   const activeFloor = floors.find((floor) => floor.name === section) ?? floors[0];
   const visibleTables = tables.filter((table) => table.section === activeFloor?.name);
@@ -252,10 +261,13 @@ function Home() {
     });
   };
   const selectedRole = isRoleChange ? pendingRole : activeRole;
-  const menuItems = (data?.menuItems ?? []).filter((item) =>
-    (category === 'All items' || item.category === category) &&
-    `${item.name} ${item.description} ${item.category}`.toLowerCase().includes(menuSearch.trim().toLowerCase()),
-  );
+  const query = menuSearch.trim().toLowerCase();
+  // A search looks through every menu.
+  const menuItems = (data?.menuItems ?? []).filter((item) => {
+    if (query) return `${item.name} ${item.description} ${item.category} ${item.sku}`.toLowerCase().includes(query);
+    const own = menuCategories.find((entry) => entry.id === item.categoryId);
+    return Boolean(own) && (!chosenCategory || own!.id === chosenCategory.id || own!.parentId === chosenCategory.id);
+  });
   const subtotal = currentOrder?.subtotalCents ?? 0;
   const grandTotal = currentOrder?.totalCents ?? 0;
   const balance = currentOrder?.balanceCents ?? 0;
@@ -276,7 +288,7 @@ function Home() {
   });
   const guests = Math.max(1, currentOrder?.guestCount ?? 1);
   const seats = Array.from({ length: guests }, (_, index) => index + 1);
-  const bill = { totalCents: grandTotal, balanceCents: balance, guestCount: guests, equalPaid: currentOrder?.equalPaid ?? 0, paidSeats: currentOrder?.paidSeats ?? [], paidItemIds: currentOrder?.paidItemIds ?? [] };
+  const bill = { taxRateBps: currentOrder?.taxRateBps, totalCents: grandTotal, balanceCents: balance, guestCount: guests, equalPaid: currentOrder?.equalPaid ?? 0, paidSeats: currentOrder?.paidSeats ?? [], paidItemIds: currentOrder?.paidItemIds ?? [] };
   const unpaidSeats = seatsOwing(bill, orderItems);
   // Items somebody has already paid for, picked one by one or through their seat.
   const paidIds = new Set([...bill.paidItemIds, ...liveItems.filter((item) => bill.paidSeats.includes(item.seatNumber)).map((item) => item.id)]);
@@ -914,6 +926,8 @@ function Home() {
 
         {screen === 'design' && staff?.isManager && <div className="design-page"><FloorDesigner startFloor={activeFloor?.name} onBack={() => setScreen('floor')} /></div>}
 
+        {screen === 'menu' && staff?.isManager && <div className="design-page"><MenuManagement onBack={() => setScreen('floor')} /></div>}
+
         {screen === 'order' && currentOrder && <section className="order-screen" data-testid="order-entry-screen">
           <header className="order-screen-head">
             <button className="back-floor-button" data-testid="button-back-to-floor" onClick={() => setScreen('floor')}><ChevronDown size={18} /> Floor</button>
@@ -976,7 +990,15 @@ function Home() {
                 <div><div className="eyebrow">SERVICE MENU</div><h2>Choose items</h2><p>{menuItems.length} available in this view · Tap to add to {seatName(activeSeat, isQuick)}</p></div>
                 <label className="menu-search-wrap"><Search size={18} /><input className="menu-search" type="search" placeholder="Search dishes, drinks…" aria-label="Search menu" data-testid="input-menu-search" value={menuSearch} onChange={(event) => setMenuSearch(event.target.value)} /></label>
               </div>
-              <div className="category-scroll menu-categories" aria-label="Menu categories">{categories.map((name) => <button key={name} className={`category-chip ${category === name ? 'active' : ''}`} data-testid={`filter-category-${name.toLowerCase().replace(/\W+/g, '-')}`} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}</div>
+              {menus.length > 1 && <div className="category-scroll menu-categories" aria-label="Menus">{menus.map((menu) => <button key={menu.id} className={`category-chip ${activeMenu?.id === menu.id ? 'active' : ''}`} data-testid={`filter-menu-${menu.name.toLowerCase().replace(/\W+/g, '-')}`} aria-pressed={activeMenu?.id === menu.id} onClick={() => { setMenuChoice(menu.id); setCategory(''); }}>{menu.name}</button>)}</div>}
+              <div className="category-scroll menu-categories" aria-label="Menu categories">
+                <button className={`category-chip ${!chosenCategory ? 'active' : ''}`} data-testid="filter-category-all-items" aria-pressed={!chosenCategory} onClick={() => setCategory('')}>All items</button>
+                {menuCategories.filter((entry) => !entry.parentId).map((entry) => <button key={entry.id} className={`category-chip ${topCategory === entry.id ? 'active' : ''}`} data-testid={`filter-category-${entry.name.toLowerCase().replace(/\W+/g, '-')}`} aria-pressed={topCategory === entry.id} onClick={() => setCategory(entry.id)}>{entry.name}</button>)}
+              </div>
+              {subCategories.length > 0 && <div className="category-scroll menu-categories menu-subcategories" aria-label="Sub-categories">
+                <button className={`category-chip ${category === topCategory ? 'active' : ''}`} aria-pressed={category === topCategory} onClick={() => setCategory(topCategory!)}>All</button>
+                {subCategories.map((entry) => <button key={entry.id} className={`category-chip ${category === entry.id ? 'active' : ''}`} data-testid={`filter-subcategory-${entry.name.toLowerCase().replace(/\W+/g, '-')}`} aria-pressed={category === entry.id} onClick={() => setCategory(entry.id)}>{entry.name}</button>)}
+              </div>}
               {waiting ? <div className="menu-grid-loading" aria-label="Loading menu">{Array.from({ length: 12 }, (_, index) => <div className="menu-skeleton" key={index} />)}</div> :
                 loadError ? <div className="menu-error" role="alert">Menu couldn't load. <button className="button small" data-testid="button-retry-menu" onClick={() => void bootstrap.refetch()}>Retry</button></div> :
                 <div className="menu-grid" data-testid="menu-list">{menuItems.map((item, index) => <button key={item.id} className="menu-tile" disabled={!item.available || busy || currentOrder.status === 'paid'} data-testid={`menu-item-${item.id}`} onClick={() => addMenuItem(item)}>
@@ -1001,6 +1023,7 @@ function Home() {
         onDayClosed={(report) => { signOut(); setStatement(report); }}
         terminal={terminal}
         paired={Boolean(node)}
+        onOpenMenu={() => { setManagerOpen(false); setScreen('menu'); }}
         onTerminalChange={(next) => {
           localStorage.setItem('bell-terminal-id', next.id);
           localStorage.setItem('bell-terminal-name', next.name);

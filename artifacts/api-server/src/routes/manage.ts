@@ -5,18 +5,15 @@ import {
   AdjustTipBody,
   BumpKitchenItemsBody,
   ReadyKitchenItemsBody,
-  CreateMenuItemBody,
   CreateDeviceBody,
   CreateStaffBody,
   PreviewReportBody,
   RunEndOfDayBody,
   SetDeviceActiveBody,
-  SetMenuItemActiveBody,
   SetStaffActiveBody,
-  UpdateMenuItemBody,
   UpdateSettingsBody,
 } from "@workspace/api-zod";
-import { db, posDevices, posMenuItems, posPayments, posOrderItems, posOrders, posPrintJobs, posReports, posSettings, posShifts, posStaff, posTables, type PosMenuModifierGroup } from "@workspace/db";
+import { db, posDevices, posPayments, posOrderItems, posOrders, posPrintJobs, posReports, posSettings, posShifts, posStaff, posTables } from "@workspace/db";
 import { audit, credentialHash, openShift, randomUUID, Refusal, requireManagerCode, requireStaff, staffOf } from "../lib/auth";
 import { buildReport, closeShift, lastSettlement, saveReport } from "../lib/reports";
 import { releasePending } from "../lib/stripe";
@@ -34,23 +31,6 @@ const requireManager: RequestHandler = (_req, res, next) => {
 const valid = <T>(result: { success: boolean; data?: T }): T => {
   if (!result.success) throw new Refusal("Check the details and try again.", 400);
   return result.data as T;
-};
-const checkedModifierGroups = (groups: PosMenuModifierGroup[]) => {
-  const groupIds = new Set<string>();
-  const optionIds = new Set<string>();
-  for (const group of groups) {
-    if (!group.id.trim() || groupIds.has(group.id)) throw new Refusal("Modifier group IDs must be present and unique.", 400);
-    groupIds.add(group.id);
-    if (!group.options.length) throw new Refusal(`Add at least one option to ${group.name || "each modifier group"}.`, 400);
-    for (const option of group.options) {
-      if (!option.id.trim() || optionIds.has(option.id)) throw new Refusal("Modifier option IDs must be present and unique.", 400);
-      optionIds.add(option.id);
-    }
-    if (group.defaultOptionId && !group.options.some((option) => option.id === group.defaultOptionId)) {
-      throw new Refusal(`Choose a default option from the ${group.name} group.`, 400);
-    }
-  }
-  return groups;
 };
 
 router.get("/pos/kitchen", requireStaff, async (_req, res): Promise<void> => {
@@ -202,12 +182,11 @@ router.post("/admin/end-of-day", async (req, res): Promise<void> => {
 });
 
 router.get("/admin", async (_req, res): Promise<void> => {
-  const [taxRateBps, staff, devices, jobs, menuItems] = await Promise.all([
+  const [taxRateBps, staff, devices, jobs] = await Promise.all([
     storeTaxBps(),
     db.select().from(posStaff).orderBy(asc(posStaff.name)),
     db.select().from(posDevices).orderBy(asc(posDevices.kind), asc(posDevices.name)),
     db.select().from(posPrintJobs).orderBy(desc(posPrintJobs.createdAt)).limit(20),
-    db.select().from(posMenuItems).orderBy(asc(posMenuItems.category), asc(posMenuItems.name)),
   ]);
   res.json({
     taxRateBps,
@@ -215,51 +194,7 @@ router.get("/admin", async (_req, res): Promise<void> => {
     staff: staff.map(({ id, name, isManager, active }) => ({ id, name, isManager, active })),
     devices,
     jobs,
-    menuItems,
   });
-});
-
-router.post("/admin/menu-items", async (req, res): Promise<void> => {
-  const body = valid(CreateMenuItemBody.safeParse(req.body));
-  const id = `item-${randomUUID()}`;
-  await db.insert(posMenuItems).values({
-    id,
-    name: body.name.trim(),
-    category: body.category.trim(),
-    description: body.description.trim(),
-    priceCents: body.priceCents,
-    station: body.station.trim(),
-    available: body.available,
-    modifierGroups: checkedModifierGroups(body.modifierGroups),
-  });
-  await audit(staffOf(res).id, "menu-add", id, body.name.trim());
-  res.status(201).json({ message: `${body.name.trim()} added to the menu.` });
-});
-
-router.post("/admin/menu-items/:menuItemId", async (req, res): Promise<void> => {
-  const body = valid(UpdateMenuItemBody.safeParse(req.body));
-  const id = String(req.params.menuItemId);
-  const [updated] = await db.update(posMenuItems).set({
-    name: body.name.trim(),
-    category: body.category.trim(),
-    description: body.description.trim(),
-    priceCents: body.priceCents,
-    station: body.station.trim(),
-    available: body.available,
-    modifierGroups: checkedModifierGroups(body.modifierGroups),
-  }).where(eq(posMenuItems.id, id)).returning();
-  if (!updated) throw new Refusal("Menu item not found.", 404);
-  await audit(staffOf(res).id, "menu-edit", id, body.name.trim());
-  res.json({ message: `${updated.name} saved.` });
-});
-
-router.post("/admin/menu-items/:menuItemId/active", async (req, res): Promise<void> => {
-  const { active } = valid(SetMenuItemActiveBody.safeParse(req.body));
-  const id = String(req.params.menuItemId);
-  const [updated] = await db.update(posMenuItems).set({ available: active }).where(eq(posMenuItems.id, id)).returning();
-  if (!updated) throw new Refusal("Menu item not found.", 404);
-  await audit(staffOf(res).id, active ? "menu-on" : "menu-off", id, updated.name);
-  res.json({ message: `${updated.name} ${active ? "available" : "unavailable"}.` });
 });
 
 router.get("/admin/checks", async (_req, res): Promise<void> => {

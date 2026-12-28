@@ -36,4 +36,5 @@ export interface PosOrder {
   paidItemIds: string[];
   heldCount: number;
   itemCount: number;
+  taxRateBps: number;
 }

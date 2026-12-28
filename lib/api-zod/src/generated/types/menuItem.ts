@@ -16,4 +16,7 @@ export interface MenuItem {
   station: string;
   available: boolean;
   modifierGroups: MenuModifierGroup[];
+  sku: string;
+  categoryId: string;
+  groupId: string;
 }

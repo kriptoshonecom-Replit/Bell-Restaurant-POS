@@ -1,6 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { ChefHat, X } from 'lucide-react';
+import { BookOpen, ChefHat, X } from 'lucide-react';
 import {
   getGetPosBootstrapQueryKey,
   useCreateDevice, useCreateStaff, useGetAdminOverview, useSetDeviceActive, useSetStaffActive, useTestDevice, useUpdateSettings,
@@ -10,7 +9,6 @@ import type { ReportData } from '@workspace/db/report';
 import { ReportsPanel } from '@/reports';
 import { TipsPanel } from '@/tips';
 import { ClosedChecksPanel } from '@/closed-checks';
-import { MenuManager } from '@/manager-catalog';
 import { errorText, useKept } from '@/session';
 
 const kinds: Record<DeviceInputKind, string> = {
@@ -19,22 +17,22 @@ const kinds: Record<DeviceInputKind, string> = {
 
 type TerminalIdentity = { id: string; name: string };
 
-export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTerminalChange }: {
+export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTerminalChange, onOpenMenu }: {
   paired: boolean;
+  onOpenMenu: () => void;
   onClose: () => void;
   onDayClosed: (report: { name: string; data: ReportData }) => void;
   terminal: TerminalIdentity;
   onTerminalChange: (terminal: TerminalIdentity) => void;
 }) {
   const overview = useGetAdminOverview();
-  const qc = useQueryClient();
   const createStaff = useCreateStaff();
   const staffActive = useSetStaffActive();
   const settings = useUpdateSettings();
   const createDevice = useCreateDevice();
   const deviceActive = useSetDeviceActive();
   const testDevice = useTestDevice();
-  const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'menu' | 'devices' | 'staff' | 'store' | 'terminal'>('managerTab', 'reports');
+  const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'devices' | 'staff' | 'store' | 'terminal'>('managerTab', 'reports');
   const [message, setMessage] = useState('');
   const [staff, setStaff] = useState({ name: '', pin: '', card: '', isManager: false });
   const [device, setDevice] = useState({ kind: 'receipt_printer' as DeviceInputKind, name: '', station: '', address: '' });
@@ -45,11 +43,6 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
     onError: (error: unknown) => setMessage(errorText(error)),
   };
   const data = overview.data;
-  const catalogSaved = (text: string) => {
-    setMessage(text);
-    void overview.refetch();
-    void qc.invalidateQueries({ queryKey: getGetPosBootstrapQueryKey() });
-  };
 
   const addStaff = (event: FormEvent) => {
     event.preventDefault();
@@ -72,10 +65,11 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
       <div className="dialog-head">
         <div><h2 id="manager-title">Manage store</h2><div className="manager-links">
           <a className="button small" data-testid="link-kitchen" href={`${import.meta.env.BASE_URL}kitchen`} target="_blank" rel="noreferrer"><ChefHat size={15} /> Open the kitchen display</a>
+          <button type="button" className="button small" data-testid="button-open-menu" onClick={onOpenMenu}><BookOpen size={15} /> Menu management</button>
         </div></div>
         <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
       </div>
-      <div className="section-tabs">{(['reports', 'tips', 'checks', 'menu', 'devices', 'staff', 'store', 'terminal'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'menu' ? 'Menu' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'store' ? 'Tax' : 'Terminal'}</button>)}</div>
+      <div className="section-tabs">{(['reports', 'tips', 'checks', 'devices', 'staff', 'store', 'terminal'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'store' ? 'Tax' : 'Terminal'}</button>)}</div>
       {message && <div className="status-message" role="status" data-testid="manager-message">{message}</div>}
       {overview.isError && <div className="error-banner" role="alert">{errorText(overview.error)}</div>}
 
@@ -84,8 +78,6 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
       {data && tab === 'tips' && <TipsPanel />}
 
       {data && tab === 'checks' && <ClosedChecksPanel />}
-
-      {data && tab === 'menu' && <MenuManager items={data.menuItems} onSaved={catalogSaved} />}
 
       {data && tab === 'devices' && <>
         {data.devices.map((item) => <div className="manager-row" key={item.id}>
@@ -121,7 +113,7 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
       </>}
 
       {data && tab === 'store' && <form className="manager-form" onSubmit={(event) => { event.preventDefault(); settings.mutate({ data: { taxRateBps: Math.round(Number(tax) * 100) } }, handlers); }}>
-        <div className="dialog-copy">Current tax rate: {(data.taxRateBps / 100).toFixed(2)}%. One rate applies to every item, added on top of menu prices.</div>
+        <div className="dialog-copy">Current tax rate: {(data.taxRateBps / 100).toFixed(2)}%. This store rate applies to every item whose product group has no rate of its own. It is added on top of menu prices.</div>
         <input className="field-input" aria-label="Tax rate percent" placeholder="Tax rate %" type="number" min={0} max={40} step={0.01} required data-testid="input-tax-rate" value={tax} onChange={(event) => setTax(event.target.value)} />
         <button className="button primary" data-testid="button-save-tax">Save tax rate</button>
       </form>}
