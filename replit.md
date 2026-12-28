@@ -47,6 +47,7 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 - Keep table-service and quick-service POS in one product.
 - Kiosk flow: Bell welcome screen → staff PIN/card sign-in → choose the role assigned for today → floor plan. Selecting a table or starting a quick order opens the dedicated full-screen order view.
 - Locking/exiting from the floor or order screen preserves the checked-in staff member and role for the browser session. Unlock requires only the PIN/card credential and returns directly to the floor; it must not repeat clock-in or role selection.
+- Employees may choose an assigned role at clock-in. Changing roles after clock-in requires manager authorization; never apply a role change directly without that approval.
 - Keep the floor screen focused on the map, sections, and working service actions. Do not add dashboard metrics, revenue summaries, recent activity, or admin navigation there.
 - Keep order entry separate from the floor plan: ticket and seat sheet on the left, menu taking roughly the right two-thirds, categories above the menu grid. Do not embed ticket entry in the floor view.
 - Until a staff-authentication and daily-role API exists, label any local PIN/card sign-in as demonstration-only; it is not production authentication.
