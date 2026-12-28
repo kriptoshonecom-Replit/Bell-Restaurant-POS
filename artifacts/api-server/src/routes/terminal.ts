@@ -19,8 +19,7 @@ const currency = (process.env.STRIPE_CURRENCY ?? "usd").toLowerCase();
 
 // Only test-mode keys are accepted, so this emulator can never charge a real card.
 function testStripe(): Stripe | null {
-  // The sandbox key is stored in the project secret named BELL.
-  const key = process.env.STRIPE_SECRET_KEY ?? process.env.BELL ?? "";
+  const key = process.env.STRIPE_SECRET_KEY ?? "";
   return /^(sk|rk)_test_/.test(key) ? new Stripe(key) : null;
 }
 
