@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { CSSProperties, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -12,7 +12,7 @@ import {
 import {
   getGetPosBootstrapQueryKey, getGetTableOrderQueryKey,
   useAddPosOrderItem, useCreateQuickOrder, useGetPosBootstrap, useGetTableOrder,
-  getGetOrderQueryKey, useGetOrder, useChangeRole, useClockIn, useClockOut, useReleaseOrder, useSignIn, useTransferTables, useUpdateTableGroups,
+  getGetOrderQueryKey, useGetOrder, useChangeRole, useClockIn, useClockOut, useReleaseOrder, useSignIn, useTakeOverTable, useTransferTables, useUpdateTableGroups,
   useOpenPosTable, useRemovePosOrderItem, useSendPosOrder,
   useDuplicateOrderItem, useSimulatePosPayment, useGetTerminalStatus, getGetTerminalStatusQueryKey,
 } from '@workspace/api-client-react';
@@ -56,6 +56,9 @@ type ReceiptSnapshot = {
 
 const staffRoles = ['Server', 'Bartender', 'Cashier', 'Floor lead'] as const;
 type Role = typeof staffRoles[number] | 'Manager';
+// Pale floor colors, handed out in clock-in order.
+const serverColors = ['#d9c9f5', '#c5eac4', '#fad3a8', '#bfdcf7', '#f7c6dc', '#f3e8a6', '#bde8e2', '#f5c1bb'];
+const serverColor = (index: number) => serverColors[index % serverColors.length];
 const TERMINAL_ID = '01';
 const TERMINAL_NAME = 'Service floor';
 const seatName = (seat: number) => (seat === 0 ? 'Table' : `Seat ${seat}`);
@@ -98,6 +101,10 @@ function Home() {
   const [tableSelectionMode, setTableSelectionMode] = useState<TableSelectionMode | null>(null);
   const [selectedGroupTableIds, setSelectedGroupTableIds] = useState<string[]>([]);
   const [transferOpen, setTransferOpen] = useState(false);
+  const [takeTableId, setTakeTableId] = useState<string | null>(null);
+  const [takeCode, setTakeCode] = useState('');
+  const [takeError, setTakeError] = useState('');
+  const takeOverMutation = useTakeOverTable();
   const [clockOutBlocked, setClockOutBlocked] = useState(false);
   const [transferCode, setTransferCode] = useState('');
   const [transferError, setTransferError] = useState('');
@@ -166,7 +173,29 @@ function Home() {
     server: 'Servers',
   };
   const ownerOf = (table: PosTable) => table.status === 'occupied' ? table.ownerName ?? undefined : undefined;
-  const transferableTables = tables.filter((table) => table.status === 'occupied' && table.ownerName === staff?.name);
+  const transferableTables = tables.filter((table) => table.mine);
+  const takeTable = tables.find((table) => table.id === takeTableId) ?? null;
+  const confirmTakeOver = () => {
+    if (!takeTable) return;
+    takeOverMutation.mutate({ tableId: takeTable.id, data: { code: takeCode.trim() } }, {
+      onSuccess: async (result) => {
+        // Wait for the floor to show the new owner, or the table still looks locked.
+        await bootstrap.refetch();
+        setTakeTableId(null);
+        setSelectedTableId(takeTable.id);
+        setQuickOrderId(null);
+        setActiveSeat(1);
+        setFloorNotice('');
+        setNotice(result.message);
+        void qc.invalidateQueries({ queryKey: getGetTableOrderQueryKey(takeTable.id) });
+        setScreen('order');
+      },
+      onError: (error) => {
+        setTakeCode('');
+        setTakeError(errorText(error));
+      },
+    });
+  };
   const openTransfer = () => {
     cancelTableSelection();
     setNotice('');
@@ -276,6 +305,7 @@ function Home() {
     setNotice('');
     setFloorNotice('');
     setTransferOpen(false);
+    setTakeTableId(null);
     setClockOutBlocked(false);
     setOpenDialog(false);
     setQuickDialog(false);
@@ -316,6 +346,12 @@ function Home() {
   useEffect(() => {
     if (kioskStep === 'floor' && (bootstrap.error as { status?: number } | null)?.status === 401) lockTerminal();
   }, [bootstrap.error, kioskStep]);
+  // If an open table is taken over from another terminal, leave it at once.
+  useEffect(() => {
+    if (!selectedTable?.locked) return;
+    closePanels();
+    setFloorNotice(`${selectedTable.label} now belongs to ${selectedTable.ownerName}.`);
+  }, [selectedTable?.locked]);
   const clockIn = () => {
     if (!staff || !activeRole) return;
     clockInMutation.mutate({ data: { role: activeRole as Role } }, {
@@ -345,7 +381,7 @@ function Home() {
       setFloorNotice('Could not check your open tables. Try clocking out again.');
       return;
     }
-    if (latest.data.tables.some((table) => table.status === 'occupied' && table.ownerName === staff?.name)) {
+    if (latest.data.tables.some((table) => table.mine)) {
       setNotice('');
       setFloorNotice('');
       setClockOutBlocked(true);
@@ -411,6 +447,14 @@ function Home() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [kioskStep, pin, pinPurpose, activeRole, staff, pendingRole]);
   const chooseTable = (table: PosTable) => {
+    if (table.locked) {
+      setTakeCode('');
+      setTakeError('');
+      setNotice('');
+      setFloorNotice('');
+      setTakeTableId(table.id);
+      return;
+    }
     setQuickOrderId(null);
     void qc.invalidateQueries({ queryKey: getGetTableOrderQueryKey(table.id) });
     setSelectedTableId(table.id);
@@ -702,7 +746,7 @@ function Home() {
             <div className="panel-body">
               <div className="floor-section-toolbar">
                 <div className="section-tabs" role="group" aria-label="Floor plan sections">{sections.map((name) => <button key={name} className={`section-tab ${section === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}</div>
-                <div className="legend floor-section-legend" aria-label="Table status legend"><span><i /> Available</span><span><i className="occupied-dot" /> Seated</span><span><i className="reserved-dot" /> Reserved</span></div>
+                <div className="legend floor-section-legend" aria-label="Table status legend"><span><i /> Available</span>{(data?.servers ?? []).map((server) => <span key={server.color} data-testid="legend-server"><i style={{ background: serverColor(server.color) }} /> {server.name}</span>)}<span><i className="reserved-dot" /> Reserved</span></div>
               </div>
               {tableSelectionMode && <div className="floor-table-selection-bar" data-testid="table-selection-banner">
                 <div className="floor-table-selection-copy">
@@ -724,11 +768,11 @@ function Home() {
                   const displayLabel = floorTableView === 'name'
                     ? table.label
                     : floorTableView === 'amount'
-                      ? money(table.totalCents)
+                      ? table.locked ? '—' : money(table.totalCents)
                       : ownerOf(table) ?? 'N/A';
                   const displayMeta = floorTableView === 'name'
                     ? table.status === 'occupied'
-                      ? `${table.guests ?? 0} guests · ${since(table.openSince)}`
+                      ? `${table.ownerName ?? 'Unassigned'}\n${table.guests ?? 0} guests · ${since(table.openSince)}`
                       : `${table.seats} seats`
                     : floorTableView === 'amount'
                       ? table.status === 'occupied'
@@ -737,15 +781,15 @@ function Home() {
                       : table.label;
                   return <button
                     key={table.id}
-                    className={`floor-table ${table.shape} ${table.status} view-${floorTableView} ${tableSelectionMode === 'detach' && !groupNumber ? 'unselectable' : ''} ${table.id === selectedTableId ? 'selected' : ''} ${isGroupSelected ? 'multi-selected' : ''} ${groupNumber ? 'grouped' : ''}`}
-                    style={{ left: `${table.x}%`, top: `${table.y}%` }}
+                    className={`floor-table ${table.shape} ${table.status} view-${floorTableView} ${tableSelectionMode === 'detach' && !groupNumber ? 'unselectable' : ''} ${table.id === selectedTableId ? 'selected' : ''} ${isGroupSelected ? 'multi-selected' : ''} ${groupNumber ? 'grouped' : ''} ${table.ownerColor !== null ? 'server-colored' : ''}`}
+                    style={{ left: `${table.x}%`, top: `${table.y}%`, ...(table.ownerColor !== null ? { '--server': serverColor(table.ownerColor) } : {}) } as CSSProperties}
                     data-testid={`table-${table.id}`}
-                    aria-label={`${table.label}, ${table.status}, ${displayLabel}${groupNumber ? `, attached group ${groupNumber}` : ''}`}
+                    aria-label={`${table.label}, ${table.status}${table.ownerName ? `, server ${table.ownerName}` : ''}${table.locked ? ', locked' : ''}, ${displayLabel}${groupNumber ? `, attached group ${groupNumber}` : ''}`}
                     aria-pressed={tableSelectionMode ? isGroupSelected : undefined}
                     title={tableSelectionMode ? `Select ${table.label} for ${tableSelectionMode === 'attach' ? 'attachment' : 'detachment'}` : groupNumber ? `Attached group ${groupNumber}` : undefined}
                     onClick={() => handleFloorTableClick(table)}
                   >
-                    <span className="floor-table-label">{displayLabel}</span>
+                    <span className="floor-table-label">{table.locked && <LockKeyhole size={11} aria-hidden="true" />} {displayLabel}</span>
                     {isGroupSelected && <span className="floor-table-check" aria-hidden="true"><Check size={15} strokeWidth={3.5} /></span>}
                     {groupNumber && <span className="floor-table-group-badge">G{groupNumber}</span>}
                     <span className="floor-table-meta">{displayMeta}</span>
@@ -855,6 +899,13 @@ function Home() {
 
       {approval && currentOrder && <ApprovalDialog approval={approval} order={currentOrder} onClose={() => setApproval(null)} onDone={(message) => { setApproval(null); setNotice(message); refreshOrder(); }} />}
       {managerOpen && staff?.isManager && <ManagerScreen onClose={() => { setManagerOpen(false); refreshOrder(); }} />}
+
+      {takeTable && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTakeTableId(null); }}><form className="dialog" role="dialog" aria-modal="true" aria-labelledby="take-title" data-testid="dialog-take-over" onSubmit={(event) => { event.preventDefault(); confirmTakeOver(); }}>
+        <div className="dialog-head"><div><h2 id="take-title">{takeTable.label} is {takeTable.ownerName}’s table</h2><div className="dialog-copy">To take it over, {takeTable.ownerName} or a manager enters their PIN or card.</div></div><button type="button" className="close-button" data-testid="button-close-take-over" onClick={() => setTakeTableId(null)} aria-label="Close"><X size={15} /></button></div>
+        <input className="transfer-input" type="password" autoFocus autoComplete="off" minLength={4} required aria-label="PIN or card" data-testid="input-take-code" value={takeCode} onChange={(event) => { setTakeCode(event.target.value); setTakeError(''); }} />
+        {takeError && <div className="pin-error" role="alert">{takeError}</div>}
+        <div className="dialog-actions"><button type="button" className="button" onClick={() => setTakeTableId(null)}>Cancel</button><button className="button primary" data-testid="button-take-over" disabled={takeOverMutation.isPending}>Take over table</button></div>
+      </form></div>}
 
       {transferOpen && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTransferOpen(false); }}><form className="dialog transfer-dialog" role="dialog" aria-modal="true" aria-labelledby="transfer-title" onSubmit={(event) => { event.preventDefault(); confirmTransfer(); }} onKeyDown={(event) => { if (event.key === 'Escape') setTransferOpen(false); }}>
         <div className="dialog-head"><div><h2 id="transfer-title">Table transfer</h2><div className="dialog-copy">New server: enter your PIN or swipe your card to take over {transferableTables.map((table) => table.label).join(', ')}.</div></div><button type="button" className="close-button" data-testid="button-close-transfer" onClick={() => setTransferOpen(false)} aria-label="Close"><X size={15} /></button></div>

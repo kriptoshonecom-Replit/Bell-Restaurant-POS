@@ -44,7 +44,10 @@ export const GetPosBootstrapResponse = zod.object({
   "openSince": zod.coerce.date().nullable(),
   "totalCents": zod.int(),
   "ownerName": zod.string().nullable(),
-  "groupId": zod.string().nullable()
+  "groupId": zod.string().nullable(),
+  "ownerColor": zod.int().nullable(),
+  "mine": zod.boolean(),
+  "locked": zod.boolean()
 })),
   "categories": zod.array(zod.string()),
   "menuItems": zod.array(zod.object({
@@ -107,6 +110,10 @@ export const GetPosBootstrapResponse = zod.object({
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string())
+})),
+  "servers": zod.array(zod.object({
+  "name": zod.string(),
+  "color": zod.int()
 }))
 })
 
@@ -631,6 +638,27 @@ export const TransferTablesBody = zod.object({
 })
 
 export const TransferTablesResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Move another server's table to the signed-in person
+ */
+export const TakeOverTableParams = zod.object({
+  "tableId": zod.coerce.string()
+})
+
+export const takeOverTableBodyCodeMin = 4;
+export const takeOverTableBodyCodeMax = 40;
+
+
+
+export const TakeOverTableBody = zod.object({
+  "code": zod.string().min(takeOverTableBodyCodeMin).max(takeOverTableBodyCodeMax)
+})
+
+export const TakeOverTableResponse = zod.object({
   "message": zod.string()
 })
 

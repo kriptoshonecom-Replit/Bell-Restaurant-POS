@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Router, type IRouter, type Response } from "express";
 import { ChangeRoleBody, ClockInBody, ClockOutBody, SignInBody } from "@workspace/api-zod";
 import { db, posOrders, posShifts } from "@workspace/db";
@@ -34,7 +34,14 @@ router.post("/shifts/clock-in", requireStaff, async (req, res): Promise<void> =>
   const staffId = staffOf(res).id;
   let shift = await openShift(staffId);
   if (!shift) {
-    [shift] = await db.insert(posShifts).values({ id: `shift-${randomUUID()}`, staffId, role: body.data.role }).returning();
+    // The lock stops two people clocking in together from getting the same color.
+    [shift] = await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('bell-shift-color'))`);
+      const used = new Set((await tx.select().from(posShifts).where(isNull(posShifts.closedAt))).map((entry) => entry.color));
+      let color = 0;
+      while (used.has(color)) color += 1;
+      return tx.insert(posShifts).values({ id: `shift-${randomUUID()}`, staffId, role: body.data.role, color }).returning();
+    });
   }
   res.json(shiftDto(shift));
 });

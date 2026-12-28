@@ -203,6 +203,8 @@ export const posShifts = pgTable("pos_shifts", {
   id: text("id").primaryKey(),
   staffId: text("staff_id").notNull(),
   role: text("role").notNull(),
+  // Floor color, given out first come, first served among people on shift.
+  color: integer("color").notNull().default(0),
   openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
   closedAt: timestamp("closed_at", { withTimezone: true }),
 });

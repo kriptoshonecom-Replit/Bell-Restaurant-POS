@@ -53,6 +53,7 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 - Kiosk flow: Bell welcome screen → staff PIN/card sign-in → choose the role assigned for today → floor plan. Selecting a table or starting a quick order opens the dedicated full-screen order view.
 - Locking/exiting from the floor or order screen preserves the checked-in staff member and role for the browser session. Unlock requires only the PIN/card credential and returns directly to the floor; it must not repeat clock-in or role selection.
 - Employees choose a role at clock-in. Role change, clock out, voids and discounts need a manager PIN/card, checked on the server. Only a manager sees "Manage store". The kitchen display is `/kitchen`.
+- A server cannot open, view, group or pay another server's table. Take-over needs the owner's or a manager's PIN/card; a manager account working in the Manager role can open any table. Each person on shift gets a pale floor color in clock-in order.
 - Ticket: "Table" holds items shared by everyone; the button is "Send" and sits beside Checkout.
 - A menu tap adds the item at once with its default options (server-applied). Repeats stack per seat into an expandable "N × item" row; pressing a line opens its options, duplicate, remove or void. Sent lines cannot be edited.
 - Split bill: equally by guest count, by seat (shared items divided), or by items. Check amounts come from `@workspace/db/split` and are re-verified on the server; paid parts are stored on payments, and one method is kept per bill.

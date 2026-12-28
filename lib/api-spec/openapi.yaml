@@ -469,6 +469,24 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /pos/tables/{tableId}/take-over:
+    post:
+      operationId: takeOverTable
+      tags: [pos]
+      summary: Move another server's table to the signed-in person
+      parameters:
+        - { in: path, name: tableId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TakeOverInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
   /pos/table-groups:
     post:
       operationId: updateTableGroups
@@ -823,7 +841,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PosOrder"
-      required: [tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders]
+        servers:
+          type: array
+          items: { $ref: "#/components/schemas/ActiveServer" }
+      required: [tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders, servers]
     PosTable:
       type: object
       properties:
@@ -858,7 +879,10 @@ components:
           type: integer
         ownerName: { type: [string, "null"] }
         groupId: { type: [string, "null"] }
-      required: [id, label, section, seats, status, x, y, shape, guests, openSince, totalCents, ownerName, groupId]
+        ownerColor: { type: [integer, "null"] }
+        mine: { type: boolean }
+        locked: { type: boolean }
+      required: [id, label, section, seats, status, x, y, shape, guests, openSince, totalCents, ownerName, groupId, ownerColor, mine, locked]
     MenuItem:
       type: object
       properties:
@@ -1338,3 +1362,14 @@ components:
         seat: { type: integer, minimum: 1, maximum: 20 }
         itemIds: { type: array, minItems: 1, maxItems: 200, items: { type: string } }
       required: [kind]
+    TakeOverInput:
+      type: object
+      properties:
+        code: { type: string, minLength: 4, maxLength: 40 }
+      required: [code]
+    ActiveServer:
+      type: object
+      properties:
+        name: { type: string }
+        color: { type: integer }
+      required: [name, color]

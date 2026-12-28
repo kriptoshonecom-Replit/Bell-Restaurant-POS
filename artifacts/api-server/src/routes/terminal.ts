@@ -146,6 +146,8 @@ router.post("/pos/terminal-payments/:paymentIntentId/present", requireStaff, asy
     return;
   }
   try {
+    const pending = await stripe.paymentIntents.retrieve(params.data.paymentIntentId);
+    if (pending.metadata.staffId !== staffOf(res).id) throw new Error("This card request belongs to another server.");
     const reader = await readerId(stripe);
     await stripe.testHelpers.terminal.readers.presentPaymentMethod(reader, {
       type: "card_present",
@@ -171,9 +173,10 @@ router.post("/pos/terminal-payments/:paymentIntentId/cancel", requireStaff, asyn
     return;
   }
   try {
+    let intent = await stripe.paymentIntents.retrieve(params.data.paymentIntentId);
+    if (intent.metadata.staffId !== staffOf(res).id) throw new Error("This card request belongs to another server.");
     // The reader may already be idle (for example after a decline).
     await stripe.terminal.readers.cancelAction(await readerId(stripe)).catch(() => undefined);
-    let intent = await stripe.paymentIntents.retrieve(params.data.paymentIntentId);
     if (intent.status !== "succeeded" && intent.status !== "canceled") {
       intent = await stripe.paymentIntents.cancel(intent.id);
     }

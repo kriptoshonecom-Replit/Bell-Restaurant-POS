@@ -5,6 +5,7 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+import type { ActiveServer } from './activeServer';
 import type { MenuItem } from './menuItem';
 import type { PosActivity } from './posActivity';
 import type { PosOrder } from './posOrder';
@@ -20,4 +21,5 @@ export interface PosBootstrap {
   shiftSummary: ShiftSalesSummary;
   recentActivity: PosActivity[];
   quickOrders: PosOrder[];
+  servers: ActiveServer[];
 }

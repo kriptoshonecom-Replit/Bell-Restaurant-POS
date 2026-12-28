@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import {
   AddPosOrderItemBody,
@@ -18,15 +18,18 @@ import {
   SetOrderDiscountParams,
   SimulatePosPaymentBody,
   SimulatePosPaymentParams,
+  TakeOverTableBody,
+  TakeOverTableParams,
   TransferTablesBody,
   UpdateTableGroupsBody,
   VoidOrderItemBody,
   VoidOrderItemParams,
 } from "@workspace/api-zod";
-import { db, posDevices, posMenuItems, posOrderItems, posOrders, posPayments, posStaff, posTables, type PosMenuModifierGroup, type PosModifierSelection } from "@workspace/db";
+import { db, posDevices, posMenuItems, posOrderItems, posOrders, posPayments, posShifts, posStaff, posTables, type PosMenuModifierGroup, type PosModifierSelection } from "@workspace/db";
 import { audit, findByCode, randomUUID, Refusal, requireManagerCode, requireStaff, shiftOf, staffOf } from "../lib/auth";
+import { releasePending } from "../lib/stripe";
 import { ensureDemoData } from "../lib/demo-data";
-import { activeStatuses, activeTableOrder, checkSplit, editableOrder, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item } from "../lib/orders";
+import { activeStatuses, activeTableOrder, checkSplit, editableOrder, requireAccess, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item } from "../lib/orders";
 
 const router: IRouter = Router();
 
@@ -127,12 +130,17 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
     ? await db.select().from(posOrderItems).where(inArray(posOrderItems.orderId, orders.map((order) => order.id)))
     : [];
   const dtos = orders.map((order) => orderDto(order, items.filter((item) => item.orderId === order.id), payments, taxBps, owners));
+  const openShifts = await db.select().from(posShifts).where(isNull(posShifts.closedAt)).orderBy(posShifts.openedAt);
+  const colorOf = (staffId: string | null | undefined) => openShifts.find((entry) => entry.staffId === staffId)?.color ?? null;
+  const override = staff.isManager && shift.role === "Manager";
   const mine = payments.filter((payment) => payment.shiftId === shift.id && payment.staffId === staff.id);
   const sum = (tender: string) => mine.reduce((total, payment) => total + (payment.tenderType === tender ? payment.amountCents : 0), 0);
 
   res.json({
     tables: tables.map((table) => {
       const order = dtos.find((entry) => entry.tableId === table.id);
+      const ownerId = orders.find((entry) => entry.id === order?.id)?.ownerStaffId;
+      const locked = Boolean(ownerId) && ownerId !== staff.id && !override;
       return {
         id: table.id,
         label: table.label,
@@ -144,7 +152,11 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
         status: order ? "occupied" : table.status,
         guests: order?.guestCount ?? null,
         openSince: order?.openedAt ?? null,
-        totalCents: order?.balanceCents ?? 0,
+        // Another server's bill stays private until the table is taken over.
+        totalCents: locked ? 0 : order?.balanceCents ?? 0,
+        ownerColor: colorOf(ownerId),
+        mine: ownerId === staff.id,
+        locked,
         ownerName: order?.ownerName ?? null,
         groupId: table.groupId,
       };
@@ -164,7 +176,8 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
       approvedCount: mine.length,
     },
     recentActivity: activity,
-    quickOrders: dtos.filter((order) => order.mode !== "table"),
+    servers: openShifts.map((entry) => ({ name: owners.find((owner) => owner.id === entry.staffId)?.name ?? "Staff", color: entry.color })),
+    quickOrders: dtos.filter((order) => order.mode !== "table" && orders.find((entry) => entry.id === order.id)?.ownerStaffId === staff.id),
   });
 });
 
@@ -187,6 +200,7 @@ router.post("/pos/orders", async (req, res): Promise<void> => {
 router.get("/pos/orders/:orderId", async (req, res): Promise<void> => {
   const { orderId } = parse(GetOrderParams, req.params);
   const snapshot = await loadOrder(orderId);
+  await requireAccess(snapshot.order, staffOf(res));
   res.json({ order: snapshot.dto, items: snapshot.items.map(itemDto) });
 });
 
@@ -197,6 +211,7 @@ router.get("/pos/tables/:tableId/order", async (req, res): Promise<void> => {
     res.json({ order: null, items: [] });
     return;
   }
+  await requireAccess(order, staffOf(res));
   const snapshot = await loadOrder(order.id);
   res.json({ order: snapshot.dto, items: snapshot.items.map(itemDto) });
 });
@@ -215,6 +230,7 @@ router.post("/pos/tables/:tableId/order", async (req, res): Promise<void> => {
       .values({ id: `order-${randomUUID()}`, tableId, mode: "table", label: table.label, guestCount: body.guestCount, ownerStaffId: staffOf(res).id })
       .returning();
   }
+  await requireAccess(order, staffOf(res));
   res.status(201).json((await loadOrder(order.id)).dto);
 });
 
@@ -426,8 +442,30 @@ router.post("/pos/transfer-tables", async (req, res): Promise<void> => {
   res.json({ message: `Transferred ${moved.length} open ${moved.length === 1 ? "table" : "tables"} to ${receiver.name}.` });
 });
 
+// The current owner (or a manager) hands the table over by entering their PIN or card.
+router.post("/pos/tables/:tableId/take-over", async (req, res): Promise<void> => {
+  const { tableId } = parse(TakeOverTableParams, req.params);
+  const { code } = parse(TakeOverTableBody, req.body);
+  const staff = staffOf(res);
+  await shiftOf(res);
+  const order = await activeTableOrder(tableId);
+  if (!order) throw new Refusal("That table is no longer open.");
+  const approver = await findByCode(req, code);
+  if (!approver || (approver.id !== order.ownerStaffId && !approver.isManager)) {
+    throw new Refusal("Enter the PIN or card of the table’s server or a manager.", 403);
+  }
+  await releasePending(order);
+  await db.update(posOrders).set({ ownerStaffId: staff.id }).where(eq(posOrders.id, order.id));
+  await audit(approver.id, "take-over", order.id, `${order.label} to ${staff.name}`);
+  res.json({ message: `${order.label} is now yours.` });
+});
+
 router.post("/pos/table-groups", async (req, res): Promise<void> => {
   const body = parse(UpdateTableGroupsBody, req.body);
+  for (const tableId of body.tableIds) {
+    const order = await activeTableOrder(tableId);
+    if (order) await requireAccess(order, staffOf(res));
+  }
   await db.transaction(async (tx) => {
     const tables = await tx.select().from(posTables).for("update");
     const chosen = tables.filter((table) => body.tableIds.includes(table.id));

@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, posDevices, posOrderItems, posOrders, posPayments, posPrintJobs, posSettings, posStaff, posTables, type PosSplit } from "@workspace/db";
 import { splitCents } from "@workspace/db/split";
-import { randomUUID, Refusal, type Staff } from "./auth";
+import { openShift, randomUUID, Refusal, type Staff } from "./auth";
 import { releasePending } from "./stripe";
 
 export const activeStatuses = ["open", "sent"];
@@ -78,17 +78,27 @@ export async function activeTableOrder(tableId: string) {
   return order ?? null;
 }
 
+/** Only the owner may see or change an order, except a manager working in the Manager role. */
+export async function canAccess(order: Order, staff: Staff): Promise<boolean> {
+  if (!order.ownerStaffId || order.ownerStaffId === staff.id) return true;
+  return staff.isManager && (await openShift(staff.id))?.role === "Manager";
+}
+
+export async function requireAccess(order: Order, staff: Staff): Promise<void> {
+  if (await canAccess(order, staff)) return;
+  const [owner] = await db.select().from(posStaff).where(eq(posStaff.id, order.ownerStaffId!));
+  throw new Refusal(`${order.label} belongs to ${owner?.name ?? "another server"}. Take it over first.`, 403);
+}
+
 /**
- * Loads an order the signed-in person may change. Another server's order needs
- * a manager, and a bill that is already part-paid is locked.
+ * Loads an order the signed-in person may change. A bill that is already
+ * part-paid is locked.
  */
 export async function editableOrder(orderId: string, staff: Staff, { allowPartPaid = false } = {}) {
   const snapshot = await loadOrder(orderId);
   const { order, dto } = snapshot;
   if (order.status === "paid") throw new Refusal("This order is already closed.");
-  if (order.ownerStaffId && order.ownerStaffId !== staff.id && !staff.isManager) {
-    throw new Refusal(`This is ${dto.ownerName ?? "another server"}’s order. Ask them or a manager.`, 403);
-  }
+  await requireAccess(order, staff);
   if (!allowPartPaid && dto.paidCents > 0) throw new Refusal("This bill is part-paid and can no longer be changed.");
   if (order.pendingIntentId) {
     await releasePending(order);

@@ -54,6 +54,7 @@ import type {
   StaffInput,
   TableGroupInput,
   TableOrderSnapshot,
+  TakeOverInput,
   TerminalPayment,
   TerminalPaymentInput,
   TerminalStatus,
@@ -1644,6 +1645,79 @@ export const useTransferTables = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getTransferTablesMutationOptions(options), queryClient);
+    }
+
+export const getTakeOverTableUrl = (tableId: string,) => {
+
+
+
+
+  return `/api/pos/tables/${tableId}/take-over`
+}
+
+/**
+ * @summary Move another server's table to the signed-in person
+ */
+export const takeOverTable = async (tableId: string,
+    takeOverInput: TakeOverInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getTakeOverTableUrl(tableId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(takeOverInput)
+  }
+);}
+
+
+
+
+
+export const getTakeOverTableMutationKey = () => ['takeOverTable'] as const;
+
+export const getTakeOverTableMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof takeOverTable>>, TError,TakeOverTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof takeOverTable>>, TError,TakeOverTableMutationVariables, TContext> => {
+
+const mutationKey = getTakeOverTableMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof takeOverTable>>, TakeOverTableMutationVariables> = (props) => {
+          const {tableId,data} = props ?? {};
+
+          return  takeOverTable(tableId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TakeOverTableMutationResult = NonNullable<Awaited<ReturnType<typeof takeOverTable>>>
+    export type TakeOverTableMutationBody = BodyType<TakeOverInput>
+    export type TakeOverTableMutationError = ErrorType<unknown>
+    export type TakeOverTableMutationVariables = {tableId: string;data: BodyType<TakeOverInput>}
+
+    /** @summary Move another server's table to the signed-in person */
+export const useTakeOverTable = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof takeOverTable>>, TError,TakeOverTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof takeOverTable>>,
+        TError,
+        TakeOverTableMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTakeOverTableMutationOptions(options), queryClient);
     }
 
 export const getUpdateTableGroupsUrl = () => {

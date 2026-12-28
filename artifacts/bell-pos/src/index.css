@@ -869,3 +869,9 @@ button { cursor: pointer; }
 .pay-items { display:grid; gap:2px; max-height:230px; overflow:auto; margin:6px 0; }
 .pay-items small { color:hsl(var(--muted-foreground)); font-size:10px; margin-left:6px; }
 .pay-items .modifier-option:disabled { opacity:.5; }
+
+/* Each server's tables carry their color */
+.floor-plan .floor-table.server-colored { background:var(--server); border-color:var(--server); color:#211d1a; }
+.floor-plan .floor-table.server-colored .floor-table-meta { color:#4a433d; }
+.floor-plan .floor-table.server-colored.multi-selected { border-color:#3b82f6; }
+.floor-plan .floor-table.server-colored .floor-table-meta { white-space:pre-line; line-height:1.35; text-align:center; }

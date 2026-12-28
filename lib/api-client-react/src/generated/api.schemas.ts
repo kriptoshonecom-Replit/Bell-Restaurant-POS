@@ -56,6 +56,10 @@ export interface PosTable {
   ownerName: string | null;
   /** @nullable */
   groupId: string | null;
+  /** @nullable */
+  ownerColor: number | null;
+  mine: boolean;
+  locked: boolean;
 }
 
 export type MenuModifierGroupSelectionMode = typeof MenuModifierGroupSelectionMode[keyof typeof MenuModifierGroupSelectionMode];
@@ -180,6 +184,11 @@ export interface PosOrder {
   paidItemIds: string[];
 }
 
+export interface ActiveServer {
+  name: string;
+  color: number;
+}
+
 export interface PosBootstrap {
   tables: PosTable[];
   categories: string[];
@@ -188,6 +197,7 @@ export interface PosBootstrap {
   shiftSummary: ShiftSalesSummary;
   recentActivity: PosActivity[];
   quickOrders: PosOrder[];
+  servers: ActiveServer[];
 }
 
 export interface ModifierSelection {
@@ -648,5 +658,13 @@ export interface DeviceInput {
 export interface ModifierChangeInput {
   /** @maxItems 16 */
   modifierOptionIds: string[];
+}
+
+export interface TakeOverInput {
+  /**
+     * @minLength 4
+     * @maxLength 40
+     */
+  code: string;
 }
 

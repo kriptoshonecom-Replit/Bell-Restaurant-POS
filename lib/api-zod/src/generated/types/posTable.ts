@@ -34,4 +34,8 @@ export interface PosTable {
   ownerName: string | null;
   /** @nullable */
   groupId: string | null;
+  /** @nullable */
+  ownerColor: number | null;
+  mine: boolean;
+  locked: boolean;
 }
