@@ -1,14 +1,18 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useBumpKitchenItems, useListKitchenTickets, useSignIn, getListKitchenTicketsQueryKey } from '@workspace/api-client-react';
-import { errorText, setToken } from '@/session';
+import { errorText, setToken, useKept } from '@/session';
 
 export default function Kitchen() {
   const signIn = useSignIn();
-  const [signedIn, setSignedIn] = useState(false);
+  const [signedIn, setSignedIn] = useKept('signedIn', false);
   const [code, setCode] = useState('');
-  const [station, setStation] = useState('All');
+  const [station, setStation] = useKept('station', 'All');
   const tickets = useListKitchenTickets({ query: { enabled: signedIn, refetchInterval: 4000, queryKey: getListKitchenTicketsQueryKey() } });
   const bump = useBumpKitchenItems();
+  // An expired sign-in goes back to the PIN form.
+  useEffect(() => {
+    if ((tickets.error as { status?: number } | null)?.status === 401) setSignedIn(false);
+  }, [tickets.error]);
   // Follow the theme chosen on the terminal; dark is the default.
   useEffect(() => { document.documentElement.classList.toggle('dark', localStorage.getItem('bell-theme') !== 'light'); }, []);
   const submit = (event: FormEvent) => {

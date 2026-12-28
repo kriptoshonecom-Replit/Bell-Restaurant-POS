@@ -6,7 +6,7 @@ import {
 import type { DeviceInputKind } from '@workspace/api-client-react';
 import type { ReportData } from '@workspace/db/report';
 import { ReportsPanel } from '@/reports';
-import { errorText } from '@/session';
+import { errorText, useKept } from '@/session';
 
 const kinds: Record<DeviceInputKind, string> = {
   receipt_printer: 'Receipt printer', kitchen_printer: 'Kitchen / bar printer', cash_drawer: 'Cash drawer', pin_pad: 'PIN pad', kitchen_display: 'Kitchen display',
@@ -20,7 +20,7 @@ export function ManagerScreen({ onClose, onDayClosed }: { onClose: () => void; o
   const createDevice = useCreateDevice();
   const deviceActive = useSetDeviceActive();
   const testDevice = useTestDevice();
-  const [tab, setTab] = useState<'reports' | 'devices' | 'staff' | 'store'>('reports');
+  const [tab, setTab] = useKept<'reports' | 'devices' | 'staff' | 'store'>('managerTab', 'reports');
   const [message, setMessage] = useState('');
   const [staff, setStaff] = useState({ name: '', pin: '', card: '', isManager: false });
   const [device, setDevice] = useState({ kind: 'receipt_printer' as DeviceInputKind, name: '', station: '', address: '' });

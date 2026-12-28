@@ -35,7 +35,7 @@ import Kitchen from '@/kitchen';
 import { seatsOwing, splitCents } from '@workspace/db/split';
 import { TicketLines } from '@/ticket-lines';
 import { LineDialog } from '@/line-dialog';
-import { errorText, money, setToken } from '@/session';
+import { errorText, money, setToken, useKept } from '@/session';
 
 const queryClient = new QueryClient();
 
@@ -73,12 +73,12 @@ type Staff = { id: string; name: string; isManager: boolean };
 
 function Home() {
   const qc = useQueryClient();
-  const [activeRole, setActiveRole] = useState('');
-  const [staff, setStaff] = useState<Staff | null>(null);
-  const [kioskStep, setKioskStep] = useState<'welcome' | 'pin' | 'role' | 'floor'>('welcome');
-  const [pinPurpose, setPinPurpose] = useState<'clock-in' | 'unlock' | 'manager-approval' | 'clock-out'>('clock-in');
-  const [isRoleChange, setIsRoleChange] = useState(false);
-  const [pendingRole, setPendingRole] = useState('');
+  const [activeRole, setActiveRole] = useKept('activeRole', '');
+  const [staff, setStaff] = useKept<Staff | null>('staff', null);
+  const [kioskStep, setKioskStep] = useKept<'welcome' | 'pin' | 'role' | 'floor'>('kioskStep', 'welcome');
+  const [pinPurpose, setPinPurpose] = useKept<'clock-in' | 'unlock' | 'manager-approval' | 'clock-out'>('pinPurpose', 'clock-in');
+  const [isRoleChange, setIsRoleChange] = useKept('isRoleChange', false);
+  const [pendingRole, setPendingRole] = useKept('pendingRole', '');
   const signInMutation = useSignIn();
   const clockInMutation = useClockIn();
   const changeRoleMutation = useChangeRole();
@@ -100,8 +100,8 @@ function Home() {
   const [isDark, setIsDark] = useState(() => localStorage.getItem('bell-theme') !== 'light');
   const [tenderType, setTenderType] = useState<'cash' | 'card'>('card');
   const [floorClock, setFloorClock] = useState(() => new Date());
-  const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
-  const [floorTableView, setFloorTableView] = useState<FloorTableView>('name');
+  const [selectedTableId, setSelectedTableId] = useKept<string | null>('selectedTableId', null);
+  const [floorTableView, setFloorTableView] = useKept<FloorTableView>('floorTableView', 'name');
   const [tableSelectionMode, setTableSelectionMode] = useState<TableSelectionMode | null>(null);
   const [selectedGroupTableIds, setSelectedGroupTableIds] = useState<string[]>([]);
   const [transferOpen, setTransferOpen] = useState(false);
@@ -113,14 +113,14 @@ function Home() {
   const [clockOutBlocked, setClockOutBlocked] = useState(false);
   const [transferCode, setTransferCode] = useState('');
   const [transferError, setTransferError] = useState('');
-  const [quickOrderId, setQuickOrderId] = useState<string | null>(null);
+  const [quickOrderId, setQuickOrderId] = useKept<string | null>('quickOrderId', null);
   const [approval, setApproval] = useState<Approval | null>(null);
-  const [managerOpen, setManagerOpen] = useState(false);
+  const [managerOpen, setManagerOpen] = useKept('managerOpen', false);
   const [split, setSplit] = useState<'full' | 'equal' | 'seat' | 'items'>('full');
   const [paySeat, setPaySeat] = useState(1);
   const [payItemIds, setPayItemIds] = useState<string[]>([]);
   const [tipsPaid, setTipsPaid] = useState(0);
-  const [activeSeat, setActiveSeat] = useState(1);
+  const [activeSeat, setActiveSeat] = useKept('activeSeat', 1);
   const [guestCount, setGuestCount] = useState(2);
   const [openDialog, setOpenDialog] = useState(false);
   const [quickDialog, setQuickDialog] = useState(false);
@@ -132,11 +132,11 @@ function Home() {
   const [receipt, setReceipt] = useState<ReceiptSnapshot | null>(null);
   const [receiptPrintMessage, setReceiptPrintMessage] = useState('');
   const [tipPct, setTipPct] = useState(18);
-  const [category, setCategory] = useState('All items');
-  const [section, setSection] = useState('All sections');
+  const [category, setCategory] = useKept('category', 'All items');
+  const [section, setSection] = useKept('section', 'All sections');
   const [notice, setNotice] = useState('');
   const [menuSearch, setMenuSearch] = useState('');
-  const [screen, setScreen] = useState<'floor' | 'order'>('floor');
+  const [screen, setScreen] = useKept<'floor' | 'order'>('screen', 'floor');
   const [openLineId, setOpenLineId] = useState<string | null>(null);
   const duplicateMutation = useDuplicateOrderItem();
   const [pin, setPin] = useState('');
@@ -366,6 +366,14 @@ function Home() {
     closePanels();
     setFloorNotice(`${selectedTable.label} now belongs to ${selectedTable.ownerName}.`);
   }, [selectedTable?.locked]);
+  // A reload can bring back a ticket that has since been paid or closed elsewhere.
+  useEffect(() => {
+    if (screen !== 'order' || terminalOpen) return;
+    const finished = currentOrder
+      ? currentOrder.status === 'paid' || currentOrder.status === 'closed'
+      : !quickOrderId && Boolean(data) && !bootstrap.isFetching && !openTableMutation.isPending && selectedTable?.status !== 'occupied';
+    if (finished) closePanels();
+  }, [screen, terminalOpen, currentOrder?.status, data, bootstrap.isFetching, selectedTable?.status]);
   const clockIn = () => {
     if (!staff || !activeRole) return;
     clockInMutation.mutate({ data: { role: activeRole as Role } }, {
@@ -375,7 +383,10 @@ function Home() {
         setKioskStep('floor');
         setFloorNotice('');
       },
-      onError: (error) => setLoginError(errorText(error)),
+      onError: (error) => {
+        if ((error as { status?: number }).status === 401) signOut();
+        else setLoginError(errorText(error));
+      },
     });
   };
   const beginManagerApproval = () => {

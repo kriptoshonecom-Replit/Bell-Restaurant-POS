@@ -34,7 +34,7 @@ Restaurant point of sale for table and quick service, starting with a seat-based
 - Tables carry floor-plan coordinates and shape; menu items carry required/optional modifier groups with single/multiple choice rules.
 - Selected modifier labels and their added prices are saved with each order line so order totals and receipts use the same choice snapshot.
 - Simulated approvals are explicitly marked as simulator results and never represent real card processing.
-- Staff, shifts, table ownership and table groups live in PostgreSQL. PINs and cards are stored as keyed hashes (`SESSION_SECRET`); the sign-in token is held in memory only.
+- Staff, shifts, table ownership and table groups live in PostgreSQL. PINs and cards are stored as keyed hashes (`SESSION_SECRET`); the sign-in token and current page are kept in `sessionStorage`, so a reload stays put; lock and sign-out drop the token.
 - Sample accounts are seeded only in development. A published store needs `BELL_MANAGER_PIN` (6–8 digits) to create its first manager.
 - Printers and drawers are virtual: jobs are queued and shown in the manager screen, nothing physical is driven.
 - Demo floor and menu rows are inserted idempotently by the POS API; they are sample data, not a live restaurant configuration.
@@ -51,6 +51,7 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 - Use the supplied Bell wordmark in the interface and Poppins as the application sans-serif font.
 - Keep table-service and quick-service POS in one product.
 - Kiosk flow: Bell welcome screen → staff PIN/card sign-in → choose the role assigned for today → floor plan. Selecting a table or starting a quick order opens the dedicated full-screen order view.
+- A page reload must keep the person on the same page and signed in; only typed entry starts over.
 - Locking/exiting from the floor or order screen preserves the checked-in staff member and role for the browser session. Unlock requires only the PIN/card credential and returns directly to the floor; it must not repeat clock-in or role selection.
 - Employees choose a role at clock-in. Role change, clock out, voids and discounts need a manager PIN/card, checked on the server. Only a manager sees "Manage store". The kitchen display is `/kitchen`.
 - A server cannot open, view, group or pay another server's table. Take-over needs the owner's or a manager's PIN/card; a manager account working in the Manager role can open any table. Each person on shift gets a pale floor color in clock-in order.
