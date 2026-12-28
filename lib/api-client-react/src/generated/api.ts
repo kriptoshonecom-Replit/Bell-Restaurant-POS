@@ -29,6 +29,7 @@ import type {
   AdminOverview,
   ApiError,
   BumpInput,
+  ClosedPayment,
   DeviceInput,
   DiscountInput,
   HealthStatus,
@@ -63,6 +64,7 @@ import type {
   TerminalPaymentInput,
   TerminalStatus,
   TestCardInput,
+  TipInput,
   TransferInput,
   VoidInput
 } from './api.schemas';
@@ -3292,6 +3294,180 @@ export const useTestDevice = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getTestDeviceMutationOptions(options), queryClient);
+    }
+
+export const getListClosedPaymentsUrl = () => {
+
+
+
+
+  return `/api/admin/closed-checks`
+}
+
+/**
+ * @summary Payments on checks closed since the last end of day
+ */
+export const listClosedPayments = async ( options?: Parameters<typeof customFetch>[1]): Promise<ClosedPayment[]> => {
+
+  return customFetch<ClosedPayment[]>(getListClosedPaymentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListClosedPaymentsQueryKey = () => {
+    return [
+    `/api/admin/closed-checks`
+    ] as const;
+    }
+
+
+export const getListClosedPaymentsQueryOptions = <TData = Awaited<ReturnType<typeof listClosedPayments>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClosedPayments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClosedPaymentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClosedPayments>>> = ({ signal }) => listClosedPayments({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClosedPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListClosedPaymentsQueryResult = NonNullable<Awaited<ReturnType<typeof listClosedPayments>>>
+export type ListClosedPaymentsQueryError = ErrorType<ApiError>
+
+
+/** @summary Payments on checks closed since the last end of day */
+export function useListClosedPayments<TData = Awaited<ReturnType<typeof listClosedPayments>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClosedPayments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listClosedPayments>>,
+          TError,
+          Awaited<ReturnType<typeof listClosedPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Payments on checks closed since the last end of day */
+export function useListClosedPayments<TData = Awaited<ReturnType<typeof listClosedPayments>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClosedPayments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listClosedPayments>>,
+          TError,
+          Awaited<ReturnType<typeof listClosedPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Payments on checks closed since the last end of day */
+export function useListClosedPayments<TData = Awaited<ReturnType<typeof listClosedPayments>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClosedPayments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Payments on checks closed since the last end of day */
+export function useListClosedPayments<TData = Awaited<ReturnType<typeof listClosedPayments>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClosedPayments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListClosedPaymentsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAdjustTipUrl = (paymentId: string,) => {
+
+
+
+
+  return `/api/admin/payments/${paymentId}/tip`
+}
+
+/**
+ * @summary Change the tip on a closed check
+ */
+export const adjustTip = async (paymentId: string,
+    tipInput: TipInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getAdjustTipUrl(paymentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(tipInput)
+  }
+);}
+
+
+
+
+
+export const getAdjustTipMutationKey = () => ['adjustTip'] as const;
+
+export const getAdjustTipMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustTip>>, TError,AdjustTipMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adjustTip>>, TError,AdjustTipMutationVariables, TContext> => {
+
+const mutationKey = getAdjustTipMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adjustTip>>, AdjustTipMutationVariables> = (props) => {
+          const {paymentId,data} = props ?? {};
+
+          return  adjustTip(paymentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdjustTipMutationResult = NonNullable<Awaited<ReturnType<typeof adjustTip>>>
+    export type AdjustTipMutationBody = BodyType<TipInput>
+    export type AdjustTipMutationError = ErrorType<ApiError>
+    export type AdjustTipMutationVariables = {paymentId: string;data: BodyType<TipInput>}
+
+    /** @summary Change the tip on a closed check */
+export const useAdjustTip = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustTip>>, TError,AdjustTipMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof adjustTip>>,
+        TError,
+        AdjustTipMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAdjustTipMutationOptions(options), queryClient);
     }
 
 export const getListPosActivityUrl = () => {

@@ -3,7 +3,7 @@ import autoTable from 'jspdf-autotable';
 import type { ReportData } from '@workspace/db/report';
 import { money } from '@/session';
 
-export const sections = { summary: 'Summary', staff: 'By salesperson', items: 'Items sold', payments: 'Payments', adjustments: 'Voids & discounts', unpaid: 'Unpaid tables' };
+export const sections = { summary: 'Summary', staff: 'By salesperson', items: 'Items sold', payments: 'Payments', adjustments: 'Voids, discounts & tip changes', unpaid: 'Unpaid tables' };
 export type Section = keyof typeof sections;
 export const allSections = Object.keys(sections) as Section[];
 

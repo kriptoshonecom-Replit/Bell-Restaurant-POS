@@ -6,6 +6,7 @@ import {
 import type { DeviceInputKind } from '@workspace/api-client-react';
 import type { ReportData } from '@workspace/db/report';
 import { ReportsPanel } from '@/reports';
+import { TipsPanel } from '@/tips';
 import { errorText, useKept } from '@/session';
 
 const kinds: Record<DeviceInputKind, string> = {
@@ -20,7 +21,7 @@ export function ManagerScreen({ onClose, onDayClosed }: { onClose: () => void; o
   const createDevice = useCreateDevice();
   const deviceActive = useSetDeviceActive();
   const testDevice = useTestDevice();
-  const [tab, setTab] = useKept<'reports' | 'devices' | 'staff' | 'store'>('managerTab', 'reports');
+  const [tab, setTab] = useKept<'reports' | 'tips' | 'devices' | 'staff' | 'store'>('managerTab', 'reports');
   const [message, setMessage] = useState('');
   const [staff, setStaff] = useState({ name: '', pin: '', card: '', isManager: false });
   const [device, setDevice] = useState({ kind: 'receipt_printer' as DeviceInputKind, name: '', station: '', address: '' });
@@ -46,11 +47,13 @@ export function ManagerScreen({ onClose, onDayClosed }: { onClose: () => void; o
         <div><h2 id="manager-title">Manage store</h2><div className="dialog-copy"><a href={`${import.meta.env.BASE_URL}kitchen`} target="_blank" rel="noreferrer">Open the kitchen display</a></div></div>
         <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
       </div>
-      <div className="section-tabs">{(['reports', 'devices', 'staff', 'store'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : 'Tax'}</button>)}</div>
+      <div className="section-tabs">{(['reports', 'tips', 'devices', 'staff', 'store'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : 'Tax'}</button>)}</div>
       {message && <div className="status-message" role="status" data-testid="manager-message">{message}</div>}
       {overview.isError && <div className="error-banner" role="alert">{errorText(overview.error)}</div>}
 
       {data && tab === 'reports' && <ReportsPanel staff={data.staff} onDayClosed={onDayClosed} />}
+
+      {data && tab === 'tips' && <TipsPanel />}
 
       {data && tab === 'devices' && <>
         {data.devices.map((item) => <div className="manager-row" key={item.id}>

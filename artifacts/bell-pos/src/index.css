@@ -895,3 +895,7 @@ button { cursor: pointer; }
 .ticket-row-hold { align-self:stretch; display:flex; align-items:center; justify-content:center; gap:4px; min-width:42px; background:none; border:0; color:inherit; cursor:pointer; font:inherit; font-size:12px; }
 .ticket-row-hold.release { color:#eba937; font-weight:700; padding:0 8px; }
 .held-note { grid-column:1 / -1; font-size:12px; color:#eba937; text-align:center; }
+
+.tip-input { width:90px; flex:none; }
+/* Items sit indented under their seat name */
+.ticket-seat-group > .ticket-row, .ticket-seat-group > .ticket-stack { margin-left:16px; }

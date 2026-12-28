@@ -18,7 +18,7 @@ export async function buildReport({ from, to, generatedBy, staffId, shiftId }: O
     db.select().from(posPayments).where(and(eq(posPayments.status, "approved"), gte(posPayments.createdAt, from), lte(posPayments.createdAt, to))).orderBy(posPayments.createdAt),
     db.select().from(posOrders).where(and(eq(posOrders.status, "paid"), gte(posOrders.closedAt, from), lte(posOrders.closedAt, to))),
     db.select().from(posOrders).where(inArray(posOrders.status, activeStatuses)),
-    db.select().from(posAudit).where(and(inArray(posAudit.action, ["void", "discount"]), gte(posAudit.createdAt, from), lte(posAudit.createdAt, to))).orderBy(posAudit.createdAt),
+    db.select().from(posAudit).where(and(inArray(posAudit.action, ["void", "discount", "tip"]), gte(posAudit.createdAt, from), lte(posAudit.createdAt, to))).orderBy(posAudit.createdAt),
     storeTaxBps(),
   ]);
   const nameOf = (id: string | null) => people.find((person) => person.id === id)?.name ?? "Unassigned";
@@ -82,7 +82,7 @@ export async function buildReport({ from, to, generatedBy, staffId, shiftId }: O
     })),
     adjustments: events
       .filter((event) => !staffId || ownerOfEvent(event.objectId) === staffId)
-      .map((event) => ({ at: event.createdAt.toISOString(), kind: event.action === "void" ? "Void" : "Discount", detail: event.detail, approvedBy: nameOf(event.actorId) })),
+      .map((event) => ({ at: event.createdAt.toISOString(), kind: event.action === "void" ? "Void" : event.action === "tip" ? "Tip change" : "Discount", detail: event.detail, approvedBy: nameOf(event.actorId) })),
     unpaid: open
       .filter((order) => !staffId || order.ownerStaffId === staffId)
       .map((order) => ({ order, check: dto(order) }))

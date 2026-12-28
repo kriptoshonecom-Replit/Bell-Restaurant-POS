@@ -209,6 +209,25 @@ export interface ModifierSelection {
   priceCents: number;
 }
 
+export interface TipInput {
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  tipCents: number;
+}
+
+export interface ClosedPayment {
+  id: string;
+  label: string;
+  staffName: string;
+  provider: string;
+  tenderType: string;
+  amountCents: number;
+  tipCents: number;
+  paidAt: string;
+}
+
 export interface ItemHoldInput {
   held: boolean;
 }

@@ -877,6 +877,47 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/closed-checks:
+    get:
+      operationId: listClosedPayments
+      tags: [pos]
+      summary: Payments on checks closed since the last end of day
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ClosedPayment" }
+        "403":
+          description: Manager role required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/payments/{paymentId}/tip:
+    post:
+      operationId: adjustTip
+      tags: [pos]
+      summary: Change the tip on a closed check
+      parameters:
+        - { in: path, name: paymentId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TipInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /pos/activity:
     get:
       operationId: listPosActivity
@@ -1115,6 +1156,26 @@ components:
         paidSeats: { type: array, items: { type: integer } }
         paidItemIds: { type: array, items: { type: string } }
       required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName, splitKind, equalPaid, paidSeats, paidItemIds]
+    TipInput:
+      type: object
+      properties:
+        tipCents:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+      required: [tipCents]
+    ClosedPayment:
+      type: object
+      properties:
+        id: { type: string }
+        label: { type: string }
+        staffName: { type: string }
+        provider: { type: string }
+        tenderType: { type: string }
+        amountCents: { type: integer }
+        tipCents: { type: integer }
+        paidAt: { type: string }
+      required: [id, label, staffName, provider, tenderType, amountCents, tipCents, paidAt]
     ItemHoldInput:
       type: object
       properties:

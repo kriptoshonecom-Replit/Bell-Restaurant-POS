@@ -1,7 +1,8 @@
 // Kitchen display and manager screens.
-import { asc, desc, eq, inArray, isNull, and, isNotNull } from "drizzle-orm";
+import { asc, desc, eq, gt, inArray, isNull, and, isNotNull } from "drizzle-orm";
 import { Router, type IRouter, type RequestHandler } from "express";
 import {
+  AdjustTipBody,
   BumpKitchenItemsBody,
   CreateDeviceBody,
   CreateStaffBody,
@@ -11,8 +12,8 @@ import {
   SetStaffActiveBody,
   UpdateSettingsBody,
 } from "@workspace/api-zod";
-import { db, posDevices, posOrderItems, posOrders, posPrintJobs, posReports, posSettings, posShifts, posStaff, posTables } from "@workspace/db";
-import { audit, credentialHash, randomUUID, Refusal, requireManagerCode, requireStaff, staffOf } from "../lib/auth";
+import { db, posDevices, posPayments, posOrderItems, posOrders, posPrintJobs, posReports, posSettings, posShifts, posStaff, posTables } from "@workspace/db";
+import { audit, credentialHash, openShift, randomUUID, Refusal, requireManagerCode, requireStaff, staffOf } from "../lib/auth";
 import { buildReport, closeShift, lastSettlement, saveReport } from "../lib/reports";
 import { releasePending } from "../lib/stripe";
 import { activeStatuses, loadOrder, settle, storeTaxBps } from "../lib/orders";
@@ -64,6 +65,48 @@ router.post("/pos/kitchen/bump", requireStaff, async (req, res): Promise<void> =
 });
 
 router.use("/admin", requireStaff, requireManager);
+
+// Changing money after a check is closed needs a manager working in the Manager role.
+async function requireManagerRole(staffId: string): Promise<void> {
+  if ((await openShift(staffId))?.role !== "Manager") throw new Refusal("Switch to the Manager role to adjust tips.", 403);
+}
+
+/** Approved payments on closed checks in the current business day. A settled day stays as reported. */
+async function closedPayments() {
+  return db
+    .select({ payment: posPayments, label: posOrders.label, staffName: posStaff.name, orderId: posOrders.id })
+    .from(posPayments)
+    .innerJoin(posOrders, eq(posOrders.id, posPayments.orderId))
+    .leftJoin(posStaff, eq(posStaff.id, posPayments.staffId))
+    .where(and(eq(posPayments.status, "approved"), eq(posOrders.status, "paid"), gt(posPayments.createdAt, await lastSettlement())))
+    .orderBy(desc(posPayments.createdAt));
+}
+
+router.get("/admin/closed-checks", async (_req, res): Promise<void> => {
+  await requireManagerRole(staffOf(res).id);
+  res.json((await closedPayments()).map(({ payment, label, staffName }) => ({
+    id: payment.id,
+    label,
+    staffName: staffName ?? "Unassigned",
+    provider: payment.provider,
+    tenderType: payment.tenderType ?? "",
+    amountCents: payment.amountCents,
+    tipCents: payment.tipCents,
+    paidAt: payment.createdAt.toISOString(),
+  })));
+});
+
+router.post("/admin/payments/:paymentId/tip", async (req, res): Promise<void> => {
+  await requireManagerRole(staffOf(res).id);
+  const { tipCents } = valid(AdjustTipBody.safeParse(req.body));
+  const row = (await closedPayments()).find((entry) => entry.payment.id === String(req.params.paymentId));
+  if (!row) throw new Refusal("Only a check closed since the last end of day can be adjusted.");
+  await db.update(posPayments).set({ tipCents }).where(eq(posPayments.id, row.payment.id));
+  const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+  await audit(staffOf(res).id, "tip", row.orderId, `${row.label}: tip ${money(row.payment.tipCents)} to ${money(tipCents)}`);
+  const card = row.payment.provider === "stripe" ? " The card charge itself was not changed." : "";
+  res.json({ message: `${row.label} tip is now ${money(tipCents)}.${card}` });
+});
 
 router.post("/admin/reports/preview", async (req, res): Promise<void> => {
   const body = valid(PreviewReportBody.safeParse(req.body));

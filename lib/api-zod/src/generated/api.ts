@@ -1104,6 +1104,43 @@ export const TestDeviceResponse = zod.object({
 
 
 /**
+ * @summary Payments on checks closed since the last end of day
+ */
+export const ListClosedPaymentsResponseItem = zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "staffName": zod.string(),
+  "provider": zod.string(),
+  "tenderType": zod.string(),
+  "amountCents": zod.int(),
+  "tipCents": zod.int(),
+  "paidAt": zod.string()
+})
+export const ListClosedPaymentsResponse = zod.array(ListClosedPaymentsResponseItem)
+
+
+/**
+ * @summary Change the tip on a closed check
+ */
+export const AdjustTipParams = zod.object({
+  "paymentId": zod.coerce.string()
+})
+
+export const adjustTipBodyTipCentsMin = 0;
+export const adjustTipBodyTipCentsMax = 1000000;
+
+
+
+export const AdjustTipBody = zod.object({
+  "tipCents": zod.int().min(adjustTipBodyTipCentsMin).max(adjustTipBodyTipCentsMax)
+})
+
+export const AdjustTipResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
  * @summary List recent POS activity
  */
 export const ListPosActivityResponseItem = zod.object({
