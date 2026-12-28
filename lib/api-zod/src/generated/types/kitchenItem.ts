@@ -14,4 +14,5 @@ export interface KitchenItem {
   details: string;
   station: string;
   voided: boolean;
+  ready: boolean;
 }

@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { useBumpKitchenItems, useListKitchenTickets, useSignIn, getListKitchenTicketsQueryKey } from '@workspace/api-client-react';
+import { useBumpKitchenItems, useListKitchenTickets, useReadyKitchenItems, useSignIn, getListKitchenTicketsQueryKey } from '@workspace/api-client-react';
 import { errorText, setToken, useKept } from '@/session';
+import { Cloche } from '@/ready-alert';
 
 export default function Kitchen() {
   const signIn = useSignIn();
@@ -9,6 +10,7 @@ export default function Kitchen() {
   const [station, setStation] = useKept('station', 'All');
   const tickets = useListKitchenTickets({ query: { enabled: signedIn, refetchInterval: 4000, queryKey: getListKitchenTicketsQueryKey() } });
   const bump = useBumpKitchenItems();
+  const ready = useReadyKitchenItems();
   // An expired sign-in goes back to the PIN form.
   useEffect(() => {
     if ((tickets.error as { status?: number } | null)?.status === 401) setSignedIn(false);
@@ -41,11 +43,15 @@ export default function Kitchen() {
     {shown.length === 0 && !tickets.isLoading && <p>No tickets waiting.</p>}
     <div className="kitchen-tickets">{shown.map((ticket) => <article className="kitchen-ticket" key={ticket.id} data-testid="kitchen-ticket">
       <h2>{ticket.label}<span>{Math.max(0, Math.floor((Date.now() - new Date(ticket.sentAt).getTime()) / 60000))} min</span></h2>
-      {ticket.items.map((item) => <div className={`kitchen-item ${item.voided ? 'voided' : ''}`} key={item.id}>
-        <strong>{item.voided && 'VOID · '}{item.quantity} × {item.name}</strong>
+      {ticket.items.map((item) => <div className={`kitchen-item ${item.voided ? 'voided' : item.ready ? 'is-ready' : ''}`} key={item.id}>
+        <strong>{item.voided ? 'VOID · ' : item.ready && 'READY · '}{item.quantity} × {item.name}</strong>
         <span>{item.seatNumber ? `${ticket.quick ? 'Party' : 'Seat'} ${item.seatNumber}` : ticket.quick ? 'Shared' : 'Table'} · {item.station}{item.details && ` · ${item.details}`}</span>
       </div>)}
-      <button className="button primary" data-testid="button-bump" disabled={bump.isPending} onClick={() => bump.mutate({ data: { itemIds: ticket.items.map((item) => item.id) } }, { onSuccess: () => void tickets.refetch() })}>Done</button>
+      <div className="kitchen-actions">
+        <button className="button primary" data-testid="button-ready" disabled={ready.isPending || ticket.items.every((item) => item.voided || item.ready)} onClick={() => ready.mutate({ data: { itemIds: ticket.items.map((item) => item.id) } }, { onSuccess: () => void tickets.refetch() })}><Cloche /> Ready</button>
+        <button className="button" data-testid="button-bump" disabled={bump.isPending} onClick={() => bump.mutate({ data: { itemIds: ticket.items.map((item) => item.id) } }, { onSuccess: () => void tickets.refetch() })}>Done</button>
+      </div>
+      {ready.isError && ready.variables.data.itemIds[0] === ticket.items[0].id && <div className="error-banner" role="alert">{errorText(ready.error)}</div>}
     </article>)}</div>
   </main>;
 }

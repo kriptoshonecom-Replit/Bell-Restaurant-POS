@@ -12,6 +12,7 @@ import type { PosActivity } from './posActivity';
 import type { PosOrder } from './posOrder';
 import type { PosSummary } from './posSummary';
 import type { PosTable } from './posTable';
+import type { ReadyOrder } from './readyOrder';
 import type { ShiftSalesSummary } from './shiftSalesSummary';
 
 export interface PosBootstrap {
@@ -24,4 +25,5 @@ export interface PosBootstrap {
   quickOrders: PosOrder[];
   servers: ActiveServer[];
   floors: Floor[];
+  readyOrders: ReadyOrder[];
 }

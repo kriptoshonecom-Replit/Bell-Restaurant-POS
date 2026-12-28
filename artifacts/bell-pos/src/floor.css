@@ -1,5 +1,5 @@
-.floor-fit { container-type:size; display:grid; place-items:center; min-height:0; min-width:0; }
-.floor-stage { container-type:inline-size; position:relative; width:min(100cqw,160cqh); aspect-ratio:48 / 30; overflow:hidden; border:1px solid hsl(var(--border)); border-radius:12px; background-color:hsl(var(--background)); background-image:radial-gradient(hsl(var(--muted-foreground) / .28) 1px,transparent 1.2px); background-size:calc(100% / 48) calc(100% / 30); }
+.floor-fit { container-type:size; width:100%; min-height:0; min-width:0; }
+.floor-stage { position:relative; width:100%; height:100%; box-sizing:border-box; overflow:hidden; border:1px solid hsl(var(--border)); border-radius:12px; background-color:hsl(var(--background)); background-image:radial-gradient(hsl(var(--muted-foreground) / .28) 1px,transparent 1.2px); background-size:calc(100% / 48) calc(100% / 30); }
 .floor-panel .floor-fit { flex:1; min-height:240px; }
 @media(min-width:821px) { .kiosk-shell .kiosk-floor-layout { height:calc(100dvh - 76px); min-height:420px; grid-template-rows:minmax(0,1fr); } .floor-panel .panel-body { overflow:hidden; } }
 @media(max-width:820px) { .floor-panel .floor-fit { flex:none; height:62vw; min-height:240px; } }

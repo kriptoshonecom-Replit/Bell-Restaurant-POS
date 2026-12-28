@@ -12,7 +12,7 @@ import {
   getGetPosBootstrapQueryKey, getGetTableOrderQueryKey,
   useAddPosOrderItem, useCreateQuickOrder, useGetPosBootstrap, useGetTableOrder,
   getGetOrderQueryKey, useGetOrder, useChangeRole, useClockIn, useClockOut, useReleaseOrder, useSignIn, useTakeOverTable, useTransferTables, useUpdateTableGroups,
-  useOpenPosTable, useRemovePosOrderItem, useSendPosOrder, useSetOrderItemHold,
+  useOpenPosTable, useRemovePosOrderItem, useSendPosOrder, useSetOrderItemHold, usePickUpOrder,
   useDuplicateOrderItem, useSimulatePosPayment, useGetTerminalStatus, getGetTerminalStatusQueryKey,
 } from '@workspace/api-client-react';
 import type { MenuItem, PaymentTransaction, PosOrder, PosOrderItem, PosTable } from '@workspace/api-client-react';
@@ -39,6 +39,7 @@ import { seatsOwing, splitCents } from '@workspace/db/split';
 import { TicketLines } from '@/ticket-lines';
 import { LineDialog } from '@/line-dialog';
 import { HeldAlert } from '@/held-alert';
+import { Cloche, ReadyAlert } from '@/ready-alert';
 import { errorText, money, setToken, useKept } from '@/session';
 
 const queryClient = new QueryClient();
@@ -102,7 +103,7 @@ function Home() {
   const releaseMutation = useReleaseOrder();
   const [terminalOpen, setTerminalOpen] = useState(false);
   const bootstrap = useGetPosBootstrap({
-    query: { enabled: kioskStep === 'floor', queryKey: getGetPosBootstrapQueryKey(), refetchInterval: 15_000 },
+    query: { enabled: kioskStep === 'floor', queryKey: getGetPosBootstrapQueryKey(), refetchInterval: 5_000 },
   });
   const openTableMutation = useOpenPosTable();
   const createQuickMutation = useCreateQuickOrder();
@@ -110,6 +111,7 @@ function Home() {
   const removeMutation = useRemovePosOrderItem();
   const sendMutation = useSendPosOrder();
   const holdMutation = useSetOrderItemHold();
+  const pickUpMutation = usePickUpOrder();
   const paymentMutation = useSimulatePosPayment();
   const [cardPending, setCardPending] = useState(false);
 
@@ -265,6 +267,13 @@ function Home() {
   const quickTab = section === QUICK_TAB;
   const quickOrders = data?.quickOrders ?? [];
   const quickHeld = quickOrders.reduce((sum, order) => sum + order.heldCount, 0);
+  const readyOrders = data?.readyOrders ?? [];
+  const readyFor = (match: (order: (typeof readyOrders)[number]) => boolean) => readyOrders.filter(match).reduce((sum, order) => sum + order.count, 0);
+  const quickReady = readyFor((order) => !order.tableId);
+  const pickUp = (orderId: string) => pickUpMutation.mutate({ orderId }, {
+    onSuccess: () => void bootstrap.refetch(),
+    onError: (error) => setFloorNotice(errorText(error)),
+  });
   const guests = Math.max(1, currentOrder?.guestCount ?? 1);
   const seats = Array.from({ length: guests }, (_, index) => index + 1);
   const bill = { totalCents: grandTotal, balanceCents: balance, guestCount: guests, equalPaid: currentOrder?.equalPaid ?? 0, paidSeats: currentOrder?.paidSeats ?? [], paidItemIds: currentOrder?.paidItemIds ?? [] };
@@ -817,9 +826,15 @@ function Home() {
             <div className="floor-map-titlebar"><strong>FLOOR PLAN &amp; QUICK ORDERS · {quickTab ? 'Quick orders' : activeFloor?.name}</strong></div>
             <div className="panel-body">
               <div className="floor-section-toolbar">
-                <div className="section-tabs" role="group" aria-label="Floor plan sections">{sections.map((name) => <button key={name} className={`section-tab ${!quickTab && activeFloor?.name === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}<button className={`section-tab quick-tab ${quickTab ? 'active' : ''}`} data-testid="filter-quick-orders" onClick={() => { cancelTableSelection(); setSection(QUICK_TAB); }}>{quickHeld > 0 && <HeldAlert count={quickHeld} />} Quick orders{quickOrders.length > 0 && ` · ${quickOrders.length}`}</button></div>
+                <div className="section-tabs" role="group" aria-label="Floor plan sections">{sections.map((name) => <button key={name} className={`section-tab ${!quickTab && activeFloor?.name === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}<button className={`section-tab quick-tab ${quickTab ? 'active' : ''}`} data-testid="filter-quick-orders" onClick={() => { cancelTableSelection(); setSection(QUICK_TAB); }}>{quickHeld > 0 && <HeldAlert count={quickHeld} />}{quickReady > 0 && <ReadyAlert count={quickReady} />} Quick orders{quickOrders.length > 0 && ` · ${quickOrders.length}`}</button></div>
                 {!quickTab && <div className="legend floor-section-legend" aria-label="Table status legend"><span><i /> Available</span>{(data?.servers ?? []).map((server) => <span key={server.color} data-testid="legend-server"><i style={{ background: serverColor(server.color) }} /> {server.name}</span>)}<span><i className="reserved-dot" /> Reserved</span></div>}
               </div>
+              {readyOrders.length > 0 && <div className="ready-bar" role="status" data-testid="ready-bar">
+                <strong>Food ready</strong>
+                {readyOrders.map((order) => <button type="button" key={order.orderId} data-testid="button-picked-up" disabled={pickUpMutation.isPending} onClick={() => pickUp(order.orderId)}>
+                  <Cloche />{order.label}{!order.tableId && ` #${order.orderId.slice(-4).toUpperCase()}`} · {order.count}<span>Picked up</span>
+                </button>)}
+              </div>}
               {tableSelectionMode && <div className="floor-table-selection-bar" data-testid="table-selection-banner">
                 <div className="floor-table-selection-copy">
                   <strong>{tableSelectionMode === 'attach' ? 'Attach tables' : 'Detach tables'}</strong>
@@ -840,7 +855,7 @@ function Home() {
                     <td>{order.guestCount}</td>
                     <td>{order.itemCount}</td>
                     <td>{since(order.openedAt)}</td>
-                    <td>{order.heldCount > 0 ? <span className="quick-held"><HeldAlert count={order.heldCount} /> On hold</span> : order.paidCents > 0 ? 'Part paid' : order.status === 'sent' ? 'Sent' : 'Not sent'}</td>
+                    <td>{readyFor((entry) => entry.orderId === order.id) > 0 ? <span className="quick-held"><ReadyAlert count={readyFor((entry) => entry.orderId === order.id)} /> Ready</span> : order.heldCount > 0 ? <span className="quick-held"><HeldAlert count={order.heldCount} /> On hold</span> : order.paidCents > 0 ? 'Part paid' : order.status === 'sent' ? 'Sent' : 'Not sent'}</td>
                     <td className="quick-due">{money(order.balanceCents)}</td>
                   </tr>)}</tbody>
                 </table>}
@@ -849,6 +864,7 @@ function Home() {
                 {visibleTables.map((table) => {
                   const groupNumber = tableGroupNumbers.get(table.id);
                   const isGroupSelected = selectedGroupTableIdSet.has(table.id);
+                  const readyCount = readyFor((order) => order.tableId === table.id);
                   // One fact per tile; an empty table always shows its name.
                   const displayLabel = floorTableView === 'name' || table.status !== 'occupied'
                     ? table.label
@@ -862,7 +878,7 @@ function Home() {
                     className={`floor-table ${table.shape} ${table.status} view-${floorTableView} ${tableSelectionMode === 'detach' && !groupNumber ? 'unselectable' : ''} ${table.id === selectedTableId ? 'selected' : ''} ${isGroupSelected ? 'multi-selected' : ''} ${groupNumber ? 'grouped' : ''} ${table.ownerColor !== null ? 'server-colored' : ''}`}
                     style={{ ...tableStyle(table), ...(table.ownerColor !== null ? { '--server': serverColor(table.ownerColor) } : {}) } as CSSProperties}
                     data-testid={`table-${table.id}`}
-                    aria-label={`${table.label}, ${table.status}${displayLabel === table.label ? '' : `, ${displayLabel}`}${table.ownerName ? `, server ${table.ownerName}` : ''}${table.locked ? ', locked' : ''}${table.heldCount ? `, ${table.heldCount} on hold` : ''}${groupNumber ? `, attached group ${groupNumber}` : ''}`}
+                    aria-label={`${table.label}, ${table.status}${displayLabel === table.label ? '' : `, ${displayLabel}`}${table.ownerName ? `, server ${table.ownerName}` : ''}${table.locked ? ', locked' : ''}${table.heldCount ? `, ${table.heldCount} on hold` : ''}${readyCount ? `, ${readyCount} ready for pick up` : ''}${groupNumber ? `, attached group ${groupNumber}` : ''}`}
                     aria-pressed={tableSelectionMode ? isGroupSelected : undefined}
                     title={tableSelectionMode ? `Select ${table.label} for ${tableSelectionMode === 'attach' ? 'attachment' : 'detachment'}` : groupNumber ? `Attached group ${groupNumber}` : undefined}
                     onClick={() => handleFloorTableClick(table)}
@@ -870,7 +886,7 @@ function Home() {
                     <span className="floor-face"><span className="floor-table-label">{table.locked && <LockKeyhole size={11} aria-hidden="true" />} {displayLabel}</span></span>
                     {isGroupSelected && <span className="floor-table-check" aria-hidden="true"><Check size={15} strokeWidth={3.5} /></span>}
                     {groupNumber && <span className="floor-table-group-badge">G{groupNumber}</span>}
-                    {table.heldCount > 0 && <HeldAlert count={table.heldCount} />}
+                    {(table.heldCount > 0 || readyCount > 0) && <span className="floor-alerts">{table.heldCount > 0 && <HeldAlert count={table.heldCount} />}{readyCount > 0 && <ReadyAlert count={readyCount} />}</span>}
                   </button>;
                 })}
               </FloorStage>}

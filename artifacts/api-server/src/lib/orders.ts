@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 import { db, posDevices, posOrderItems, posOrders, posPayments, posPrintJobs, posSettings, posStaff, posTables, type PosSplit } from "@workspace/db";
 import { splitCents } from "@workspace/db/split";
 import { openShift, randomUUID, Refusal, type Staff } from "./auth";
@@ -147,4 +147,27 @@ export async function settle(orderId: string): Promise<void> {
     await queuePrint("receipt_printer", "All", `Receipt ${order.label}`,
       [...lines, `Subtotal ${money(dto.subtotalCents)}`, `Discount -${money(dto.discountCents)}`, `Tax ${money(dto.taxCents)}`, `Total ${money(dto.totalCents)}`].join("\n"));
   }
+}
+
+/** Orders with food at the pass. Paid orders stay listed until it is picked up. */
+export async function readyOrders() {
+  const rows = await db
+    .select({ orderId: posOrders.id, tableId: posOrders.tableId, label: posOrders.label, quantity: posOrderItems.quantity })
+    .from(posOrderItems)
+    .innerJoin(posOrders, eq(posOrders.id, posOrderItems.orderId))
+    .where(and(
+      eq(posOrderItems.status, "sent"),
+      isNull(posOrderItems.pickedUpAt),
+      // Also drops alerts nobody cleared on an earlier day.
+      gt(posOrderItems.readyAt, new Date(Date.now() - 12 * 60 * 60 * 1000)),
+      ne(posOrders.status, "closed"),
+    ))
+    .orderBy(asc(posOrderItems.readyAt));
+  const ready = new Map<string, { orderId: string; tableId: string | null; label: string; count: number }>();
+  for (const { quantity, ...order } of rows) {
+    const entry = ready.get(order.orderId) ?? { ...order, count: 0 };
+    entry.count += quantity;
+    ready.set(order.orderId, entry);
+  }
+  return [...ready.values()];
 }

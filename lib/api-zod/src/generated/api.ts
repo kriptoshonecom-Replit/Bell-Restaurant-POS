@@ -163,6 +163,12 @@ export const GetPosBootstrapResponse = zod.object({
   "label": zod.string().max(getPosBootstrapResponseFloorsItemElementsItemLabelMax),
   "thickness": zod.number().min(getPosBootstrapResponseFloorsItemElementsItemThicknessMin).max(getPosBootstrapResponseFloorsItemElementsItemThicknessMax)
 })).max(getPosBootstrapResponseFloorsItemElementsMax)
+})),
+  "readyOrders": zod.array(zod.object({
+  "orderId": zod.string(),
+  "tableId": zod.string().nullable(),
+  "label": zod.string(),
+  "count": zod.int()
 }))
 })
 
@@ -948,7 +954,8 @@ export const ListKitchenTicketsResponseItem = zod.object({
   "seatNumber": zod.int(),
   "details": zod.string(),
   "station": zod.string(),
-  "voided": zod.boolean()
+  "voided": zod.boolean(),
+  "ready": zod.boolean()
 }))
 })
 export const ListKitchenTicketsResponse = zod.array(ListKitchenTicketsResponseItem)
@@ -966,6 +973,34 @@ export const BumpKitchenItemsBody = zod.object({
 })
 
 export const BumpKitchenItemsResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary readyKitchenItems
+ */
+export const readyKitchenItemsBodyItemIdsMin = 1;
+
+
+
+export const ReadyKitchenItemsBody = zod.object({
+  "itemIds": zod.array(zod.string()).min(readyKitchenItemsBodyItemIdsMin)
+})
+
+export const ReadyKitchenItemsResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary pickUpOrder
+ */
+export const PickUpOrderParams = zod.object({
+  "orderId": zod.coerce.string()
+})
+
+export const PickUpOrderResponse = zod.object({
   "message": zod.string()
 })
 

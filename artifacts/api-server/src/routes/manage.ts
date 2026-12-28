@@ -4,6 +4,7 @@ import { Router, type IRouter, type RequestHandler } from "express";
 import {
   AdjustTipBody,
   BumpKitchenItemsBody,
+  ReadyKitchenItemsBody,
   CreateMenuItemBody,
   CreateDeviceBody,
   CreateStaffBody,
@@ -72,6 +73,7 @@ router.get("/pos/kitchen", requireStaff, async (_req, res): Promise<void> => {
       details: [...item.modifierSelections.map((modifier) => modifier.optionName), item.notes].filter(Boolean).join(" · "),
       station: item.station,
       voided: item.status === "voided",
+      ready: Boolean(item.readyAt),
     });
     tickets.set(id, ticket);
   }
@@ -82,6 +84,22 @@ router.post("/pos/kitchen/bump", requireStaff, async (req, res): Promise<void> =
   const body = valid(BumpKitchenItemsBody.safeParse(req.body));
   await db.update(posOrderItems).set({ bumpedAt: new Date() }).where(inArray(posOrderItems.id, body.itemIds));
   res.json({ message: "Done." });
+});
+
+router.post("/pos/kitchen/ready", requireStaff, async (req, res): Promise<void> => {
+  const body = valid(ReadyKitchenItemsBody.safeParse(req.body));
+  await db.update(posOrderItems).set({ readyAt: new Date() })
+    .where(and(inArray(posOrderItems.id, body.itemIds), eq(posOrderItems.status, "sent"), isNull(posOrderItems.readyAt)));
+  res.json({ message: "Marked ready." });
+});
+
+// Any server may run food, so this is not limited to the order's owner.
+router.post("/pos/orders/:orderId/picked-up", requireStaff, async (req, res): Promise<void> => {
+  const orderId = String(req.params.orderId);
+  await db.update(posOrderItems).set({ pickedUpAt: new Date() })
+    .where(and(eq(posOrderItems.orderId, orderId), isNotNull(posOrderItems.readyAt), isNull(posOrderItems.pickedUpAt)));
+  await audit(staffOf(res).id, "picked-up", orderId);
+  res.json({ message: "Picked up." });
 });
 
 router.use("/admin", requireStaff, requireManager);

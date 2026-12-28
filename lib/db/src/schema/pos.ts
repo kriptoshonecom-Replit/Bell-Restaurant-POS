@@ -144,6 +144,9 @@ export const posOrderItems = pgTable(
     station: text("station").notNull().default("Kitchen"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     bumpedAt: timestamp("bumped_at", { withTimezone: true }),
+    // The kitchen says the food is at the pass; a server says it was taken.
+    readyAt: timestamp("ready_at", { withTimezone: true }),
+    pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
     voidReason: text("void_reason").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

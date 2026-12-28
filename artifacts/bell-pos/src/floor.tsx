@@ -5,25 +5,36 @@ import type { FloorElement } from '@workspace/api-client-react';
 import { GRID, TABLE_SIZE, type TableShape } from '@workspace/db/floor';
 import './floor.css';
 
-/** A width in grid cells, as a share of the stage's width. */
-export const cells = (n: number) => `${(n / GRID.cols) * 100}cqw`;
+// The stage fills whatever space it is given. Positions stretch with it; tables and round
+// things keep their proportions, while walls and blocks stretch so rooms still meet.
+const UW = `${100 / GRID.cols}cqw`;
+const UH = `${100 / GRID.rows}cqh`;
+/** A size in grid cells that keeps its shape. */
+export const cells = (n: number) => `calc(${n} * min(${UW}, ${UH}))`;
 
 export const tableStyle = (table: { x: number; y: number; shape: string; rotation: number }): CSSProperties => {
   const [w, h] = TABLE_SIZE[table.shape as TableShape] ?? TABLE_SIZE.square;
   return { left: `${table.x}%`, top: `${table.y}%`, width: cells(w), height: cells(h), '--turn': `${table.rotation}deg` } as CSSProperties;
 };
 
-/** Keeps the 48 × 30 proportions at any size, so the POS matches the design. */
+/** The 48 × 30 grid, stretched over the whole floor area. */
 export function FloorStage({ children, className = '', label, testId, onClear }: { children: ReactNode; className?: string; label: string; testId?: string; onClear?: () => void }) {
   return <div className={`floor-fit ${className}`}>
     <div className="floor-stage" aria-label={label} data-testid={testId} onPointerDown={(event) => { if (event.target === event.currentTarget) onClear?.(); }}>{children}</div>
   </div>;
 }
 
-export const elementStyle = (element: FloorElement): CSSProperties => ({
-  left: `${element.x}%`, top: `${element.y}%`, width: cells(element.w), height: cells(element.h),
-  transform: `translate(-50%,-50%) rotate(${element.rotation}deg)`,
-});
+export const elementStyle = (element: FloorElement): CSSProperties => {
+  const { w, h, rotation, kind } = element;
+  const stretches = (kind === 'wall' || kind === 'rectangle') && rotation % 90 === 0;
+  const sideways = rotation % 180 === 90;
+  return {
+    left: `${element.x}%`, top: `${element.y}%`,
+    width: stretches ? `calc(${w} * ${sideways ? UH : UW})` : cells(w),
+    height: stretches ? `calc(${h} * ${sideways ? UW : UH})` : cells(h),
+    transform: `translate(-50%,-50%) rotate(${rotation}deg)`,
+  };
+};
 
 export function ElementArt({ element }: { element: FloorElement }) {
   const { kind, color, label } = element;

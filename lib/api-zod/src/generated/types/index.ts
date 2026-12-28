@@ -82,6 +82,7 @@ export * from './posTableStatus';
 export * from './printJob';
 export * from './quickOrderInput';
 export * from './quickOrderInputMode';
+export * from './readyOrder';
 export * from './report';
 export * from './reportData';
 export * from './reportRequest';

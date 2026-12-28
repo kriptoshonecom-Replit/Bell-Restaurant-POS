@@ -939,3 +939,17 @@ button { cursor: pointer; }
 @keyframes held-swing { 0%,60%,100% { transform:rotate(0); } 10% { transform:rotate(22deg); } 20% { transform:rotate(-18deg); } 30% { transform:rotate(13deg); } 40% { transform:rotate(-8deg); } 50% { transform:rotate(4deg); } }
 @media (prefers-reduced-motion:reduce) { .held-dot,.held-bell { animation:none; } }
 .pair-link { position:absolute; right:24px; top:24px; z-index:2; min-height:40px; padding:0 14px; border:1px solid hsl(var(--border)); border-radius:8px; background:transparent; color:hsl(var(--muted-foreground)); font-size:12px; }
+
+/* Food ready for pick up */
+.ready-alert { display:inline-flex; align-items:center; gap:4px; font:700 11px var(--app-font-mono); }
+.ready-dot { width:8px; height:8px; border-radius:50%; background:#3fbf7f; animation:held-blink 1s ease-in-out infinite; }
+.ready-cloche { flex:none; transform-origin:50% 100%; animation:held-swing 1.4s ease-in-out infinite; }
+.floor-alerts { position:absolute; bottom:calc(100% + 5px); left:50%; display:flex; gap:4px; transform:translateX(-50%) rotate(calc(-1 * var(--turn,0deg))); white-space:nowrap; }
+.floor-table .floor-alerts .held-alert { position:static; transform:none; }
+.floor-table .floor-alerts .ready-alert { padding:3px 7px; border-radius:99px; background:hsl(var(--card)); border:1px solid #3fbf7f; color:hsl(var(--foreground)); }
+.ready-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 8px; font-size:12px; }
+.ready-bar button { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 12px; border:1px solid #3fbf7f; border-radius:8px; background:hsl(var(--card)); color:hsl(var(--foreground)); font-size:12px; font-weight:700; }
+.kitchen-actions { display:flex; gap:8px; }
+.kitchen-actions .button { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.kitchen-item.is-ready strong { color:#3fbf7f; }
+@media(prefers-reduced-motion:reduce) { .ready-dot,.ready-cloche { animation:none; } }

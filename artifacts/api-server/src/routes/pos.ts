@@ -32,7 +32,7 @@ import { audit, findByCode, randomUUID, Refusal, requireManagerCode, requireStaf
 import { releasePending } from "../lib/stripe";
 import { ensureFloors } from "../lib/floors";
 import { ensureDemoData } from "../lib/demo-data";
-import { activeStatuses, activeTableOrder, checkSplit, editableOrder, requireAccess, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item, type Order } from "../lib/orders";
+import { activeStatuses, activeTableOrder, checkSplit, editableOrder, requireAccess, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item, type Order, readyOrders } from "../lib/orders";
 
 const router: IRouter = Router();
 
@@ -146,6 +146,7 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
   const sum = (tender: string) => mine.reduce((total, payment) => total + (payment.tenderType === tender ? payment.amountCents : 0), 0);
 
   res.json({
+    readyOrders: await readyOrders(),
     floors: floors.map(({ id, name, elements }) => ({ id, name, elements })),
     tables: tables.map((table) => {
       const order = dtos.find((entry) => entry.tableId === table.id);

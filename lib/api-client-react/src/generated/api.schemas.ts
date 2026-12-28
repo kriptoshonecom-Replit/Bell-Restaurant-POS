@@ -423,6 +423,14 @@ export interface ActiveServer {
   color: number;
 }
 
+export interface ReadyOrder {
+  orderId: string;
+  /** @nullable */
+  tableId: string | null;
+  label: string;
+  count: number;
+}
+
 export interface PosBootstrap {
   tables: PosTable[];
   categories: string[];
@@ -433,6 +441,7 @@ export interface PosBootstrap {
   quickOrders: PosOrder[];
   servers: ActiveServer[];
   floors: Floor[];
+  readyOrders: ReadyOrder[];
 }
 
 export interface ModifierSelection {
@@ -856,6 +865,7 @@ export interface KitchenItem {
   details: string;
   station: string;
   voided: boolean;
+  ready: boolean;
 }
 
 export interface KitchenTicket {

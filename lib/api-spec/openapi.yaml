@@ -678,6 +678,35 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /pos/kitchen/ready:
+    post:
+      operationId: readyKitchenItems
+      tags: [pos]
+      summary: readyKitchenItems
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BumpInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /pos/orders/{orderId}/picked-up:
+    post:
+      operationId: pickUpOrder
+      tags: [pos]
+      summary: pickUpOrder
+      parameters:
+        - { in: path, name: orderId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
   /admin:
     get:
       operationId: getAdminOverview
@@ -1413,7 +1442,10 @@ components:
         floors:
           type: array
           items: { $ref: "#/components/schemas/Floor" }
-      required: [floors, tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders, servers]
+        readyOrders:
+          type: array
+          items: { $ref: "#/components/schemas/ReadyOrder" }
+      required: [readyOrders, floors, tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders, servers]
     PosTable:
       type: object
       properties:
@@ -1908,7 +1940,16 @@ components:
         details: { type: string }
         station: { type: string }
         voided: { type: boolean }
-      required: [id, name, quantity, seatNumber, details, station, voided]
+        ready: { type: boolean }
+      required: [id, name, quantity, seatNumber, details, station, voided, ready]
+    ReadyOrder:
+      type: object
+      properties:
+        orderId: { type: string }
+        tableId: { type: [string, "null"] }
+        label: { type: string }
+        count: { type: integer }
+      required: [orderId, tableId, label, count]
     KitchenTicket:
       type: object
       properties:

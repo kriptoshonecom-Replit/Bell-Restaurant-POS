@@ -2427,6 +2427,150 @@ export const useBumpKitchenItems = <TError = ErrorType<ApiError>,
       return useMutation(getBumpKitchenItemsMutationOptions(options), queryClient);
     }
 
+export const getReadyKitchenItemsUrl = () => {
+
+
+
+
+  return `/api/pos/kitchen/ready`
+}
+
+/**
+ * @summary readyKitchenItems
+ */
+export const readyKitchenItems = async (bumpInput: BumpInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getReadyKitchenItemsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(bumpInput)
+  }
+);}
+
+
+
+
+
+export const getReadyKitchenItemsMutationKey = () => ['readyKitchenItems'] as const;
+
+export const getReadyKitchenItemsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readyKitchenItems>>, TError,ReadyKitchenItemsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof readyKitchenItems>>, TError,ReadyKitchenItemsMutationVariables, TContext> => {
+
+const mutationKey = getReadyKitchenItemsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readyKitchenItems>>, ReadyKitchenItemsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  readyKitchenItems(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReadyKitchenItemsMutationResult = NonNullable<Awaited<ReturnType<typeof readyKitchenItems>>>
+    export type ReadyKitchenItemsMutationBody = BodyType<BumpInput>
+    export type ReadyKitchenItemsMutationError = ErrorType<unknown>
+    export type ReadyKitchenItemsMutationVariables = {data: BodyType<BumpInput>}
+
+    /** @summary readyKitchenItems */
+export const useReadyKitchenItems = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readyKitchenItems>>, TError,ReadyKitchenItemsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof readyKitchenItems>>,
+        TError,
+        ReadyKitchenItemsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReadyKitchenItemsMutationOptions(options), queryClient);
+    }
+
+export const getPickUpOrderUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/pos/orders/${orderId}/picked-up`
+}
+
+/**
+ * @summary pickUpOrder
+ */
+export const pickUpOrder = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getPickUpOrderUrl(orderId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPickUpOrderMutationKey = () => ['pickUpOrder'] as const;
+
+export const getPickUpOrderMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pickUpOrder>>, TError,PickUpOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof pickUpOrder>>, TError,PickUpOrderMutationVariables, TContext> => {
+
+const mutationKey = getPickUpOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pickUpOrder>>, PickUpOrderMutationVariables> = (props) => {
+          const {orderId} = props ?? {};
+
+          return  pickUpOrder(orderId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PickUpOrderMutationResult = NonNullable<Awaited<ReturnType<typeof pickUpOrder>>>
+
+    export type PickUpOrderMutationError = ErrorType<unknown>
+    export type PickUpOrderMutationVariables = {orderId: string}
+
+    /** @summary pickUpOrder */
+export const usePickUpOrder = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pickUpOrder>>, TError,PickUpOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pickUpOrder>>,
+        TError,
+        PickUpOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPickUpOrderMutationOptions(options), queryClient);
+    }
+
 export const getGetAdminOverviewUrl = () => {
 
 
