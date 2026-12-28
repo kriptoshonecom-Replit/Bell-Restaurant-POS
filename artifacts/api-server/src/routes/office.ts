@@ -260,7 +260,7 @@ router.post("/office/stores/:storeId/settings", async (req, res): Promise<void> 
   const { locals } = valid(SaveStoreSettingsBody.safeParse(req.body));
   const store = await findStore(String(req.params.storeId));
   for (const [key, value] of Object.entries(locals)) {
-    const custom = key.startsWith("area:") && key.length > 5 && key.length <= 29;
+    const custom = key.startsWith("area:") && key.length > 5 && key.length <= 45;
     const def = SETTINGS.find((entry) => entry.id === key) ?? (custom ? { kind: "area" as const, label: key.slice(5), locked: false } : null);
     if (!def || def.locked) throw new Refusal("That setting cannot be changed here.", 400);
     const error = problem(def, value);

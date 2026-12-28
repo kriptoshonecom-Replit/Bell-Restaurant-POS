@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CornerDownRight, Lock, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { useGetStoreSettings, useSaveStoreSettings, getGetStoreSettingsQueryKey } from "@workspace/api-client-react";
+import { getGetFloorPlanQueryKey, useGetFloorPlan, useGetStoreSettings, useSaveStoreSettings, getGetStoreSettingsQueryKey } from "@workspace/api-client-react";
 import { ORDER_TYPES, problem, SETTINGS as BASE, TIMES, type Locals, type SettingDef as Def, type SettingValue as Val } from "@workspace/db/store-settings";
 import { errorText } from "@/session";
 import { Select, Shell, Switch } from "./shell";
@@ -82,6 +82,7 @@ export function StoreSettings(props: PageProps) {
 
 function SettingsForm({ initial, fromBanner, ...props }: PageProps & { initial: Locals; fromBanner: Locals }) {
   const { banner, store, go, refresh } = props;
+  const floorPlan = useGetFloorPlan({ query: { queryKey: getGetFloorPlanQueryKey(), enabled: store.current, gcTime: 0 } });
   const [saved, setSaved] = useState<Locals>(initial);
   const [draft, setDraft] = useState<Locals>(initial);
   const [filter, setFilter] = useState<Origin | "all">("all");
@@ -97,6 +98,9 @@ function SettingsForm({ initial, fromBanner, ...props }: PageProps & { initial: 
     .filter((k) => k.startsWith("area:") && !BASE.some((d) => d.id === k))
     .map((k) => ({ id: k, section: "Service areas", label: k.slice(5), help: "Only in this store", kind: "area", banner: null }));
   const defs = [...BASE.map((d) => ({ ...d, banner: fromBanner[d.id] ?? d.banner })), ...custom];
+  const floorSections = floorPlan.data?.floors.map((floor) => floor.name.trim()).filter(Boolean) ?? [];
+  const availableAreas = floorSections.filter((name) => !defs.some((d) => d.kind === "area" && d.label.toLowerCase() === name.toLowerCase()));
+  const selectedArea = availableAreas.includes(areaName) ? areaName : availableAreas[0] ?? "";
 
   const originOf = (d: Def): Origin => (d.locked ? "locked" : d.id in draft ? "local" : "inherited");
   const count = (o: Origin) => defs.filter((d) => originOf(d) === o).length;
@@ -141,8 +145,7 @@ function SettingsForm({ initial, fromBanner, ...props }: PageProps & { initial: 
     });
   };
 
-  const newArea = areaName.trim();
-  const areaTaken = defs.some((d) => d.kind === "area" && d.label.toLowerCase() === newArea.toLowerCase());
+  const areaTaken = defs.some((d) => d.kind === "area" && d.label.toLowerCase() === selectedArea.toLowerCase());
 
   const footer = dirty ? (
     <div className="bo-savebar">
@@ -287,26 +290,38 @@ function SettingsForm({ initial, fromBanner, ...props }: PageProps & { initial: 
                     className="bo-addarea"
                     onSubmit={(e) => {
                       e.preventDefault();
-                      if (!newArea || areaTaken) return;
-                      set(`area:${newArea}`, { on: true, order: "Dine in" });
+                      if (!selectedArea || areaTaken) return;
+                      set(`area:${selectedArea}`, { on: true, order: "Dine in" });
                       setAreaName("");
                       setAdding(false);
                     }}
                   >
                     {adding ? (
                       <>
-                        <input autoFocus className="bo-input" aria-label="New service area name" placeholder="Terrace" maxLength={24} aria-invalid={areaTaken} value={areaName} onChange={(e) => setAreaName(e.target.value)} />
-                        <button className="bo-btn primary" disabled={!newArea || areaTaken}>
-                          {areaTaken ? "Already exists" : "Add area"}
-                        </button>
+                        {availableAreas.length > 0 ? (
+                          <Select label="Floor-plan section" value={selectedArea} options={availableAreas} onChange={setAreaName} />
+                        ) : (
+                          <span className="bo-was" role="status">
+                            {floorPlan.isError ? `Could not load floor-plan sections: ${errorText(floorPlan.error)}` : "No unassigned floor-plan sections are available."}
+                          </span>
+                        )}
+                        {availableAreas.length > 0
+                          ? <button className="bo-btn primary" disabled={!selectedArea || areaTaken}>Add area</button>
+                          : floorPlan.isError && <button type="button" className="bo-btn" disabled={floorPlan.isFetching} onClick={() => void floorPlan.refetch()}>Retry</button>}
                         <button type="button" className="bo-btn quiet" onClick={() => setAdding(false)}>
                           Cancel
                         </button>
                       </>
                     ) : (
-                      <button type="button" className="bo-btn" onClick={() => setAdding(true)}>
+                      <>
+                        <button type="button" className="bo-btn" disabled={!store.current || !floorPlan.data || availableAreas.length === 0} onClick={() => { setAreaName(availableAreas[0] ?? ""); setAdding(true); }}>
                         <Plus size={16} /> Add service area
-                      </button>
+                        </button>
+                        {!store.current && <span className="bo-was">Only the active store has floor-plan sections to select.</span>}
+                        {store.current && floorPlan.isLoading && <span className="bo-was">Loading floor-plan sections…</span>}
+                        {store.current && floorPlan.isError && <><span className="bo-error">Could not load floor-plan sections: {errorText(floorPlan.error)}</span><button type="button" className="bo-btn" disabled={floorPlan.isFetching} onClick={() => void floorPlan.refetch()}>Retry</button></>}
+                        {store.current && floorPlan.data && availableAreas.length === 0 && <span className="bo-was">All floor-plan sections already have service areas.</span>}
+                      </>
                     )}
                   </form>
                 )}

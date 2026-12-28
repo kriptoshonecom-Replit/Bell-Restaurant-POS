@@ -174,6 +174,7 @@
 .bo-savebar > div { display: flex; gap: 8px; }
 .bo-addarea { display: flex; gap: 8px; padding: 12px 18px; border-top: 1px solid hsl(var(--border)); }
 .bo-addarea .bo-input { max-width: 260px; }
+.bo-addarea .bo-select { max-width: 260px; }
 
 /* ---------- Node setup ---------- */
 .bo-ns { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 24px; align-items: start; }
