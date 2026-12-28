@@ -864,3 +864,8 @@ button { cursor: pointer; }
 .ticket-row.nested { margin-left:18px; }
 .ticket-row.voided .ticket-row-name,.ticket-row.voided .ticket-row-price { text-decoration:line-through; opacity:.55; }
 .ticket-stack > .ticket-row-main { width:100%; border-bottom:1px dashed hsl(var(--border)); }
+
+/* Split by items */
+.pay-items { display:grid; gap:2px; max-height:230px; overflow:auto; margin:6px 0; }
+.pay-items small { color:hsl(var(--muted-foreground)); font-size:10px; margin-left:6px; }
+.pay-items .modifier-option:disabled { opacity:.5; }

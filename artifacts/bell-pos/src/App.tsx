@@ -28,6 +28,7 @@ import { CardTerminal } from '@/card-terminal';
 import { ApprovalDialog, type Approval } from '@/approval-dialog';
 import { ManagerScreen } from '@/manager';
 import Kitchen from '@/kitchen';
+import { seatsOwing, splitCents } from '@workspace/db/split';
 import { TicketLines } from '@/ticket-lines';
 import { LineDialog } from '@/line-dialog';
 import { errorText, money, setToken } from '@/session';
@@ -103,10 +104,9 @@ function Home() {
   const [quickOrderId, setQuickOrderId] = useState<string | null>(null);
   const [approval, setApproval] = useState<Approval | null>(null);
   const [managerOpen, setManagerOpen] = useState(false);
-  const [split, setSplit] = useState<'full' | 'ways' | 'seat'>('full');
-  const [waysLeft, setWaysLeft] = useState(2);
+  const [split, setSplit] = useState<'full' | 'equal' | 'seat' | 'items'>('full');
   const [paySeat, setPaySeat] = useState(1);
-  const [paidSeats, setPaidSeats] = useState<number[]>([]);
+  const [payItemIds, setPayItemIds] = useState<string[]>([]);
   const [tipsPaid, setTipsPaid] = useState(0);
   const [activeSeat, setActiveSeat] = useState(1);
   const [guestCount, setGuestCount] = useState(2);
@@ -205,17 +205,15 @@ function Home() {
   const hasNewItems = orderItems.some((item) => item.status === 'new');
   const guests = Math.max(1, currentOrder?.guestCount ?? 1);
   const seats = Array.from({ length: guests }, (_, index) => index + 1);
-  // A seat pays its own items plus an even part of the shared ones, scaled for discount and tax.
-  const sharedCents = liveItems.filter((item) => item.seatNumber === 0).reduce((sum, item) => sum + (item.unitPriceCents + item.modifierPriceCents) * item.quantity, 0);
-  const seatShare = (seat: number) => {
-    const own = liveItems.filter((item) => item.seatNumber === seat).reduce((sum, item) => sum + (item.unitPriceCents + item.modifierPriceCents) * item.quantity, 0);
-    return subtotal ? Math.round(grandTotal * (own + sharedCents / guests) / subtotal) : 0;
-  };
-  const unpaidSeats = seats.filter((seat) => !paidSeats.includes(seat) && seatShare(seat) > 0);
+  const bill = { totalCents: grandTotal, balanceCents: balance, guestCount: guests, equalPaid: currentOrder?.equalPaid ?? 0, paidSeats: currentOrder?.paidSeats ?? [], paidItemIds: currentOrder?.paidItemIds ?? [] };
+  const unpaidSeats = seatsOwing(bill, orderItems);
   const activePaySeat = unpaidSeats.includes(paySeat) ? paySeat : unpaidSeats[0];
-  const payNow = split === 'ways' ? Math.ceil(balance / waysLeft)
-    : split === 'seat' && unpaidSeats.length > 1 ? Math.min(balance, seatShare(activePaySeat))
-    : balance;
+  const selectedPayIds = payItemIds.filter((id) => liveItems.some((item) => item.id === id) && !bill.paidItemIds.includes(id));
+  const splitChoice = split === 'equal' ? { kind: 'equal' as const }
+    : split === 'seat' ? { kind: 'seat' as const, seat: activePaySeat }
+    : split === 'items' ? { kind: 'items' as const, itemIds: selectedPayIds }
+    : undefined;
+  const payNow = splitChoice ? splitCents(bill, orderItems, splitChoice) : balance;
   const tipNow = Math.round(payNow * tipPct / 100);
   const waiting = bootstrap.isLoading;
   const loadError = bootstrap.isError;
@@ -563,9 +561,8 @@ function Home() {
     });
   };
   const openCheckout = () => {
-    setSplit('full');
-    setWaysLeft(2);
-    setPaidSeats([]);
+    setSplit(currentOrder?.splitKind ?? 'full');
+    setPayItemIds([]);
     setTipsPaid(0);
     setNotice('');
     setTerminalOpen(true);
@@ -579,10 +576,17 @@ function Home() {
     if (left > 0) {
       // Show the new balance straight away so the next guest cannot be charged the old one.
       const key = quickOrderId ? getGetOrderQueryKey(quickOrderId) : getGetTableOrderQueryKey(selectedTableId ?? '');
-      qc.setQueryData(key, { items: orderItems, order: { ...currentOrder, paidCents: currentOrder.paidCents + result.amountCents, balanceCents: left } });
+      qc.setQueryData(key, { items: orderItems, order: {
+        ...currentOrder,
+        paidCents: currentOrder.paidCents + result.amountCents,
+        balanceCents: left,
+        splitKind: splitChoice?.kind ?? currentOrder.splitKind,
+        equalPaid: bill.equalPaid + (splitChoice?.kind === 'equal' ? 1 : 0),
+        paidSeats: splitChoice?.kind === 'seat' ? [...bill.paidSeats, activePaySeat] : bill.paidSeats,
+        paidItemIds: splitChoice?.kind === 'items' ? [...bill.paidItemIds, ...selectedPayIds] : bill.paidItemIds,
+      } });
       setTipsPaid(tips);
-      if (split === 'ways') setWaysLeft((ways) => Math.max(1, ways - 1));
-      if (split === 'seat') setPaidSeats((paid) => [...paid, activePaySeat]);
+      setPayItemIds([]);
       setNotice(`${money(result.amountCents)} paid. ${money(left)} left to pay.`);
       return;
     }
@@ -609,7 +613,7 @@ function Home() {
     if (!currentOrder) return;
     paymentMutation.mutate({
       orderId: currentOrder.id,
-      data: { amountCents: payNow, tipCents: tipNow, tenderType, outcome },
+      data: { amountCents: payNow, tipCents: tipNow, tenderType, outcome, split: splitChoice },
     }, {
       onSuccess: (result) => {
         if (result.status === 'approved') paymentApproved(result);
@@ -882,12 +886,20 @@ function Home() {
           {partPaid && <div className="total-row"><span>Left to pay</span><strong data-testid="value-balance">{money(balance)}</strong></div>}
           <label className="field-label">Split bill</label>
           <div className="tip-choices">
-            <button className={`tip-choice ${split === 'full' ? 'active' : ''}`} data-testid="split-full" disabled={cardPending} onClick={() => setSplit('full')}>Full</button>
-            {[2, 3, 4].map((ways) => <button key={ways} className={`tip-choice ${split === 'ways' && waysLeft === ways ? 'active' : ''}`} data-testid={`split-${ways}`} disabled={cardPending} onClick={() => { setSplit('ways'); setWaysLeft(ways); }}>{ways} ways</button>)}
-            {guests > 1 && <button className={`tip-choice ${split === 'seat' ? 'active' : ''}`} data-testid="split-seat" disabled={cardPending} onClick={() => setSplit('seat')}>By seat</button>}
+            {([['full', partPaid ? 'Pay the rest' : 'Full'], ['equal', `Equally · ${guests}`], ['seat', 'By seat'], ['items', 'By items']] as const)
+              .filter(([value]) => value === 'full' || value === 'items' || guests > 1)
+              .map(([value, label]) => <button key={value} className={`tip-choice ${split === value ? 'active' : ''}`} data-testid={`split-${value}`} disabled={cardPending || (value !== 'full' && currentOrder.splitKind !== null && currentOrder.splitKind !== value)} onClick={() => setSplit(value)}>{label}</button>)}
           </div>
-          {split === 'ways' && <div className="dialog-copy">{waysLeft} {waysLeft === 1 ? 'payment' : 'payments'} remaining.</div>}
+          {split === 'equal' && <div className="dialog-copy">{guests} guests · {guests - bill.equalPaid} {guests - bill.equalPaid === 1 ? 'check' : 'checks'} left to pay.</div>}
           {split === 'seat' && <div className="tip-choices">{unpaidSeats.map((seat) => <button key={seat} className={`tip-choice ${activePaySeat === seat ? 'active' : ''}`} data-testid={`pay-seat-${seat}`} disabled={cardPending} onClick={() => setPaySeat(seat)}>Seat {seat}</button>)}</div>}
+          {split === 'items' && <>
+            <div className="dialog-copy">Pick the items for this check.</div>
+            <div className="pay-items">{liveItems.map((item) => { const paid = bill.paidItemIds.includes(item.id); const on = selectedPayIds.includes(item.id); return <button type="button" key={item.id} className={`modifier-option multiple ${on ? 'selected' : ''}`} data-testid={`pay-item-${item.id}`} aria-pressed={on} disabled={paid || cardPending} onClick={() => setPayItemIds(on ? selectedPayIds.filter((id) => id !== item.id) : [...selectedPayIds, item.id])}>
+              <span className="option-indicator">{(on || paid) && <Check size={13} />}</span>
+              <span className="option-name">{item.quantity} × {item.name} <small>{seatName(item.seatNumber)}{paid && ' · Paid'}</small></span>
+              <span className="option-price">{money((item.unitPriceCents + item.modifierPriceCents) * item.quantity)}</span>
+            </button>; })}</div>
+          </>}
           <label className="field-label">Add a tip</label>
           <div className="tip-choices">{[0, 15, 18, 20].map((tip) => <button className={`tip-choice ${tipPct === tip ? 'active' : ''}`} key={tip} data-testid={`tip-${tip}`} disabled={cardPending} onClick={() => setTipPct(tip)}>{tip}%</button>)}</div>
           <label className="field-label">Tender type</label>
@@ -895,8 +907,9 @@ function Home() {
             <button type="button" className={`tender-choice ${tenderType === 'cash' ? 'active' : ''}`} aria-pressed={tenderType === 'cash'} data-testid="tender-cash" onClick={() => setTenderType('cash')} disabled={paymentMutation.isPending || cardPending}><Banknote size={16} /> Cash</button>
             <button type="button" className={`tender-choice ${tenderType === 'card' ? 'active' : ''}`} aria-pressed={tenderType === 'card'} data-testid="tender-card" onClick={() => setTenderType('card')} disabled={paymentMutation.isPending}><CreditCard size={16} /> Card</button>
           </div>
-          {stripeTerminal && tenderType === 'card'
-            ? <CardTerminal key={`${currentOrder.id}-${currentOrder.paidCents}-${payNow}`} orderId={currentOrder.id} totalCents={payNow} tipCents={tipNow} onPendingChange={setCardPending} onApproved={paymentApproved} />
+          {payNow <= 0 ? <div className="simulator-note">Pick at least one item for this check.</div>
+            : stripeTerminal && tenderType === 'card'
+            ? <CardTerminal key={`${currentOrder.id}-${currentOrder.paidCents}-${JSON.stringify(splitChoice)}`} split={splitChoice} orderId={currentOrder.id} totalCents={payNow} tipCents={tipNow} onPendingChange={setCardPending} onApproved={paymentApproved} />
             : <><div className="simulator-note"><strong>Simulator only — no cash is collected and no card is charged.</strong><br />This tender type is for shift totals only. Bell is not connected to a payment processor.{tenderType === 'card' && terminalStatus && !stripeTerminal && <><br />Test PIN pad unavailable: {terminalStatus.message}</>}</div>
           <div className="dialog-actions">
             <button className="button" data-testid="button-simulate-decline" onClick={() => runPayment('declined')} disabled={paymentMutation.isPending}>{paymentMutation.isPending ? 'Running…' : 'Simulate decline'}</button>

@@ -995,7 +995,11 @@ components:
         paidCents: { type: integer }
         balanceCents: { type: integer }
         ownerName: { type: [string, "null"] }
-      required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName]
+        splitKind: { type: [string, "null"], enum: [equal, seat, items, null] }
+        equalPaid: { type: integer }
+        paidSeats: { type: array, items: { type: integer } }
+        paidItemIds: { type: array, items: { type: string } }
+      required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName, splitKind, equalPaid, paidSeats, paidItemIds]
     PosOrderItem:
       type: object
       properties:
@@ -1054,6 +1058,7 @@ components:
         amountCents:
           type: integer
           minimum: 1
+        split: { $ref: "#/components/schemas/SplitChoice" }
       required: [tipCents]
     TestCardInput:
       type: object
@@ -1162,6 +1167,7 @@ components:
         outcome:
           type: string
           enum: [approved, declined]
+        split: { $ref: "#/components/schemas/SplitChoice" }
       required: [amountCents, tipCents, tenderType, outcome]
     LoginInput:
       type: object
@@ -1325,3 +1331,10 @@ components:
       properties:
         modifierOptionIds: { type: array, maxItems: 16, items: { type: string } }
       required: [modifierOptionIds]
+    SplitChoice:
+      type: object
+      properties:
+        kind: { type: string, enum: [equal, seat, items] }
+        seat: { type: integer, minimum: 1, maximum: 20 }
+        itemIds: { type: array, minItems: 1, maxItems: 200, items: { type: string } }
+      required: [kind]

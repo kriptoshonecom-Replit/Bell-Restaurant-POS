@@ -19,9 +19,11 @@ export const failure = (error: unknown) =>
 export async function recordIntent(intent: Stripe.PaymentIntent): Promise<void> {
   const { orderId, shiftId, staffId } = intent.metadata;
   const tipCents = Number(intent.metadata.tipCents ?? 0);
+  const [order] = await db.select().from(posOrders).where(eq(posOrders.id, orderId));
+  const split = order?.pendingIntentId === intent.id ? order.pendingSplit : null;
   await db
     .insert(posPayments)
-    .values({ id: `stripe-${intent.id}`, orderId, provider: "stripe", status: "approved", tenderType: "card", amountCents: intent.amount - tipCents, tipCents, shiftId, staffId, message: "Stripe test payment approved. No real money moved." })
+    .values({ id: `stripe-${intent.id}`, orderId, provider: "stripe", status: "approved", tenderType: "card", amountCents: intent.amount - tipCents, tipCents, shiftId, staffId, split, message: "Stripe test payment approved. No real money moved." })
     .onConflictDoNothing();
   await db.update(posOrders).set({ pendingIntentId: null }).where(eq(posOrders.id, orderId));
 }

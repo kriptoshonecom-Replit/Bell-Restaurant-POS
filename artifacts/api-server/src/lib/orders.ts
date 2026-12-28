@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { db, posDevices, posOrderItems, posOrders, posPayments, posPrintJobs, posSettings, posStaff, posTables } from "@workspace/db";
+import { db, posDevices, posOrderItems, posOrders, posPayments, posPrintJobs, posSettings, posStaff, posTables, type PosSplit } from "@workspace/db";
+import { splitCents } from "@workspace/db/split";
 import { randomUUID, Refusal, type Staff } from "./auth";
 import { releasePending } from "./stripe";
 
@@ -21,10 +22,17 @@ export function totals(order: Order, items: Item[], payments: Payment[], storeTa
   );
   const taxCents = Math.round(((subtotalCents - discountCents) * (order.taxRateBps ?? storeTaxBps)) / 10_000);
   const totalCents = subtotalCents - discountCents + taxCents;
-  const paidCents = payments
-    .filter((payment) => payment.orderId === order.id && payment.status === "approved")
+  const approved = payments.filter((payment) => payment.orderId === order.id && payment.status === "approved");
+  const splits = approved.flatMap((payment) => payment.split ?? []);
+  const paidCents = approved
     .reduce((sum, payment) => sum + payment.amountCents, 0);
-  return { subtotalCents, discountCents, taxCents, totalCents, paidCents, balanceCents: totalCents - paidCents };
+  return {
+    subtotalCents, discountCents, taxCents, totalCents, paidCents, balanceCents: totalCents - paidCents,
+    splitKind: splits[0]?.kind ?? null,
+    equalPaid: splits.filter((split) => split.kind === "equal").length,
+    paidSeats: splits.flatMap((split) => (split.kind === "seat" && split.seat ? [split.seat] : [])),
+    paidItemIds: splits.flatMap((split) => split.itemIds ?? []),
+  };
 }
 
 export async function storeTaxBps(): Promise<number> {
@@ -87,6 +95,13 @@ export async function editableOrder(orderId: string, staff: Staff, { allowPartPa
     return editableOrder(orderId, staff, { allowPartPaid });
   }
   return snapshot;
+}
+
+/** Rejects a split check that does not match what the server works out. */
+export function checkSplit(order: Order, items: Item[], bill: ReturnType<typeof totals>, split: PosSplit | undefined, amountCents: number): void {
+  if (!split) return;
+  if (bill.splitKind && bill.splitKind !== split.kind) throw new Refusal("This bill is already being split another way. Use that, or pay the full balance.");
+  if (amountCents !== splitCents({ ...bill, guestCount: order.guestCount }, items, split)) throw new Refusal("The bill changed. Open checkout again.");
 }
 
 /** Queues a ticket for the first matching device. No physical printer is driven yet. */

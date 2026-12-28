@@ -141,6 +141,18 @@ export const PosOrderStatus = {
   paid: 'paid',
 } as const;
 
+/**
+ * @nullable
+ */
+export type PosOrderSplitKind = typeof PosOrderSplitKind[keyof typeof PosOrderSplitKind] | null;
+
+
+export const PosOrderSplitKind = {
+  equal: 'equal',
+  seat: 'seat',
+  items: 'items',
+} as const;
+
 export interface PosOrder {
   id: string;
   /** @nullable */
@@ -161,6 +173,11 @@ export interface PosOrder {
   balanceCents: number;
   /** @nullable */
   ownerName: string | null;
+  /** @nullable */
+  splitKind: PosOrderSplitKind;
+  equalPaid: number;
+  paidSeats: number[];
+  paidItemIds: string[];
 }
 
 export interface PosBootstrap {
@@ -214,11 +231,35 @@ export interface TerminalStatus {
   message: string;
 }
 
+export type SplitChoiceKind = typeof SplitChoiceKind[keyof typeof SplitChoiceKind];
+
+
+export const SplitChoiceKind = {
+  equal: 'equal',
+  seat: 'seat',
+  items: 'items',
+} as const;
+
+export interface SplitChoice {
+  kind: SplitChoiceKind;
+  /**
+     * @minimum 1
+     * @maximum 20
+     */
+  seat?: number;
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  itemIds?: string[];
+}
+
 export interface TerminalPaymentInput {
   /** @minimum 0 */
   tipCents: number;
   /** @minimum 1 */
   amountCents?: number;
+  split?: SplitChoice;
 }
 
 export type TestCardInputCard = typeof TestCardInputCard[keyof typeof TestCardInputCard];
@@ -355,6 +396,7 @@ export interface PaymentSimulationInput {
   tipCents: number;
   tenderType: PaymentSimulationInputTenderType;
   outcome: PaymentSimulationInputOutcome;
+  split?: SplitChoice;
 }
 
 export interface LoginInput {

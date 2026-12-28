@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { PosOrderMode } from './posOrderMode';
+import type { PosOrderSplitKind } from './posOrderSplitKind';
 import type { PosOrderStatus } from './posOrderStatus';
 
 export interface PosOrder {
@@ -28,4 +29,9 @@ export interface PosOrder {
   balanceCents: number;
   /** @nullable */
   ownerName: string | null;
+  /** @nullable */
+  splitKind: PosOrderSplitKind;
+  equalPaid: number;
+  paidSeats: number[];
+  paidItemIds: string[];
 }

@@ -26,7 +26,7 @@ import {
 import { db, posDevices, posMenuItems, posOrderItems, posOrders, posPayments, posStaff, posTables, type PosMenuModifierGroup, type PosModifierSelection } from "@workspace/db";
 import { audit, findByCode, randomUUID, Refusal, requireManagerCode, requireStaff, shiftOf, staffOf } from "../lib/auth";
 import { ensureDemoData } from "../lib/demo-data";
-import { activeStatuses, activeTableOrder, editableOrder, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item } from "../lib/orders";
+import { activeStatuses, activeTableOrder, checkSplit, editableOrder, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item } from "../lib/orders";
 
 const router: IRouter = Router();
 
@@ -377,11 +377,13 @@ router.post("/pos/orders/:orderId/payments", async (req, res): Promise<void> => 
   const payment = await db.transaction(async (tx) => {
     const [locked] = await tx.select().from(posOrders).where(eq(posOrders.id, orderId)).for("update");
     const paid = await tx.select().from(posPayments).where(eq(posPayments.orderId, orderId));
-    const due = totals(locked, items, paid, taxBps).balanceCents;
+    const bill = totals(locked, items, paid, taxBps);
+    const due = bill.balanceCents;
     if (locked.status === "paid" || body.amountCents > due) throw new Refusal("Payment amount does not match the order.");
+    checkSplit(locked, items, bill, body.split, body.amountCents);
     const [row] = await tx
       .insert(posPayments)
-      .values({ id: `payment-${randomUUID()}`, orderId, provider: "simulator", status: body.outcome, tenderType: body.tenderType, amountCents: body.amountCents, tipCents: body.tipCents, shiftId: shift.id, staffId: staffOf(res).id, message })
+      .values({ id: `payment-${randomUUID()}`, orderId, provider: "simulator", status: body.outcome, tenderType: body.tenderType, amountCents: body.amountCents, tipCents: body.tipCents, shiftId: shift.id, staffId: staffOf(res).id, message, split: body.split })
       .returning();
     if (body.outcome === "approved") {
       await tx.update(posOrders).set({ taxRateBps: order.taxRateBps ?? taxBps }).where(eq(posOrders.id, orderId));

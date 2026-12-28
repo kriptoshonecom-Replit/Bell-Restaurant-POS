@@ -55,6 +55,7 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 - Employees choose a role at clock-in. Role change, clock out, voids and discounts need a manager PIN/card, checked on the server. Only a manager sees "Manage store". The kitchen display is `/kitchen`.
 - Ticket: "Table" holds items shared by everyone; the button is "Send" and sits beside Checkout.
 - A menu tap adds the item at once with its default options (server-applied). Repeats stack per seat into an expandable "N × item" row; pressing a line opens its options, duplicate, remove or void. Sent lines cannot be edited.
+- Split bill: equally by guest count, by seat (shared items divided), or by items. Check amounts come from `@workspace/db/split` and are re-verified on the server; paid parts are stored on payments, and one method is kept per bill.
 - Keep the floor screen focused on the map, sections, and working service actions. Do not add dashboard panels, recent activity, or admin navigation. A compact top-bar tape for the signed-in employee's current shift is allowed, including date/time, terminal identity, and simulated cash/card/tip totals.
 - Floor section buttons, the table-status legend, and floor quick-action labels should use 12px text; align the legend beside the section buttons, flush with their bottom edge.
 - Floor quick actions: quick order, table view (name/amount/server, `N/A` when no server), attach, detach, gift card lookup, loyalty lookup (both placeholders until integrated), table transfer, change role, clock out, lock/exit.

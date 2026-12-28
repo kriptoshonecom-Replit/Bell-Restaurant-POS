@@ -13,7 +13,7 @@ import {
 } from "@workspace/api-zod";
 import { db, posOrders, posPayments } from "@workspace/db";
 import { requireStaff, shiftOf, staffOf } from "../lib/auth";
-import { editableOrder, settle } from "../lib/orders";
+import { checkSplit, editableOrder, settle } from "../lib/orders";
 import { failure, recordIntent, testStripe } from "../lib/stripe";
 
 const router: IRouter = Router();
@@ -116,6 +116,7 @@ router.post("/pos/orders/:orderId/terminal-payment", requireStaff, async (req, r
     res.status(409).json({ error: "This order is not ready for payment." });
     return;
   }
+  checkSplit(order, items, dto, body.data.split, amount);
   try {
     const reader = await readerId(stripe);
     const intent = await stripe.paymentIntents.create({
@@ -128,7 +129,7 @@ router.post("/pos/orders/:orderId/terminal-payment", requireStaff, async (req, r
     // Clear any abandoned request so the single test reader is free.
     await stripe.terminal.readers.cancelAction(reader).catch(() => undefined);
     await stripe.terminal.readers.processPaymentIntent(reader, { payment_intent: intent.id });
-    await db.update(posOrders).set({ pendingIntentId: intent.id, taxRateBps: order.taxRateBps ?? taxBps }).where(eq(posOrders.id, order.id));
+    await db.update(posOrders).set({ pendingIntentId: intent.id, pendingSplit: body.data.split ?? null, taxRateBps: order.taxRateBps ?? taxBps }).where(eq(posOrders.id, order.id));
     res.json(await toDto(intent));
   } catch (error) {
     req.log.error({ reason: failure(error) }, "Terminal payment failed to start");

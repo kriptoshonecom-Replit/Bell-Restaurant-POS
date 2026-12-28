@@ -7,6 +7,7 @@
  */
 import type { PaymentSimulationInputOutcome } from './paymentSimulationInputOutcome';
 import type { PaymentSimulationInputTenderType } from './paymentSimulationInputTenderType';
+import type { SplitChoice } from './splitChoice';
 
 export interface PaymentSimulationInput {
   /** @minimum 1 */
@@ -15,4 +16,5 @@ export interface PaymentSimulationInput {
   tipCents: number;
   tenderType: PaymentSimulationInputTenderType;
   outcome: PaymentSimulationInputOutcome;
+  split?: SplitChoice;
 }

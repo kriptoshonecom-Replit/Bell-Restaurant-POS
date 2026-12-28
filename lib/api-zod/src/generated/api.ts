@@ -102,7 +102,11 @@ export const GetPosBootstrapResponse = zod.object({
   "totalCents": zod.int(),
   "paidCents": zod.int(),
   "balanceCents": zod.int(),
-  "ownerName": zod.string().nullable()
+  "ownerName": zod.string().nullable(),
+  "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
+  "equalPaid": zod.int(),
+  "paidSeats": zod.array(zod.int()),
+  "paidItemIds": zod.array(zod.string())
 }))
 })
 
@@ -136,7 +140,11 @@ export const CreateQuickOrderResponse = zod.object({
   "totalCents": zod.int(),
   "paidCents": zod.int(),
   "balanceCents": zod.int(),
-  "ownerName": zod.string().nullable()
+  "ownerName": zod.string().nullable(),
+  "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
+  "equalPaid": zod.int(),
+  "paidSeats": zod.array(zod.int()),
+  "paidItemIds": zod.array(zod.string())
 })
 
 
@@ -164,7 +172,11 @@ export const GetTableOrderResponse = zod.object({
   "totalCents": zod.int(),
   "paidCents": zod.int(),
   "balanceCents": zod.int(),
-  "ownerName": zod.string().nullable()
+  "ownerName": zod.string().nullable(),
+  "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
+  "equalPaid": zod.int(),
+  "paidSeats": zod.array(zod.int()),
+  "paidItemIds": zod.array(zod.string())
 }),zod.null()]),
   "items": zod.array(zod.object({
   "id": zod.string(),
@@ -220,7 +232,11 @@ export const OpenPosTableResponse = zod.object({
   "totalCents": zod.int(),
   "paidCents": zod.int(),
   "balanceCents": zod.int(),
-  "ownerName": zod.string().nullable()
+  "ownerName": zod.string().nullable(),
+  "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
+  "equalPaid": zod.int(),
+  "paidSeats": zod.array(zod.int()),
+  "paidItemIds": zod.array(zod.string())
 })
 
 
@@ -248,7 +264,11 @@ export const GetOrderResponse = zod.object({
   "totalCents": zod.int(),
   "paidCents": zod.int(),
   "balanceCents": zod.int(),
-  "ownerName": zod.string().nullable()
+  "ownerName": zod.string().nullable(),
+  "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
+  "equalPaid": zod.int(),
+  "paidSeats": zod.array(zod.int()),
+  "paidItemIds": zod.array(zod.string())
 }),zod.null()]),
   "items": zod.array(zod.object({
   "id": zod.string(),
@@ -354,7 +374,11 @@ export const SendPosOrderResponse = zod.object({
   "totalCents": zod.int(),
   "paidCents": zod.int(),
   "balanceCents": zod.int(),
-  "ownerName": zod.string().nullable()
+  "ownerName": zod.string().nullable(),
+  "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
+  "equalPaid": zod.int(),
+  "paidSeats": zod.array(zod.int()),
+  "paidItemIds": zod.array(zod.string())
 })
 
 
@@ -370,13 +394,24 @@ export const simulatePosPaymentBodyAmountCentsMin = 1;
 
 export const simulatePosPaymentBodyTipCentsMin = 0;
 
+export const simulatePosPaymentBodySplitSeatMin = 1;
+export const simulatePosPaymentBodySplitSeatMax = 20;
+
+export const simulatePosPaymentBodySplitItemIdsMin = 1;
+export const simulatePosPaymentBodySplitItemIdsMax = 200;
+
 
 
 export const SimulatePosPaymentBody = zod.object({
   "amountCents": zod.int().min(simulatePosPaymentBodyAmountCentsMin),
   "tipCents": zod.int().min(simulatePosPaymentBodyTipCentsMin),
   "tenderType": zod.enum(['cash', 'card']),
-  "outcome": zod.enum(['approved', 'declined'])
+  "outcome": zod.enum(['approved', 'declined']),
+  "split": zod.object({
+  "kind": zod.enum(['equal', 'seat', 'items']),
+  "seat": zod.int().min(simulatePosPaymentBodySplitSeatMin).max(simulatePosPaymentBodySplitSeatMax).optional(),
+  "itemIds": zod.array(zod.string()).min(simulatePosPaymentBodySplitItemIdsMin).max(simulatePosPaymentBodySplitItemIdsMax).optional()
+}).optional()
 })
 
 export const SimulatePosPaymentResponse = zod.object({
@@ -412,11 +447,22 @@ export const startTerminalPaymentBodyTipCentsMin = 0;
 
 export const startTerminalPaymentBodyAmountCentsMin = 1;
 
+export const startTerminalPaymentBodySplitSeatMin = 1;
+export const startTerminalPaymentBodySplitSeatMax = 20;
+
+export const startTerminalPaymentBodySplitItemIdsMin = 1;
+export const startTerminalPaymentBodySplitItemIdsMax = 200;
+
 
 
 export const StartTerminalPaymentBody = zod.object({
   "tipCents": zod.int().min(startTerminalPaymentBodyTipCentsMin),
-  "amountCents": zod.int().min(startTerminalPaymentBodyAmountCentsMin).optional()
+  "amountCents": zod.int().min(startTerminalPaymentBodyAmountCentsMin).optional(),
+  "split": zod.object({
+  "kind": zod.enum(['equal', 'seat', 'items']),
+  "seat": zod.int().min(startTerminalPaymentBodySplitSeatMin).max(startTerminalPaymentBodySplitSeatMax).optional(),
+  "itemIds": zod.array(zod.string()).min(startTerminalPaymentBodySplitItemIdsMin).max(startTerminalPaymentBodySplitItemIdsMax).optional()
+}).optional()
 })
 
 export const StartTerminalPaymentResponse = zod.object({
@@ -738,7 +784,11 @@ export const SetOrderDiscountResponse = zod.object({
   "totalCents": zod.int(),
   "paidCents": zod.int(),
   "balanceCents": zod.int(),
-  "ownerName": zod.string().nullable()
+  "ownerName": zod.string().nullable(),
+  "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
+  "equalPaid": zod.int(),
+  "paidSeats": zod.array(zod.int()),
+  "paidItemIds": zod.array(zod.string())
 })
 
 

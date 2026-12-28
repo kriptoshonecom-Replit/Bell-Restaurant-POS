@@ -34,6 +34,8 @@ export type PosModifierSelection = {
   priceCents: number;
 };
 
+export type PosSplit = { kind: "equal" | "seat" | "items"; seat?: number; itemIds?: string[] };
+
 export const posTables = pgTable("pos_tables", {
   id: text("id").primaryKey(),
   label: text("label").notNull(),
@@ -96,6 +98,7 @@ export const posOrders = pgTable(
     // Copied from store settings at the first payment so a later change cannot alter a part-paid bill.
     taxRateBps: integer("tax_rate_bps"),
     pendingIntentId: text("pending_intent_id"),
+    pendingSplit: jsonb("pending_split").$type<PosSplit>(),
   },
   (table) => [
     index("pos_orders_table_status_idx").on(table.tableId, table.status),
@@ -167,6 +170,8 @@ export const posPayments = pgTable(
     shiftId: text("shift_id"),
     staffId: text("staff_id"),
     message: text("message").notNull(),
+    // Which part of a split bill this payment covered.
+    split: jsonb("split").$type<PosSplit>(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

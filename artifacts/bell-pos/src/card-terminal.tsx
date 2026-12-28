@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CreditCard } from 'lucide-react';
 import { useCancelTerminalPayment, usePresentTestCard, useStartTerminalPayment } from '@workspace/api-client-react';
-import type { PaymentTransaction, TerminalPayment } from '@workspace/api-client-react';
+import type { PaymentTransaction, SplitChoice, TerminalPayment } from '@workspace/api-client-react';
 import { errorText, money } from '@/session';
 
 
@@ -9,12 +9,13 @@ type Props = {
   orderId: string;
   totalCents: number;
   tipCents: number;
+  split?: SplitChoice;
   onPendingChange: (pending: boolean) => void;
   onApproved: (transaction: PaymentTransaction) => void;
 };
 
 /** Emulated PIN pad backed by a Stripe Terminal simulated reader. */
-export function CardTerminal({ orderId, totalCents, tipCents, onPendingChange, onApproved }: Props) {
+export function CardTerminal({ orderId, totalCents, tipCents, split, onPendingChange, onApproved }: Props) {
   const start = useStartTerminalPayment();
   const present = usePresentTestCard();
   const cancel = useCancelTerminalPayment();
@@ -32,7 +33,7 @@ export function CardTerminal({ orderId, totalCents, tipCents, onPendingChange, o
     if (next.status === 'approved' && next.transaction) onApproved(next.transaction);
   };
   const fail = (reason: unknown) => setError(errorText(reason, 'Could not reach the test PIN pad. Try again.'));
-  const send = () => start.mutate({ orderId, data: { tipCents, amountCents: totalCents } }, { onSuccess: apply, onError: fail });
+  const send = () => start.mutate({ orderId, data: { tipCents, amountCents: totalCents, split } }, { onSuccess: apply, onError: fail });
   const cancelPayment = () => payment && cancel.mutate({ paymentIntentId: payment.paymentIntentId }, { onSuccess: apply, onError: fail });
   const tap = (card: 'approve' | 'decline') => payment && present.mutate(
     { paymentIntentId: payment.paymentIntentId, data: { card } },

@@ -5,10 +5,12 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+import type { SplitChoice } from './splitChoice';
 
 export interface TerminalPaymentInput {
   /** @minimum 0 */
   tipCents: number;
   /** @minimum 1 */
   amountCents?: number;
+  split?: SplitChoice;
 }
