@@ -8,7 +8,7 @@ export type SettingDef = {
   section: string;
   label: string;
   help?: string;
-  kind: "text" | "percent" | "select" | "toggle" | "hours" | "area";
+  kind: "text" | "percent" | "tips" | "select" | "toggle" | "hours" | "area";
   /** null means the banner has no value, so the store always sets its own */
   banner: SettingValue | null;
   locked?: boolean;
@@ -39,7 +39,7 @@ export const SETTINGS: SettingDef[] = [
   { id: "sc-party", section: "Service charge", label: "Applies to", kind: "select", banner: "Parties of 6 or more", options: ["Every dine-in order", "Parties of 6 or more", "Parties of 8 or more", "Parties of 10 or more"] },
   { id: "sc-tax", section: "Service charge", label: "Tax the service charge", kind: "toggle", banner: true, locked: true },
   { id: "tip-on", section: "Tips", label: "Ask for a tip on card payments", kind: "toggle", banner: true },
-  { id: "tip-set", section: "Tips", label: "Suggested tips", kind: "select", banner: "15%, 18%, 20%", options: ["10%, 12%, 15%", "15%, 18%, 20%", "18%, 20%, 22%", "18%, 22%, 25%"] },
+  { id: "tip-set", section: "Tips", label: "Suggested tips", help: "Up to four percentages, separated by commas", kind: "tips", banner: "15%, 18%, 20%" },
   { id: "tip-base", section: "Tips", label: "Work out tips on", kind: "select", banner: "Subtotal before tax", locked: true },
   { id: "area:Dining room", section: "Service areas", label: "Dining room", kind: "area", banner: { on: true, order: "Dine in" } },
   { id: "area:Bar", section: "Service areas", label: "Bar", kind: "area", banner: { on: true, order: "Quick service" } },
@@ -47,6 +47,13 @@ export const SETTINGS: SettingDef[] = [
 ];
 
 export const defaultArea = (name: string): Area => ({ on: true, order: name === "Bar" ? "Quick service" : name === "Takeaway" ? "Takeaway" : "Dine in" });
+
+/** "12, 17.5%, 22" as numbers, or nothing when it is not a valid list. */
+export function tipChoices(value: unknown): number[] {
+  const parts = typeof value === "string" ? value.split(",").map((part) => part.trim()) : [];
+  const ok = parts.length <= 4 && parts.every((part) => /^\d{1,3}(\.\d{1,2})?\s*%?$/.test(part) && parseFloat(part) >= 1 && parseFloat(part) <= 100);
+  return ok ? [...new Set(parts.map(parseFloat))] : [];
+}
 
 /** Why a value cannot be saved, or null when it can. */
 export function problem(def: Pick<SettingDef, "kind" | "label" | "options">, value: unknown): string | null {
@@ -59,6 +66,7 @@ export function problem(def: Pick<SettingDef, "kind" | "label" | "options">, val
     return h && typeof h.closed === "boolean" && TIMES.includes(h.open) && TIMES.includes(h.close) ? null : bad;
   }
   if (typeof value !== "string") return bad;
+  if (def.kind === "tips") return tipChoices(value).length ? null : "Enter up to four percentages from 1 to 100, for example 12, 17.5, 22";
   if (def.kind === "select") return def.options?.includes(value) ? null : bad;
   if (def.kind === "percent") return /^\d+(\.\d{1,2})?$/.test(value) && Number(value) <= 40 ? null : "Enter a number from 0 to 40";
   if (!value.trim()) return `${def.label} can't be empty`;

@@ -1813,7 +1813,8 @@ components:
         readyOrders:
           type: array
           items: { $ref: "#/components/schemas/ReadyOrder" }
-      required: [menus, readyOrders, floors, tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders, servers]
+        tipChoices: { type: array, items: { type: number } }
+      required: [menus, readyOrders, floors, tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders, servers, tipChoices]
     PosTable:
       type: object
       properties:

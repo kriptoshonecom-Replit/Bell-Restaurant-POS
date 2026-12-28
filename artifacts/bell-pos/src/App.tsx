@@ -302,6 +302,10 @@ function Home() {
     : split === 'items' ? { kind: 'items' as const, itemIds: selectedPayIds }
     : undefined;
   const payNow = splitChoice ? splitCents(bill, orderItems, splitChoice) : balance;
+  // Preselect the middle suggestion; if the chosen one is no longer offered, fall back to it.
+  const tipList = data?.tipChoices ?? [];
+  const tipDefault = tipList[Math.floor((tipList.length - 1) / 2)] ?? 0;
+  useEffect(() => { if (data && tipPct !== 0 && !tipList.includes(tipPct)) setTipPct(tipDefault); }, [tipList.join(), tipPct]);
   const tipNow = Math.round(payNow * tipPct / 100);
   const waiting = bootstrap.isLoading;
   const loadError = bootstrap.isError;
@@ -1101,7 +1105,7 @@ function Home() {
             </button>; })}</div>
           </>}
           <label className="field-label">Add a tip</label>
-          <div className="tip-choices">{[0, 15, 18, 20].map((tip) => <button className={`tip-choice ${tipPct === tip ? 'active' : ''}`} key={tip} data-testid={`tip-${tip}`} disabled={cardPending} onClick={() => setTipPct(tip)}>{tip}%</button>)}</div>
+          <div className="tip-choices">{[0, ...(data?.tipChoices ?? [])].map((tip) => <button className={`tip-choice ${tipPct === tip ? 'active' : ''}`} key={tip} data-testid={`tip-${tip}`} disabled={cardPending} onClick={() => setTipPct(tip)}>{tip}%</button>)}</div>
           <label className="field-label">Tender type</label>
           <div className="tender-choice-group" role="group" aria-label="Choose simulated cash or card">
             <button type="button" className={`tender-choice ${tenderType === 'cash' ? 'active' : ''}`} aria-pressed={tenderType === 'cash'} data-testid="tender-cash" onClick={() => setTenderType('cash')} disabled={paymentMutation.isPending || cardPending}><Banknote size={16} /> Cash</button>

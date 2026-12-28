@@ -32,6 +32,7 @@ import { audit, findByCode, randomUUID, Refusal, requireManagerCode, requireStaf
 import { releasePending } from "../lib/stripe";
 import { ensureFloors } from "../lib/floors";
 import { sellable, storeMenu } from "../lib/menu";
+import { currentTipChoices } from "../lib/banner";
 import { ensureDemoData } from "../lib/demo-data";
 import { activeStatuses, activeTableOrder, checkSplit, editableOrder, requireAccess, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item, type Order, readyOrders } from "../lib/orders";
 
@@ -151,6 +152,7 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
 
   res.json({
     readyOrders: await readyOrders(),
+    tipChoices: await currentTipChoices(),
     floors: floors.map(({ id, name, elements }) => ({ id, name, elements })),
     tables: tables.map((table) => {
       const order = dtos.find((entry) => entry.tableId === table.id);

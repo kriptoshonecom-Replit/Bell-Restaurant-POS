@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db, posBanners, posStores } from "@workspace/db";
+import { SETTINGS, tipChoices } from "@workspace/db/store-settings";
 
 export type Look = { primary?: string | null; base?: string | null; logo?: string | null };
 
@@ -12,6 +13,13 @@ export async function bannerOf(store: typeof posStores.$inferSelect | undefined)
 }
 
 export const currentBanner = async () => bannerOf(await currentStore());
+
+/** The suggested tips at checkout: the store's own, else the banner's, else Bell's. */
+export async function currentTipChoices(): Promise<number[]> {
+  const store = await currentStore();
+  const banner = await bannerOf(store);
+  return tipChoices(store?.settings["tip-set"] ?? banner?.settings["tip-set"] ?? SETTINGS.find((def) => def.id === "tip-set")!.banner);
+}
 
 const full = (look: Look = {}) => ({ primary: look.primary ?? null, base: look.base ?? null, logo: look.logo ?? null });
 

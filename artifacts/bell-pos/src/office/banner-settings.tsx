@@ -73,7 +73,7 @@ function Form({ banner, initial, refresh }: PageProps & { initial: BannerSetup }
         </div>
         {SHARED.map((def) => (
           <div key={def.id} className="bo-brow">
-            <span>{def.section} · {def.label}</span>
+            <span>{def.section} · {def.label}{def.help && <small> — {def.help}</small>}{def.id in values && problem(def, values[def.id]) && <small className="bo-error" role="alert"> {problem(def, values[def.id])}</small>}</span>
             <Control def={def} value={(values[def.id] ?? def.banner) as SettingValue} onChange={(value) => setValues({ ...values, [def.id]: value })} />
           </div>
         ))}

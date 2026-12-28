@@ -531,6 +531,7 @@ export interface PosBootstrap {
   servers: ActiveServer[];
   floors: Floor[];
   readyOrders: ReadyOrder[];
+  tipChoices: number[];
 }
 
 export interface ModifierSelection {

@@ -29,4 +29,5 @@ export interface PosBootstrap {
   servers: ActiveServer[];
   floors: Floor[];
   readyOrders: ReadyOrder[];
+  tipChoices: number[];
 }

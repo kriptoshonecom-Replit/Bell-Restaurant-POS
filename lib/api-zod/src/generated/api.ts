@@ -184,7 +184,8 @@ export const GetPosBootstrapResponse = zod.object({
   "tableId": zod.string().nullable(),
   "label": zod.string(),
   "count": zod.int()
-}))
+})),
+  "tipChoices": zod.array(zod.number())
 })
 
 
