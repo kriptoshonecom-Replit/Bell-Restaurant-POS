@@ -41,9 +41,28 @@ type ReceiptSnapshot = {
   createdAt: string;
 };
 
+const demoRoles = ['Server', 'Bartender', 'Floor lead'] as const;
+const getRememberedDemoRole = () => {
+  try {
+    const role = sessionStorage.getItem('bell-demo-active-role');
+    return demoRoles.includes(role as typeof demoRoles[number]) ? role ?? '' : '';
+  } catch {
+    return '';
+  }
+};
+
 function Home() {
   const qc = useQueryClient();
-  const [kioskStep, setKioskStep] = useState<'welcome' | 'pin' | 'role' | 'floor'>('welcome');
+  const [activeRole, setActiveRole] = useState<string>(getRememberedDemoRole);
+  const [demoStaff, setDemoStaff] = useState<{ name: string; roles: string[] } | null>(() =>
+    getRememberedDemoRole() ? { name: 'Jackie', roles: [...demoRoles] } : null,
+  );
+  const [kioskStep, setKioskStep] = useState<'welcome' | 'pin' | 'role' | 'floor'>(() =>
+    getRememberedDemoRole() ? 'pin' : 'welcome',
+  );
+  const [pinPurpose, setPinPurpose] = useState<'clock-in' | 'unlock'>(() =>
+    getRememberedDemoRole() ? 'unlock' : 'clock-in',
+  );
   const bootstrap = useGetPosBootstrap({
     query: { enabled: kioskStep === 'floor', queryKey: getGetPosBootstrapQueryKey() },
   });
@@ -76,8 +95,6 @@ function Home() {
   const [modifierSelections, setModifierSelections] = useState<Record<string, string[]>>({});
   const [pin, setPin] = useState('');
   const cardWedgeBuffer = useRef('');
-  const [demoStaff, setDemoStaff] = useState<{ name: string; roles: string[] } | null>(null);
-  const [activeRole, setActiveRole] = useState('');
   const [loginError, setLoginError] = useState('');
   const [floorNotice, setFloorNotice] = useState('');
 
@@ -117,17 +134,30 @@ function Home() {
       setLoginError('That demo PIN or card token was not recognized.');
       return;
     }
-    setDemoStaff({ name: 'Jackie', roles: ['Server', 'Bartender', 'Floor lead'] });
+    if (pinPurpose === 'unlock' && demoStaff && activeRole) {
+      setPin('');
+      setLoginError('');
+      setScreen('floor');
+      setKioskStep('floor');
+      return;
+    }
+    setDemoStaff({ name: 'Jackie', roles: [...demoRoles] });
     setPin('');
     setLoginError('');
     setKioskStep('role');
   };
   const signOutDemo = () => {
+    try {
+      sessionStorage.removeItem('bell-demo-active-role');
+    } catch {
+      // The demo flow can still run when browser storage is unavailable.
+    }
     setDemoStaff(null);
     setActiveRole('');
     setPin('');
     setLoginError('');
     setFloorNotice('');
+    setPinPurpose('clock-in');
     setNotice('');
     setSelectedTableId(null);
     setQuickOrder(null);
@@ -140,6 +170,35 @@ function Home() {
     cardWedgeBuffer.current = '';
     setKioskStep('welcome');
     setScreen('floor');
+  };
+  const lockTerminal = () => {
+    if (!demoStaff || !activeRole) {
+      signOutDemo();
+      return;
+    }
+    setPinPurpose('unlock');
+    setPin('');
+    setLoginError('');
+    setNotice('');
+    setFloorNotice('');
+    setOpenDialog(false);
+    setQuickDialog(false);
+    setModifierItem(null);
+    setTerminalOpen(false);
+    cardWedgeBuffer.current = '';
+    setScreen('floor');
+    setKioskStep('pin');
+  };
+  const clockInDemo = () => {
+    if (!demoStaff || !activeRole) return;
+    try {
+      sessionStorage.setItem('bell-demo-active-role', activeRole);
+    } catch {
+      // Session state remains in memory for this page if storage is unavailable.
+    }
+    setPinPurpose('unlock');
+    setKioskStep('floor');
+    setFloorNotice('');
   };
   useEffect(() => {
     if (kioskStep !== 'pin') return;
@@ -165,14 +224,15 @@ function Home() {
         const next = `${cardWedgeBuffer.current}${event.key}`.toUpperCase();
         if ('CARD-1008'.startsWith(next)) cardWedgeBuffer.current = next;
       } else if (event.key === 'Escape') {
-        setKioskStep('welcome');
+        if (pinPurpose === 'clock-in') setKioskStep('welcome');
         setPin('');
+        setLoginError('');
         cardWedgeBuffer.current = '';
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [kioskStep, pin]);
+  }, [kioskStep, pin, pinPurpose]);
   const chooseTable = (table: PosTable) => {
     setQuickOrder(null);
     setQuickItems([]);
@@ -326,22 +386,22 @@ function Home() {
         <div className="welcome-orbit orbit-one" /><div className="welcome-orbit orbit-two" />
         <div className="welcome-brand"><img src="/bell-mark.png" alt="Bell" /><span>bell</span></div>
         <div className="welcome-copy"><div className="eyebrow">SERVICE TERMINAL&nbsp; / &nbsp;01</div><h1>Ready.<br /><em>Set. Ring.</em></h1><p>Your shift starts here.</p></div>
-        <button className="welcome-start" data-testid="button-begin-shift" onClick={() => { setLoginError(''); setPin(''); cardWedgeBuffer.current = ''; setKioskStep('pin'); }}>Begin shift <ArrowLeft size={19} /></button>
+        <button className="welcome-start" data-testid="button-begin-shift" onClick={() => { setLoginError(''); setPin(''); cardWedgeBuffer.current = ''; setPinPurpose('clock-in'); setKioskStep('pin'); }}>Begin shift <ArrowLeft size={19} /></button>
         <div className="welcome-foot"><span><i /> Terminal ready</span><span>Bell POS · Staff station</span></div>
       </section>}
 
       {kioskStep === 'pin' && <section className="kiosk-screen pin-screen" data-testid="screen-pin">
-        <button className="kiosk-back" data-testid="button-pin-back" onClick={() => { setPin(''); setLoginError(''); cardWedgeBuffer.current = ''; setKioskStep('welcome'); }}><ArrowLeft size={18} /> Back</button>
+        {pinPurpose === 'clock-in' && <button className="kiosk-back" data-testid="button-pin-back" onClick={() => { setPin(''); setLoginError(''); cardWedgeBuffer.current = ''; setKioskStep('welcome'); }}><ArrowLeft size={18} /> Back</button>}
         <div className="pin-card">
           <div className="pin-brand"><img src="/bell-mark.png" alt="" /><span>bell</span></div>
-          <div className="eyebrow">STAFF SIGN IN</div><h1>Clock in.</h1>
-          <p className="pin-instruction">Enter your staff PIN or swipe your card to continue.</p>
+          <div className="eyebrow">{pinPurpose === 'unlock' ? 'TERMINAL LOCKED' : 'STAFF SIGN IN'}</div><h1>{pinPurpose === 'unlock' ? 'Welcome back.' : 'Clock in.'}</h1>
+          <p className="pin-instruction">{pinPurpose === 'unlock' ? `Enter your PIN to return to the floor as ${demoStaff?.name} · ${activeRole}.` : 'Enter your staff PIN or swipe your card to continue.'}</p>
           <div className="pin-dots" aria-label={`${pin.length} PIN digits entered`} data-testid="pin-progress">{Array.from({ length: 4 }, (_, index) => <i key={index} className={index < pin.length ? 'filled' : ''} />)}</div>
           <div className="pin-display" aria-label="PIN entry">{pin ? '•'.repeat(Math.min(pin.length, 4)) : <span>Enter PIN</span>}</div>
           <div className="pin-keypad">{['1','2','3','4','5','6','7','8','9','clear','0','enter'].map((key) => <button key={key} className={`pin-key ${key === 'enter' ? 'pin-enter' : ''} ${key === 'clear' ? 'pin-clear' : ''}`} data-testid={`pin-key-${key}`} onClick={() => key === 'clear' ? (setPin(''), cardWedgeBuffer.current = '') : key === 'enter' ? loginDemo(pin) : setPin((current) => current.length < 4 ? current + key : current)}>{key === 'clear' ? 'Clear' : key === 'enter' ? 'Enter' : key}</button>)}</div>
           <div className="swipe-hint"><Radio size={17} /><span>Keyboard wedge or card swipe ready</span></div>
           {loginError && <div className="pin-error" role="alert" data-testid="status-login-error">{loginError}</div>}
-          <div className="demo-disclosure"><strong>Local demo sign-in only</strong><span>PIN 1008 or card token CARD-1008 · Jackie</span><small>This is not secure production authentication. Demo access is held in memory and ends when this page reloads.</small></div>
+          <div className="demo-disclosure"><strong>{pinPurpose === 'unlock' ? 'Checked-in demo session' : 'Local demo sign-in only'}</strong><span>{pinPurpose === 'unlock' ? `Jackie · ${activeRole} · PIN 1008 or card token CARD-1008` : 'PIN 1008 or card token CARD-1008 · Jackie'}</span><small>This is not secure production authentication. A checked-in demo role lasts for this browser tab session.</small></div>
         </div>
       </section>}
 
@@ -350,7 +410,7 @@ function Home() {
         <div className="role-layout">
           <div className="role-main"><div className="role-identity"><div className="staff-initials">J</div><div><div className="eyebrow">SIGNED IN · DEMO PROFILE</div><h1>Welcome back, <em>{demoStaff.name}.</em></h1><p>Choose the role you’re working today.</p></div></div>
             <div className="role-picker-label">TODAY’S ASSIGNED ROLES</div><div className="role-options">{demoStaff.roles.map((role, index) => <button key={role} className={`role-option ${activeRole === role ? 'selected' : ''}`} data-testid={`role-${role.toLowerCase().replace(/\s+/g, '-')}`} aria-pressed={activeRole === role} onClick={() => setActiveRole(role)}><span className="role-number">0{index + 1}</span><strong>{role}</strong><span className="role-check">{activeRole === role && <Check size={17} />}</span></button>)}</div>
-            <button className="role-continue" data-testid="button-clock-in" disabled={!activeRole} onClick={() => { setKioskStep('floor'); setFloorNotice(''); }}>Clock in as {activeRole || '—'} <ArrowLeft size={18} /></button>
+            <button className="role-continue" data-testid="button-clock-in" disabled={!activeRole} onClick={clockInDemo}>Clock in as {activeRole || '—'} <ArrowLeft size={18} /></button>
             <div className="demo-inline">Local demo role assignment only · not connected to staff authentication</div>
           </div>
           <aside className="role-side"><div className="role-side-mark"><BadgeCheck size={20} /><span>SHIFT READY</span></div><h2>One room.<br /><em>One good shift.</em></h2><p>Pick the role assigned to you today. You can change roles from the floor when needed.</p><button className="role-exit" data-testid="button-role-exit" onClick={signOutDemo}>Exit terminal <X size={16} /></button><div className="role-side-bottom">BELL POS <span>·</span> LOCAL DEMO</div></aside>
@@ -398,7 +458,7 @@ function Home() {
             <button className="floor-quick-action primary" data-testid="button-quick-order" onClick={() => { setGuestCount(1); setQuickDialog(true); }}><ShoppingBag size={19} /><span>Quick<br />order</span></button>
             <button className="floor-quick-action" data-testid="button-open-table" onClick={openFirstAvailableTable}><Plus size={19} /><span>Open<br />table</span></button>
             <button className="floor-quick-action" data-testid="button-change-role" onClick={() => { setActiveRole(''); setKioskStep('role'); }}><Users size={19} /><span>Change<br />role</span></button>
-            <button className="floor-quick-action danger" data-testid="button-lock-exit-rail" onClick={signOutDemo}><LockKeyhole size={19} /><span>Lock /<br />exit</span></button>
+            <button className="floor-quick-action danger" data-testid="button-lock-exit-rail" onClick={lockTerminal}><LockKeyhole size={19} /><span>Lock /<br />exit</span></button>
           </aside>
 
           {/*
@@ -434,7 +494,7 @@ function Home() {
                 <span className={`order-state ${currentOrder.status}`}>{currentOrder.status === 'paid' ? 'Paid' : currentOrder.status === 'sent' ? 'Sent to kitchen' : 'In progress'}</span>
               </div>
             </div>
-            <div className="order-header-tools"><span className="order-elapsed"><Clock3 size={15} /> {since(currentOrder.openedAt)}</span><button className="theme-toggle order-theme" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-order">{isDark ? <Sun size={18} /> : <Moon size={18} />}</button></div>
+            <div className="order-header-tools"><span className="order-elapsed"><Clock3 size={15} /> {since(currentOrder.openedAt)}</span><button className="order-lock-button" data-testid="button-lock-terminal-order" onClick={lockTerminal}><LockKeyhole size={16} /> Lock</button><button className="theme-toggle order-theme" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-order">{isDark ? <Sun size={18} /> : <Moon size={18} />}</button></div>
           </header>
 
           {notice && <div className="order-notice" role="status" data-testid="status-notice">{notice}</div>}
