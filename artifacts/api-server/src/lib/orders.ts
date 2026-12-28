@@ -52,6 +52,7 @@ export function orderDto(order: Order, items: Item[], payments: Payment[], taxBp
     sentAt: order.sentAt?.toISOString() ?? null,
     discountReason: order.discountReason,
     ownerName: owners.find((staff) => staff.id === order.ownerStaffId)?.name ?? null,
+    heldCount: items.reduce((sum, item) => sum + (item.status === "new" && item.held ? item.quantity : 0), 0),
     ...totals(order, items, payments, taxBps),
   };
 }

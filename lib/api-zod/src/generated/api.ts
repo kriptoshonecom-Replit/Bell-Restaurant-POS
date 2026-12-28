@@ -47,7 +47,8 @@ export const GetPosBootstrapResponse = zod.object({
   "groupId": zod.string().nullable(),
   "ownerColor": zod.int().nullable(),
   "mine": zod.boolean(),
-  "locked": zod.boolean()
+  "locked": zod.boolean(),
+  "heldCount": zod.int()
 })),
   "categories": zod.array(zod.string()),
   "menuItems": zod.array(zod.object({
@@ -109,7 +110,8 @@ export const GetPosBootstrapResponse = zod.object({
   "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
-  "paidItemIds": zod.array(zod.string())
+  "paidItemIds": zod.array(zod.string()),
+  "heldCount": zod.int()
 })),
   "servers": zod.array(zod.object({
   "name": zod.string(),
@@ -151,7 +153,8 @@ export const CreateQuickOrderResponse = zod.object({
   "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
-  "paidItemIds": zod.array(zod.string())
+  "paidItemIds": zod.array(zod.string()),
+  "heldCount": zod.int()
 })
 
 
@@ -183,7 +186,8 @@ export const GetTableOrderResponse = zod.object({
   "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
-  "paidItemIds": zod.array(zod.string())
+  "paidItemIds": zod.array(zod.string()),
+  "heldCount": zod.int()
 }),zod.null()]),
   "items": zod.array(zod.object({
   "id": zod.string(),
@@ -244,7 +248,8 @@ export const OpenPosTableResponse = zod.object({
   "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
-  "paidItemIds": zod.array(zod.string())
+  "paidItemIds": zod.array(zod.string()),
+  "heldCount": zod.int()
 })
 
 
@@ -276,7 +281,8 @@ export const GetOrderResponse = zod.object({
   "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
-  "paidItemIds": zod.array(zod.string())
+  "paidItemIds": zod.array(zod.string()),
+  "heldCount": zod.int()
 }),zod.null()]),
   "items": zod.array(zod.object({
   "id": zod.string(),
@@ -422,7 +428,8 @@ export const SendPosOrderResponse = zod.object({
   "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
-  "paidItemIds": zod.array(zod.string())
+  "paidItemIds": zod.array(zod.string()),
+  "heldCount": zod.int()
 })
 
 
@@ -856,7 +863,8 @@ export const SetOrderDiscountResponse = zod.object({
   "splitKind": zod.union([zod.literal('equal'),zod.literal('seat'),zod.literal('items'),zod.literal(null)]).nullable(),
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
-  "paidItemIds": zod.array(zod.string())
+  "paidItemIds": zod.array(zod.string()),
+  "heldCount": zod.int()
 })
 
 

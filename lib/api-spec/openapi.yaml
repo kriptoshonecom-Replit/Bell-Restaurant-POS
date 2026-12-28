@@ -1014,7 +1014,9 @@ components:
         ownerColor: { type: [integer, "null"] }
         mine: { type: boolean }
         locked: { type: boolean }
-      required: [id, label, section, seats, status, x, y, shape, guests, openSince, totalCents, ownerName, groupId, ownerColor, mine, locked]
+        heldCount:
+          type: integer
+      required: [id, label, section, seats, status, x, y, shape, guests, openSince, totalCents, ownerName, groupId, ownerColor, mine, locked, heldCount]
     MenuItem:
       type: object
       properties:
@@ -1155,7 +1157,9 @@ components:
         equalPaid: { type: integer }
         paidSeats: { type: array, items: { type: integer } }
         paidItemIds: { type: array, items: { type: string } }
-      required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName, splitKind, equalPaid, paidSeats, paidItemIds]
+        heldCount:
+          type: integer
+      required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName, splitKind, equalPaid, paidSeats, paidItemIds, heldCount]
     TipInput:
       type: object
       properties:

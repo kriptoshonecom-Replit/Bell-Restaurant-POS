@@ -899,3 +899,14 @@ button { cursor: pointer; }
 .tip-input { width:90px; flex:none; }
 /* Items sit indented under their seat name */
 .ticket-seat-group > .ticket-row, .ticket-seat-group > .ticket-stack { margin-left:16px; }
+
+/* Held items waiting to be released */
+.held-alert { display:inline-flex; align-items:center; gap:4px; font:700 11px var(--app-font-mono); }
+.floor-table .held-alert { position:absolute; bottom:calc(100% + 5px); left:50%; transform:translateX(-50%); padding:3px 7px; border-radius:99px; background:hsl(var(--card)); border:1px solid #e5484d; color:hsl(var(--foreground)); white-space:nowrap; }
+.held-dot { width:8px; height:8px; border-radius:50%; background:#e5484d; animation:held-blink 1s ease-in-out infinite; }
+.held-bell { color:#eba937; transform-origin:50% 0; animation:held-swing 1.4s ease-in-out infinite; }
+.held-quick { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
+.held-quick button { display:flex; align-items:center; gap:6px; }
+@keyframes held-blink { 50% { opacity:.15; } }
+@keyframes held-swing { 0%,60%,100% { transform:rotate(0); } 10% { transform:rotate(22deg); } 20% { transform:rotate(-18deg); } 30% { transform:rotate(13deg); } 40% { transform:rotate(-8deg); } 50% { transform:rotate(4deg); } }
+@media (prefers-reduced-motion:reduce) { .held-dot,.held-bell { animation:none; } }

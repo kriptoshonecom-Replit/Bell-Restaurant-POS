@@ -35,6 +35,7 @@ import Kitchen from '@/kitchen';
 import { seatsOwing, splitCents } from '@workspace/db/split';
 import { TicketLines } from '@/ticket-lines';
 import { LineDialog } from '@/line-dialog';
+import { HeldAlert } from '@/held-alert';
 import { errorText, money, setToken, useKept } from '@/session';
 
 const queryClient = new QueryClient();
@@ -796,6 +797,7 @@ function Home() {
                   <button className="floor-selection-cancel" data-testid="button-cancel-table-selection" onClick={() => { cancelTableSelection(); setFloorNotice(''); }}>Cancel</button>
                 </div>
               </div>}
+              {data?.quickOrders.some((order) => order.heldCount > 0) && <div className="held-quick">{data.quickOrders.filter((order) => order.heldCount > 0).map((order) => <button key={order.id} className="button small" data-testid={`held-quick-${order.id}`} onClick={() => { setSelectedTableId(null); setQuickOrderId(order.id); setActiveSeat(1); setNotice(''); setScreen('order'); }}><HeldAlert count={order.heldCount} /> {order.label} · on hold</button>)}</div>}
               {waiting ? <div className="floor-plan" aria-label="Loading floor plan"><div className="skeleton" /></div> : visibleTables.length === 0 ? <div className="order-empty">No tables in this section yet.</div> : <div className="floor-plan" data-testid="floor-plan" aria-label={`${section} visual floor plan`}>
                 <span className="floor-zone zone-upper">Window side</span>
                 <span className="floor-zone zone-lower">Main room</span>
@@ -815,7 +817,7 @@ function Home() {
                     className={`floor-table ${table.shape} ${table.status} view-${floorTableView} ${tableSelectionMode === 'detach' && !groupNumber ? 'unselectable' : ''} ${table.id === selectedTableId ? 'selected' : ''} ${isGroupSelected ? 'multi-selected' : ''} ${groupNumber ? 'grouped' : ''} ${table.ownerColor !== null ? 'server-colored' : ''}`}
                     style={{ left: `${table.x}%`, top: `${table.y}%`, ...(table.ownerColor !== null ? { '--server': serverColor(table.ownerColor) } : {}) } as CSSProperties}
                     data-testid={`table-${table.id}`}
-                    aria-label={`${table.label}, ${table.status}${displayLabel === table.label ? '' : `, ${displayLabel}`}${table.ownerName ? `, server ${table.ownerName}` : ''}${table.locked ? ', locked' : ''}${groupNumber ? `, attached group ${groupNumber}` : ''}`}
+                    aria-label={`${table.label}, ${table.status}${displayLabel === table.label ? '' : `, ${displayLabel}`}${table.ownerName ? `, server ${table.ownerName}` : ''}${table.locked ? ', locked' : ''}${table.heldCount ? `, ${table.heldCount} on hold` : ''}${groupNumber ? `, attached group ${groupNumber}` : ''}`}
                     aria-pressed={tableSelectionMode ? isGroupSelected : undefined}
                     title={tableSelectionMode ? `Select ${table.label} for ${tableSelectionMode === 'attach' ? 'attachment' : 'detachment'}` : groupNumber ? `Attached group ${groupNumber}` : undefined}
                     onClick={() => handleFloorTableClick(table)}
@@ -823,6 +825,7 @@ function Home() {
                     <span className="floor-table-label">{table.locked && <LockKeyhole size={11} aria-hidden="true" />} {displayLabel}</span>
                     {isGroupSelected && <span className="floor-table-check" aria-hidden="true"><Check size={15} strokeWidth={3.5} /></span>}
                     {groupNumber && <span className="floor-table-group-badge">G{groupNumber}</span>}
+                    {table.heldCount > 0 && <HeldAlert count={table.heldCount} />}
                   </button>;
                 })}
               </div>}

@@ -38,4 +38,5 @@ export interface PosTable {
   ownerColor: number | null;
   mine: boolean;
   locked: boolean;
+  heldCount: number;
 }

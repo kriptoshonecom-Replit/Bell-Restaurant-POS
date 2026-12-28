@@ -34,4 +34,5 @@ export interface PosOrder {
   equalPaid: number;
   paidSeats: number[];
   paidItemIds: string[];
+  heldCount: number;
 }

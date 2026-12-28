@@ -60,6 +60,7 @@ export interface PosTable {
   ownerColor: number | null;
   mine: boolean;
   locked: boolean;
+  heldCount: number;
 }
 
 export type MenuModifierGroupSelectionMode = typeof MenuModifierGroupSelectionMode[keyof typeof MenuModifierGroupSelectionMode];
@@ -183,6 +184,7 @@ export interface PosOrder {
   equalPaid: number;
   paidSeats: number[];
   paidItemIds: string[];
+  heldCount: number;
 }
 
 export interface ActiveServer {

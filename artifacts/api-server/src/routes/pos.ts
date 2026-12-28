@@ -166,6 +166,7 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
         locked,
         ownerName: order?.ownerName ?? null,
         groupId: table.groupId,
+        heldCount: locked ? 0 : order?.heldCount ?? 0,
       };
     }),
     categories: [...new Set(menu.map((item) => item.category))],
