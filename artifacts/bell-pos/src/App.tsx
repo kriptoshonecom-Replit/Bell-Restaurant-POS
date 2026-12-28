@@ -26,7 +26,7 @@ import {
 import { CardTerminal } from '@/card-terminal';
 import { ApprovalDialog, type Approval } from '@/approval-dialog';
 import { ManagerScreen } from '@/manager';
-import { Screensaver } from '@/screensaver';
+import { Screensaver, WelcomeClock } from '@/screensaver';
 import type { ReportData } from '@workspace/db/report';
 import { downloadReport } from '@/report-pdf';
 import { ReportSummaryView } from '@/report-summary';
@@ -124,6 +124,8 @@ function Home() {
   // A paired unit takes its identity from the back office.
   const node = useNode();
   const terminal = node ? { id: node.nodeId, name: node.name } : localTerminal;
+  // Screens show the business a paired unit belongs to; its unit name stays in Manage store.
+  const screenName = node?.storeName ?? terminal.name;
   const [tenderType, setTenderType] = useState<'cash' | 'card'>('card');
   const [floorClock, setFloorClock] = useState(() => new Date());
   const [selectedTableId, setSelectedTableId] = useKept<string | null>('selectedTableId', null);
@@ -776,9 +778,9 @@ function Home() {
       {kioskStep === 'welcome' && <section className="kiosk-screen welcome-screen" data-testid="screen-welcome">
         <div className="welcome-orbit orbit-one" /><div className="welcome-orbit orbit-two" />
         <div className="welcome-brand"><img src={brandLogo} alt="Bell" /></div>
-        <div className="welcome-copy"><div className="eyebrow">SERVICE TERMINAL&nbsp; / &nbsp;{terminal.id}</div><h1>Service,<br /><em>answered.</em></h1><p>Your shift starts here.</p></div>
+        <div className="welcome-copy"><div className="eyebrow">SERVICE TERMINAL&nbsp; / &nbsp;{terminal.id}{node && <>&nbsp; / &nbsp;{node.storeName}</>}</div><h1>Service,<br /><em>answered.</em></h1><p>Your shift starts here.</p></div>
         <button className="welcome-start" data-testid="button-begin-shift" onClick={() => { clearCodes(); setPinPurpose('clock-in'); setKioskStep('pin'); }}>Begin shift <ArrowLeft size={19} /></button>
-        <div className="welcome-foot"><span><i /> Terminal ready</span><span>Bell POS · Staff station</span></div>
+        <div className="welcome-foot"><span><i /> Terminal ready</span><WelcomeClock /></div>
         <PairUnit />
       </section>}
 
@@ -797,7 +799,7 @@ function Home() {
       </section>}
 
       {kioskStep === 'role' && staff && <section className="kiosk-screen role-screen" data-testid="screen-role">
-          <div className="role-topline"><div className="brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /></div><div className="terminal-label">TERMINAL {terminal.id} · {terminal.name.toUpperCase()} <i /></div></div>
+          <div className="role-topline"><div className="brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /></div><div className="terminal-label">TERMINAL {terminal.id} · {screenName.toUpperCase()} <i /></div></div>
         <div className="role-layout">
           <div className="role-main"><div className="role-identity"><div className="staff-initials">{staff.name.slice(0, 1)}</div><div><div className="eyebrow">SIGNED IN</div><h1>Welcome back, <em>{staff.name}.</em></h1><p>{isRoleChange ? `Currently working as ${activeRole}. Choose another assigned role.` : 'Choose the role you’re working today.'}</p></div></div>
             <div className="role-picker-label">{isRoleChange ? 'CHANGE TO AN ASSIGNED ROLE' : 'TODAY’S ASSIGNED ROLES'}</div><div className="role-options">{(staff.isManager ? ['Manager' as const, ...staffRoles] : staffRoles).map((role, index) => <button key={role} className={`role-option ${selectedRole === role ? 'selected' : ''}`} data-testid={`role-${role.toLowerCase().replace(/\s+/g, '-')}`} aria-pressed={selectedRole === role} onClick={() => isRoleChange ? setPendingRole(role) : setActiveRole(role)}><span className="role-number">0{index + 1}</span><strong>{role}</strong><span className="role-check">{selectedRole === role && <Check size={17} />}</span></button>)}</div>
@@ -829,7 +831,7 @@ function Home() {
 
         {screen === 'floor' && <>
         <header className="service-floor-header">
-          <div className="floor-header-brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /><div className="floor-terminal-ident"><span>TERMINAL {terminal.id}</span><i /><span>{terminal.name.toUpperCase()}</span><i /><span>{staff?.name} · {activeRole}</span></div></div>
+          <div className="floor-header-brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /><div className="floor-terminal-ident"><span>TERMINAL {terminal.id}</span><i /><span>{screenName.toUpperCase()}</span><i /><span>{staff?.name} · {activeRole}</span></div></div>
           <div className="floor-header-summary" data-testid="shift-summary" aria-label={`Simulated current shift totals for ${staff?.name ?? 'employee'}`}>
             <span className="floor-header-date"><Clock3 size={13} />{floorDateTime}</span>
             <div className="floor-shift-totals">

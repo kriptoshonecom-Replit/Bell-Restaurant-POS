@@ -5,6 +5,19 @@ import { version } from '../package.json';
 const IDLE_MS = 10_000;
 const SPEED = 110; // pixels per second
 
+const dateText = (now: Date) => now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const timeText = (now: Date) => now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+/** The screensaver's date and time, for the foot of the welcome screen. */
+export function WelcomeClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const clock = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(clock);
+  }, []);
+  return <span data-testid="welcome-clock">{dateText(now)} · <strong>{timeText(now)}</strong></span>;
+}
+
 /** Covers a locked or signed-out terminal after a short idle spell. A tap or key wakes it. */
 export function Screensaver({ terminal }: { terminal: string }) {
   const storeLogo = useBrand()?.logo;
@@ -65,9 +78,9 @@ export function Screensaver({ terminal }: { terminal: string }) {
   return <div className="screensaver" data-testid="screensaver" role="button" aria-label="Wake terminal" onClick={() => setIdle(false)}>
     <img ref={logo} src={storeLogo ?? '/bell-logo.png'} alt="Bell" />
     <div className="screensaver-info" data-testid="screensaver-info">
-      <span>{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
+      <span>{dateText(now)}</span>
       <span aria-hidden="true">·</span>
-      <strong>{now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</strong>
+      <strong>{timeText(now)}</strong>
       <span aria-hidden="true">·</span>
       <span>Bell POS v{version} · {terminal}</span>
     </div>
