@@ -130,6 +130,34 @@
   .kiosk-shell .main-area > .kiosk-floor-layout { flex:1 1 0; height:auto; min-height:420px; }
 }
 
+/* Make kitchen-sent items easy to spot on the active ticket. */
+.ticket-row-detail { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
+.ticket-sent-pill {
+  display:inline-flex;
+  align-items:center;
+  min-height:19px;
+  padding:2px 7px;
+  border:1px solid var(--kiosk-good-border);
+  border-radius:999px;
+  background:var(--kiosk-good-bg);
+  color:var(--kiosk-good-fg);
+  font-size:9px;
+  font-weight:800;
+  line-height:1;
+  letter-spacing:.035em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+.ticket-sent-pill::before {
+  content:"";
+  width:5px;
+  height:5px;
+  margin-right:5px;
+  border-radius:50%;
+  background:#48a878;
+}
+.ticket-row.paid .ticket-sent-pill { color:var(--kiosk-good-fg); }
+
 /* Flies up and away just before the message is cleared at five seconds. */
 .fly-away { animation:fly-away .4s ease-in 4.6s forwards; }
 @keyframes fly-away { to { opacity:0; transform:translateY(-140%); } }
