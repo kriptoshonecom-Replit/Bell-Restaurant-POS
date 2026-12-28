@@ -57,6 +57,8 @@ export function orderDto(order: Order, items: Item[], payments: Payment[], taxBp
     ownerName: owners.find((staff) => staff.id === order.ownerStaffId)?.name ?? null,
     heldCount: items.reduce((sum, item) => sum + (item.status === "new" && item.held ? item.quantity : 0), 0),
     itemCount: items.reduce((sum, item) => sum + (item.status === "voided" ? 0 : item.quantity), 0),
+    source: order.source,
+    guestName: order.guestName,
     ...totals(order, items, payments, taxBps),
   };
 }

@@ -9,6 +9,7 @@ function secret(): string {
   return value;
 }
 const sign = (value: string) => createHmac("sha256", secret()).update(value).digest("base64url");
+export const signValue = sign;
 export const credentialHash = (code: string) => sign(`credential:${code.trim().toUpperCase()}`);
 
 const SESSION_MS = 12 * 60 * 60 * 1000;

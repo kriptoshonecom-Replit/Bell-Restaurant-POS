@@ -85,7 +85,8 @@ router.post("/pos/orders/:orderId/picked-up", requireStaff, async (req, res): Pr
 
 // Menu setup guards itself, because the back office also edits banner menus there.
 router.use("/admin", (req, res, next) => {
-  if (req.path.startsWith("/menu-setup")) next();
+  // These check for themselves, because the Bell administrator may use them too.
+  if (req.path.startsWith("/menu-setup") || req.path === "/guests" || req.path.startsWith("/guests/")) next();
   else void requireStaff(req, res, () => requireManager(req, res, next));
 });
 

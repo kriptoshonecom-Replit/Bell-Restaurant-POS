@@ -157,7 +157,9 @@ export const GetPosBootstrapResponse = zod.object({
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
   "itemCount": zod.int(),
-  "taxRateBps": zod.int()
+  "taxRateBps": zod.int(),
+  "source": zod.union([zod.literal('phone'),zod.literal('web'),zod.literal(null)]).nullable(),
+  "guestName": zod.string().nullable()
 })),
   "servers": zod.array(zod.object({
   "name": zod.string(),
@@ -198,6 +200,7 @@ export const createQuickOrderBodyGuestCountMax = 20;
 
 
 export const CreateQuickOrderBody = zod.object({
+  "guestId": zod.string().optional().describe('A phone order for this guest.'),
   "mode": zod.enum(['quick_service', 'takeaway']),
   "guestCount": zod.int().min(createQuickOrderBodyGuestCountMin).max(createQuickOrderBodyGuestCountMax)
 })
@@ -225,7 +228,9 @@ export const CreateQuickOrderResponse = zod.object({
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
   "itemCount": zod.int(),
-  "taxRateBps": zod.int()
+  "taxRateBps": zod.int(),
+  "source": zod.union([zod.literal('phone'),zod.literal('web'),zod.literal(null)]).nullable(),
+  "guestName": zod.string().nullable()
 })
 
 
@@ -260,7 +265,9 @@ export const GetTableOrderResponse = zod.object({
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
   "itemCount": zod.int(),
-  "taxRateBps": zod.int()
+  "taxRateBps": zod.int(),
+  "source": zod.union([zod.literal('phone'),zod.literal('web'),zod.literal(null)]).nullable(),
+  "guestName": zod.string().nullable()
 }),zod.null()]),
   "items": zod.array(zod.object({
   "id": zod.string(),
@@ -325,7 +332,9 @@ export const OpenPosTableResponse = zod.object({
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
   "itemCount": zod.int(),
-  "taxRateBps": zod.int()
+  "taxRateBps": zod.int(),
+  "source": zod.union([zod.literal('phone'),zod.literal('web'),zod.literal(null)]).nullable(),
+  "guestName": zod.string().nullable()
 })
 
 
@@ -360,7 +369,9 @@ export const GetOrderResponse = zod.object({
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
   "itemCount": zod.int(),
-  "taxRateBps": zod.int()
+  "taxRateBps": zod.int(),
+  "source": zod.union([zod.literal('phone'),zod.literal('web'),zod.literal(null)]).nullable(),
+  "guestName": zod.string().nullable()
 }),zod.null()]),
   "items": zod.array(zod.object({
   "id": zod.string(),
@@ -512,7 +523,9 @@ export const SendPosOrderResponse = zod.object({
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
   "itemCount": zod.int(),
-  "taxRateBps": zod.int()
+  "taxRateBps": zod.int(),
+  "source": zod.union([zod.literal('phone'),zod.literal('web'),zod.literal(null)]).nullable(),
+  "guestName": zod.string().nullable()
 })
 
 
@@ -952,7 +965,9 @@ export const SetOrderDiscountResponse = zod.object({
   "paidItemIds": zod.array(zod.string()),
   "heldCount": zod.int(),
   "itemCount": zod.int(),
-  "taxRateBps": zod.int()
+  "taxRateBps": zod.int(),
+  "source": zod.union([zod.literal('phone'),zod.literal('web'),zod.literal(null)]).nullable(),
+  "guestName": zod.string().nullable()
 })
 
 
@@ -2233,6 +2248,341 @@ export const SetMenuItemActiveBody = zod.object({
 export const SetMenuItemActiveResponse = zod.object({
   "message": zod.string(),
   "id": zod.string()
+})
+
+
+/**
+ * @summary lookupGuest
+ */
+export const LookupGuestQueryParams = zod.object({
+  "phone": zod.coerce.string()
+})
+
+export const LookupGuestResponse = zod.object({
+  "guest": zod.union([zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "email": zod.string(),
+  "birthDate": zod.string(),
+  "notes": zod.string(),
+  "online": zod.boolean(),
+  "visits": zod.array(zod.object({
+  "orderId": zod.string(),
+  "at": zod.string(),
+  "summary": zod.string(),
+  "totalCents": zod.int(),
+  "source": zod.string().nullable()
+})),
+  "usual": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.int()
+}))
+}),zod.null()])
+})
+
+
+/**
+ * @summary savePhoneGuest
+ */
+export const savePhoneGuestBodyNameMax = 60;
+
+export const savePhoneGuestBodyPhoneMax = 30;
+
+export const savePhoneGuestBodyEmailMax = 120;
+
+export const savePhoneGuestBodyBirthDateMax = 10;
+
+
+
+export const SavePhoneGuestBody = zod.object({
+  "id": zod.string().optional(),
+  "name": zod.string().max(savePhoneGuestBodyNameMax),
+  "phone": zod.string().max(savePhoneGuestBodyPhoneMax),
+  "email": zod.string().max(savePhoneGuestBodyEmailMax),
+  "birthDate": zod.string().max(savePhoneGuestBodyBirthDateMax)
+})
+
+export const SavePhoneGuestResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "email": zod.string(),
+  "birthDate": zod.string()
+})
+
+
+/**
+ * @summary listGuests
+ */
+export const ListGuestsQueryParams = zod.object({
+  "search": zod.coerce.string().optional()
+})
+
+export const ListGuestsResponse = zod.object({
+  "guests": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "email": zod.string(),
+  "birthDate": zod.string(),
+  "online": zod.boolean(),
+  "visitCount": zod.int(),
+  "lastVisit": zod.string().nullable()
+})),
+  "total": zod.int()
+})
+
+
+/**
+ * @summary getGuest
+ */
+export const GetGuestParams = zod.object({
+  "guestId": zod.coerce.string()
+})
+
+export const GetGuestResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "email": zod.string(),
+  "birthDate": zod.string(),
+  "notes": zod.string(),
+  "online": zod.boolean(),
+  "visits": zod.array(zod.object({
+  "orderId": zod.string(),
+  "at": zod.string(),
+  "summary": zod.string(),
+  "totalCents": zod.int(),
+  "source": zod.string().nullable()
+})),
+  "usual": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.int()
+}))
+})
+
+
+/**
+ * @summary updateGuest
+ */
+export const UpdateGuestParams = zod.object({
+  "guestId": zod.coerce.string()
+})
+
+export const updateGuestBodyNameMax = 60;
+
+export const updateGuestBodyPhoneMax = 30;
+
+export const updateGuestBodyEmailMax = 120;
+
+export const updateGuestBodyBirthDateMax = 10;
+
+export const updateGuestBodyNotesMax = 500;
+
+
+
+export const UpdateGuestBody = zod.object({
+  "name": zod.string().max(updateGuestBodyNameMax),
+  "phone": zod.string().max(updateGuestBodyPhoneMax),
+  "email": zod.string().max(updateGuestBodyEmailMax),
+  "birthDate": zod.string().max(updateGuestBodyBirthDateMax),
+  "notes": zod.string().max(updateGuestBodyNotesMax)
+})
+
+export const UpdateGuestResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary deleteGuest
+ */
+export const DeleteGuestParams = zod.object({
+  "guestId": zod.coerce.string()
+})
+
+export const DeleteGuestResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary getWebSettings
+ */
+export const getWebSettingsResponseHeadlineMax = 80;
+
+export const getWebSettingsResponseAboutMax = 500;
+
+export const getWebSettingsResponseHoursMax = 200;
+
+export const getWebSettingsResponsePickupMinutesMin = 5;
+export const getWebSettingsResponsePickupMinutesMax = 240;
+
+
+
+export const GetWebSettingsResponse = zod.object({
+  "published": zod.boolean(),
+  "headline": zod.string().max(getWebSettingsResponseHeadlineMax),
+  "about": zod.string().max(getWebSettingsResponseAboutMax),
+  "hours": zod.string().max(getWebSettingsResponseHoursMax),
+  "pickupMinutes": zod.int().min(getWebSettingsResponsePickupMinutesMin).max(getWebSettingsResponsePickupMinutesMax)
+})
+
+
+/**
+ * @summary saveWebSettings
+ */
+export const saveWebSettingsBodyHeadlineMax = 80;
+
+export const saveWebSettingsBodyAboutMax = 500;
+
+export const saveWebSettingsBodyHoursMax = 200;
+
+export const saveWebSettingsBodyPickupMinutesMin = 5;
+export const saveWebSettingsBodyPickupMinutesMax = 240;
+
+
+
+export const SaveWebSettingsBody = zod.object({
+  "published": zod.boolean(),
+  "headline": zod.string().max(saveWebSettingsBodyHeadlineMax),
+  "about": zod.string().max(saveWebSettingsBodyAboutMax),
+  "hours": zod.string().max(saveWebSettingsBodyHoursMax),
+  "pickupMinutes": zod.int().min(saveWebSettingsBodyPickupMinutesMin).max(saveWebSettingsBodyPickupMinutesMax)
+})
+
+export const SaveWebSettingsResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary getWebStore
+ */
+export const GetWebStoreResponse = zod.object({
+  "published": zod.boolean(),
+  "name": zod.string(),
+  "address": zod.string(),
+  "phone": zod.string(),
+  "headline": zod.string(),
+  "about": zod.string(),
+  "hours": zod.string(),
+  "pickupMinutes": zod.int(),
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "priceCents": zod.int(),
+  "category": zod.string(),
+  "modifierGroups": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "required": zod.boolean(),
+  "selectionMode": zod.enum(['single', 'multiple']),
+  "defaultOptionId": zod.string().optional(),
+  "options": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "priceCents": zod.int()
+}))
+}))
+}))
+})
+
+
+/**
+ * @summary registerWebGuest
+ */
+export const registerWebGuestBodyNameMax = 60;
+
+export const registerWebGuestBodyPhoneMax = 30;
+
+export const registerWebGuestBodyEmailMax = 120;
+
+export const registerWebGuestBodyBirthDateMax = 10;
+
+export const registerWebGuestBodyPasswordMin = 8;
+export const registerWebGuestBodyPasswordMax = 100;
+
+
+
+export const RegisterWebGuestBody = zod.object({
+  "name": zod.string().max(registerWebGuestBodyNameMax),
+  "phone": zod.string().max(registerWebGuestBodyPhoneMax),
+  "email": zod.string().max(registerWebGuestBodyEmailMax),
+  "birthDate": zod.string().max(registerWebGuestBodyBirthDateMax),
+  "password": zod.string().min(registerWebGuestBodyPasswordMin).max(registerWebGuestBodyPasswordMax)
+})
+
+export const RegisterWebGuestResponse = zod.object({
+  "token": zod.string()
+})
+
+
+/**
+ * @summary signInWebGuest
+ */
+export const signInWebGuestBodyPhoneMax = 30;
+
+export const signInWebGuestBodyPasswordMax = 100;
+
+
+
+export const SignInWebGuestBody = zod.object({
+  "phone": zod.string().max(signInWebGuestBodyPhoneMax),
+  "password": zod.string().max(signInWebGuestBodyPasswordMax)
+})
+
+export const SignInWebGuestResponse = zod.object({
+  "token": zod.string()
+})
+
+
+/**
+ * @summary getWebGuest
+ */
+export const GetWebGuestResponse = zod.object({
+  "name": zod.string(),
+  "phone": zod.string(),
+  "email": zod.string(),
+  "birthDate": zod.string(),
+  "orders": zod.array(zod.object({
+  "number": zod.string(),
+  "at": zod.string(),
+  "summary": zod.string(),
+  "totalCents": zod.int(),
+  "status": zod.string()
+}))
+})
+
+
+/**
+ * @summary placeWebOrder
+ */
+export const placeWebOrderBodyItemsItemQuantityMin = 1;
+export const placeWebOrderBodyItemsItemQuantityMax = 10;
+
+export const placeWebOrderBodyItemsItemNotesMax = 120;
+
+export const placeWebOrderBodyItemsMin = 1;
+export const placeWebOrderBodyItemsMax = 30;
+
+
+
+export const PlaceWebOrderBody = zod.object({
+  "items": zod.array(zod.object({
+  "menuItemId": zod.string(),
+  "quantity": zod.int().min(placeWebOrderBodyItemsItemQuantityMin).max(placeWebOrderBodyItemsItemQuantityMax),
+  "modifierOptionIds": zod.array(zod.string()),
+  "notes": zod.string().max(placeWebOrderBodyItemsItemNotesMax).optional()
+})).min(placeWebOrderBodyItemsMin).max(placeWebOrderBodyItemsMax)
+})
+
+export const PlaceWebOrderResponse = zod.object({
+  "number": zod.string(),
+  "totalCents": zod.int(),
+  "pickupMinutes": zod.int()
 })
 
 

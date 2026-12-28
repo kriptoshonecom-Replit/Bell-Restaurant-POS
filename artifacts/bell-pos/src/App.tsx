@@ -26,6 +26,10 @@ import {
 import { CardTerminal } from '@/card-terminal';
 import { ApprovalDialog, type Approval } from '@/approval-dialog';
 import { ManagerScreen } from '@/manager';
+import { QuickOrderDialog, type QuickMode } from '@/quick-order';
+import { GuestManager } from '@/guests';
+import { WebSettingsPage } from '@/web-settings';
+import { OrderPage } from '@/order-page';
 import { Screensaver, WelcomeClock } from '@/screensaver';
 import type { ReportData } from '@workspace/db/report';
 import { downloadReport } from '@/report-pdf';
@@ -153,7 +157,6 @@ function Home() {
   const [guestCount, setGuestCount] = useState(2);
   const [openDialog, setOpenDialog] = useState(false);
   const [quickDialog, setQuickDialog] = useState(false);
-  const [quickMode, setQuickMode] = useState<'quick_service' | 'takeaway'>('quick_service');
   // Asked only at checkout, when someone is signed in.
   const terminalStatus = useGetTerminalStatus({ query: { enabled: terminalOpen, queryKey: getGetTerminalStatusQueryKey() } }).data;
   const stripeTerminal = terminalStatus?.configured ?? false;
@@ -166,13 +169,25 @@ function Home() {
   const [section, setSection] = useKept('section', '');
   const [notice, setNotice] = useState('');
   const [menuSearch, setMenuSearch] = useState('');
-  const [screen, setScreen] = useKept<'floor' | 'order' | 'design' | 'menu'>('screen', 'floor');
+  const [screen, setScreen] = useKept<'floor' | 'order' | 'design' | 'menu' | 'guests' | 'web'>('screen', 'floor');
   const [openLineId, setOpenLineId] = useState<string | null>(null);
   const duplicateMutation = useDuplicateOrderItem();
   const [pin, setPin] = useState('');
   const cardWedgeBuffer = useRef('');
   const [loginError, setLoginError] = useState('');
   const [floorNotice, setFloorNotice] = useState('');
+
+  // System messages leave by themselves.
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 5_000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    if (!floorNotice) return;
+    const timer = window.setTimeout(() => setFloorNotice(''), 5_000);
+    return () => window.clearTimeout(timer);
+  }, [floorNotice]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
@@ -634,15 +649,15 @@ function Home() {
     setNotice('');
     setScreen('order');
   };
-  const startQuickOrder = () => {
-    createQuickMutation.mutate({ data: { mode: quickMode, guestCount: Math.max(1, guestCount) } }, {
+  const startQuickOrder = (mode: QuickMode, people: number, guestId?: string) => {
+    createQuickMutation.mutate({ data: { mode, guestCount: people, guestId } }, {
       onSuccess: (order) => {
         setQuickOrderId(order.id);
         qc.setQueryData(getGetOrderQueryKey(order.id), { order, items: [] });
         setSelectedTableId(null);
         setActiveSeat(1);
         setQuickDialog(false);
-        setNotice(`${quickMode === 'takeaway' ? 'Takeaway' : 'Quick-service'} order started.`);
+        setNotice(`${mode === 'takeaway' ? 'Takeaway' : 'Quick-service'} order started.`);
         refreshPos();
         setScreen('order');
       },
@@ -845,7 +860,7 @@ function Home() {
         </header>
 
         {loadError && <div className="error-banner" role="alert">Bell couldn’t load the floor right now. <button className="button small" data-testid="button-retry" onClick={() => void bootstrap.refetch()}>Retry</button></div>}
-        {(notice || floorNotice) && <div className="status-message" role="status" data-testid="status-notice">{notice || floorNotice}</div>}
+        {(notice || floorNotice) && <div key={notice || floorNotice} className="status-message fly-away" role="status" data-testid="status-notice">{notice || floorNotice}</div>}
 
         <section className="kiosk-floor-layout">
           <div className="panel floor-panel">
@@ -874,10 +889,11 @@ function Home() {
               </div>}
               {quickTab ? <div className="quick-list" data-testid="quick-order-list">
                 {quickOrders.length === 0 ? <div className="order-empty">{waiting ? 'Loading orders…' : 'No open quick orders.'}</div> : <table>
-                  <thead><tr><th>Order</th><th>Type</th><th>People</th><th>Items</th><th>Open</th><th>Status</th><th className="quick-due">Due</th></tr></thead>
+                  <thead><tr><th>Order</th><th>Guest</th><th>Type</th><th>People</th><th>Items</th><th>Open</th><th>Status</th><th className="quick-due">Due</th></tr></thead>
                   <tbody>{quickOrders.map((order) => <tr key={order.id} data-testid={`quick-order-${order.id}`} onClick={() => openQuickOrder(order.id)}>
                     <td><button type="button" aria-label={`Open order ${order.id.slice(-4)}`}>#{order.id.slice(-4).toUpperCase()}</button></td>
-                    <td>{order.mode === 'takeaway' ? 'Takeaway' : 'Quick service'}</td>
+                    <td>{order.guestName ?? '—'}</td>
+                    <td>{order.mode === 'takeaway' ? `Takeaway${order.source ? ` · ${order.source === 'web' ? 'Web' : 'Phone'}` : ''}` : 'Quick service'}</td>
                     <td>{order.guestCount}</td>
                     <td>{order.itemCount}</td>
                     <td>{since(order.openedAt)}</td>
@@ -920,7 +936,7 @@ function Home() {
           </div>
 
           <aside className="floor-action-rail" aria-label="Floor quick actions">
-            <button className="floor-quick-action primary" data-testid="button-quick-order" onClick={() => { setGuestCount(1); setQuickDialog(true); }}><ShoppingBag size={19} /><span>Quick<br />order</span></button>
+            <button className="floor-quick-action primary" data-testid="button-quick-order" onClick={() => setQuickDialog(true)}><ShoppingBag size={19} /><span>Quick<br />order</span></button>
             <button className="floor-quick-action table-view-action" data-testid="button-cycle-table-view" aria-label={`Table view: ${tableViewModeLabels[floorTableView]}. Cycle display mode.`} title="Cycle table names, amounts, servers, and time seated" onClick={cycleFloorTableView}><Eye size={19} /><span>Table view<br /><small>{tableViewModeLabels[floorTableView]}</small></span></button>
             <button className={`floor-quick-action selection-action ${tableSelectionMode === 'attach' ? 'active' : ''}`} data-testid="button-attach-tables" aria-pressed={tableSelectionMode === 'attach'} onClick={() => toggleTableSelectionMode('attach')}><Link2 size={19} /><span>{tableSelectionMode === 'attach' ? <>Cancel<br />attach</> : <>Attach<br />tables</>}</span></button>
             <button className={`floor-quick-action selection-action ${tableSelectionMode === 'detach' ? 'active' : ''}`} data-testid="button-detach-tables" aria-pressed={tableSelectionMode === 'detach'} onClick={() => toggleTableSelectionMode('detach')}><Unlink size={19} /><span>{tableSelectionMode === 'detach' ? <>Cancel<br />detach</> : <>Detach<br />tables</>}</span></button>
@@ -942,6 +958,8 @@ function Home() {
         {screen === 'design' && staff?.isManager && <div className="design-page"><FloorDesigner startFloor={activeFloor?.name} onBack={() => setScreen('floor')} /></div>}
 
         {screen === 'menu' && staff?.isManager && <div className="design-page"><MenuManagement onBack={() => setScreen('floor')} /></div>}
+        {screen === 'guests' && staff?.isManager && <div className="design-page"><GuestManager onBack={() => setScreen('floor')} /></div>}
+        {screen === 'web' && staff?.isManager && <div className="design-page"><WebSettingsPage onBack={() => setScreen('floor')} /></div>}
 
         {screen === 'order' && currentOrder && <section className="order-screen" data-testid="order-entry-screen">
           <header className="order-screen-head">
@@ -959,7 +977,7 @@ function Home() {
             <div className="order-header-tools"><span className="order-elapsed"><Clock3 size={15} /> {since(currentOrder.openedAt)}</span><button className="order-lock-button" data-testid="button-lock-terminal-order" onClick={lockTerminal}><LockKeyhole size={16} /> Lock</button><button className="theme-toggle order-theme" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-order">{isDark ? <Sun size={18} /> : <Moon size={18} />}</button></div>
           </header>
 
-          {notice && <div className="order-notice" role="status" data-testid="status-notice">{notice}</div>}
+          {notice && <div key={notice} className="order-notice fly-away" role="status" data-testid="status-notice">{notice}</div>}
 
           <div className="order-workspace">
             <aside className="ticket-sheet" data-testid="order-ticket">
@@ -1039,7 +1057,7 @@ function Home() {
         onDayClosed={(report) => { signOut(); setStatement(report); }}
         terminal={terminal}
         paired={Boolean(node)}
-        onOpenMenu={() => { setManagerOpen(false); setScreen('menu'); }}
+        onOpenPage={(page) => { setManagerOpen(false); setScreen(page); }}
         onTerminalChange={(next) => {
           localStorage.setItem('bell-terminal-id', next.id);
           localStorage.setItem('bell-terminal-name', next.name);
@@ -1072,7 +1090,8 @@ function Home() {
 
       {openDialog && selectedTable && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpenDialog(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="seat-modal-title"><div className="dialog-head"><div><h2 id="seat-modal-title">Seat {selectedTable.label}</h2><div className="dialog-copy">How many guests are joining this table?</div></div><button className="close-button" data-testid="button-close-seat-dialog" onClick={() => setOpenDialog(false)} aria-label="Close"><X size={15} /></button></div><div className="guest-stepper"><button className="step-button" data-testid="button-guests-decrement" onClick={() => setGuestCount((count) => Math.max(1, count - 1))} aria-label="Remove a guest"><Minus size={14} /></button><div><div className="guest-number" data-testid="value-guest-count">{guestCount}</div><div className="eyebrow" style={{ textAlign: 'center' }}>Guests</div></div><button className="step-button" data-testid="button-guests-increment" onClick={() => setGuestCount((count) => Math.min(selectedTable.seats, count + 1))} aria-label="Add a guest"><Plus size={14} /></button></div><div className="dialog-copy">This table seats up to {selectedTable.seats}. Seats will be ready for individual ordering.</div><div className="dialog-actions"><button className="button" data-testid="button-cancel-open-table" onClick={() => setOpenDialog(false)}>Not now</button><button className="button primary" data-testid="button-confirm-open-table" onClick={openTable} disabled={openTableMutation.isPending}>{openTableMutation.isPending ? 'Opening…' : 'Seat guests'} <Check size={14} /></button></div></section></div>}
 
-      {quickDialog && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuickDialog(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="quick-modal-title"><div className="dialog-head"><div><h2 id="quick-modal-title">Start a quick order</h2><div className="dialog-copy">Counter service or packed to go — choose the flow.</div></div><button className="close-button" data-testid="button-close-quick-dialog" onClick={() => setQuickDialog(false)} aria-label="Close"><X size={15} /></button></div><label className="field-label" htmlFor="quick-mode">Order type</label><select id="quick-mode" className="field-select" data-testid="select-quick-mode" value={quickMode} onChange={(event) => setQuickMode(event.target.value as 'quick_service' | 'takeaway')}><option value="quick_service">Quick service · dine in</option><option value="takeaway">Takeaway · to go</option></select><div className="guest-stepper"><button className="step-button" data-testid="button-party-decrement" onClick={() => setGuestCount((count) => Math.max(1, count - 1))} aria-label="Remove a person"><Minus size={14} /></button><div><div className="guest-number" data-testid="value-party-count">{guestCount}</div><div className="eyebrow" style={{ textAlign: 'center' }}>People</div></div><button className="step-button" data-testid="button-party-increment" onClick={() => setGuestCount((count) => Math.min(20, count + 1))} aria-label="Add a person"><Plus size={14} /></button></div><div className="dialog-copy">How many people should this order be prepared for? Each gets a party number.</div><div className="dialog-actions"><button className="button" data-testid="button-cancel-quick-order" onClick={() => setQuickDialog(false)}>Cancel</button><button className="button primary" data-testid="button-create-quick-order" onClick={startQuickOrder} disabled={createQuickMutation.isPending}>{createQuickMutation.isPending ? 'Starting…' : 'Start order'} <Plus size={14} /></button></div></section></div>}
+      {quickDialog && <QuickOrderDialog busy={createQuickMutation.isPending} onClose={() => setQuickDialog(false)} onStart={startQuickOrder}
+        onWeb={() => { setQuickDialog(false); cancelTableSelection(); setSection(QUICK_TAB); setFloorNotice('Web orders appear here. Guests order from the online page.'); }} />}
 
       {openLine && <LineDialog key={openLine.id} item={openLine} menuItem={data?.menuItems.find((item) => item.id === openLine.menuItemId)} seatLabel={seatName(openLine.seatNumber, isQuick)} locked={partPaid} paid={paidIds.has(openLine.id)}
         onClose={() => setOpenLineId(null)}
@@ -1158,6 +1177,7 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/kitchen" component={Kitchen} />
         <Route path="/office" component={Office} />
+        <Route path="/order" component={OrderPage} />
         <Route component={NotFound} />
       </Switch>
     </RoutedErrorBoundary>

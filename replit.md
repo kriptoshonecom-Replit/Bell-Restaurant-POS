@@ -23,7 +23,7 @@ Restaurant point of sale for table and quick service, starting with a seat-based
 ## Where things live
 
 - `artifacts/bell-pos/` — POS experience and theme.
-- `artifacts/api-server/src/routes/` — `auth` (sign-in, shifts), `pos` (orders, payments), `manage` (kitchen, manager), `terminal` (Stripe test pad).
+- `artifacts/api-server/src/routes/` — `auth` (sign-in, shifts), `pos` (orders, payments), `guests` (guest CRM), `web` (public ordering), `manage` (kitchen, manager), `terminal` (Stripe test pad).
 - `artifacts/api-server/src/lib/orders.ts` — bill totals, edit permissions, closing and print queue.
 - `lib/api-spec/openapi.yaml` — source of truth for the POS API contract.
 - `lib/db/src/schema/pos.ts` — PostgreSQL schema for the whole POS.
@@ -77,11 +77,14 @@ The POS supports a manager-editable visual floor plan and menu, table and seat a
 
 ## Gotchas
 
+- Takeaway orders ask for a source: Phone (guest lookup by number, then party size), Web (jumps to Quick Orders View) or Walk-in. Caller ID is only simulated; no phone system is connected.
+- Online ordering is the public `/order` page, off until a manager publishes it (Manage store → Online ordering page). Guests make a profile and pay at pickup; orders wait unsent in Quick Orders View for staff to send.
+- Guest phone numbers are not verified, so online registration always makes a new record and never exposes one staff made; staff lookup merges history by number. Guest CRM: Manage store (managers) and back office (per store).
 - Banner level (back office → Banner settings / Banner menus): banner values, look and menus apply to all its stores. `pos_banners.allow` (look, menu, tax) says what a store may change; all off by default, and a lock only bites where the banner set something (menus: always). Store price/availability changes to banner items live in `pos_stores.menu_overrides`. Menus with `banner_id` are shared; product groups are global.
 - Store look (Manage store → Customization, or back office → store settings): brand colour, background tone and logo, kept in `pos_stores.brand`, not inherited from the banner. Applied to the terminal and kitchen display of the current store; the back office keeps the Bell look. Empty means the standard Bell theme.
 - Back office (`/office`): only for the Bell administrator (the owner, who sets up businesses as a service), signed in with the `BELL_ADMIN_PIN` secret (8–32 digits). Business managers must not see it or have links to it; their only back-office API is the floor plan. Banners → stores → nodes. This installation runs one store (`is_current`); other stores are configuration only. Only the current store's tax rate and a paired node's name affect the POS; other store and node settings are saved but not applied. Banner values and locks are fixed in `lib/db/src/store-settings.ts`. Adding banners or stores is not built.
 - Floor plans: Floor design button in the rail, or back office → Floor design (current store only). `pos_floors` holds floors and decorations; `pos_tables.section` is the floor name. Designer and POS share the 48×30 grid in `lib/db/src/floor.ts`. Removing a table with past checks archives it; one with an open order cannot be removed.
-- Menu management (Manage store → Menu management, business managers): menus → categories → one level of sub-categories → items. Every item has a unique SKU (auto `SKU-0001` when blank) and a product group; a group may set its own tax rate, else the store rate. A group rate is snapshotted on the order line when added. Removed items are archived. Stock quantities and online ordering are not built.
+- Menu management (Manage store → Menu management, business managers): menus → categories → one level of sub-categories → items. Every item has a unique SKU (auto `SKU-0001` when blank) and a product group; a group may set its own tax rate, else the store rate. A group rate is snapshotted on the order line when added. Removed items are archived. Stock quantities are not built.
 - Demo prices are illustrative; the tax rate starts at 0 until a manager sets it.
 - The current workspace did not expose a Stripe integration when the initial build started. Do not imply live card processing is active.
 - The Bell name has known same-category uses from a preliminary web search; trademark clearance remains unresolved.

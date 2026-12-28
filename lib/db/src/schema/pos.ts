@@ -7,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import type { ReportData } from "../report";
 
@@ -131,6 +132,10 @@ export const posOrders = pgTable(
     taxRateBps: integer("tax_rate_bps"),
     pendingIntentId: text("pending_intent_id"),
     pendingSplit: jsonb("pending_split").$type<PosSplit>(),
+    // Takeaway orders: where the order came from and who it is for.
+    source: text("source"),
+    guestId: text("guest_id"),
+    guestName: text("guest_name"),
   },
   (table) => [
     index("pos_orders_table_status_idx").on(table.tableId, table.status),
@@ -319,6 +324,8 @@ export const posStores = pgTable("pos_stores", {
   brand: jsonb("brand").$type<{ primary?: string | null; base?: string | null; logo?: string | null }>().notNull().default({}),
   // This store's permitted changes to banner menu items.
   menuOverrides: jsonb("menu_overrides").$type<Record<string, { priceCents: number; available: boolean }>>().notNull().default({}),
+  // The online ordering page.
+  web: jsonb("web").$type<{ published?: boolean; headline?: string; about?: string; hours?: string; pickupMinutes?: number }>().notNull().default({}),
   // The one store this Bell installation takes orders for.
   isCurrent: boolean("is_current").notNull().default(false),
 });
@@ -358,3 +365,21 @@ export type PosFloorElement = {
   label: string;
   thickness: number;
 };
+
+// A store's guest records. Phone numbers are not verified, so two records may share one:
+// a record staff made is never handed to whoever registers online with the same number.
+export const posGuests = pgTable("pos_guests", {
+  id: text("id").primaryKey(),
+  storeId: text("store_id").notNull().references(() => posStores.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  email: text("email").notNull().default(""),
+  birthDate: text("birth_date").notNull().default(""),
+  notes: text("notes").notNull().default(""),
+  // Set only for a guest with an online profile.
+  passwordHash: text("password_hash"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("pos_guests_phone_idx").on(table.storeId, table.phone),
+  uniqueIndex("pos_guests_web_phone_idx").on(table.storeId, table.phone).where(sql`password_hash is not null`),
+]);

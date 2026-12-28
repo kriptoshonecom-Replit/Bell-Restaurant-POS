@@ -1566,8 +1566,438 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Saved" }
+  /pos/guests/lookup:
+    get:
+      operationId: lookupGuest
+      tags: [pos]
+      summary: lookupGuest
+      parameters:
+        - { in: query, name: phone, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GuestLookup" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /pos/guests:
+    post:
+      operationId: savePhoneGuest
+      tags: [pos]
+      summary: savePhoneGuest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GuestInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Guest" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/guests:
+    get:
+      operationId: listGuests
+      tags: [pos]
+      summary: listGuests
+      parameters:
+        - { in: query, name: search, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GuestList" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/guests/{guestId}:
+    get:
+      operationId: getGuest
+      tags: [pos]
+      summary: getGuest
+      parameters:
+        - { in: path, name: guestId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GuestDetail" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    put:
+      operationId: updateGuest
+      tags: [pos]
+      summary: updateGuest
+      parameters:
+        - { in: path, name: guestId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GuestChange" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    delete:
+      operationId: deleteGuest
+      tags: [pos]
+      summary: deleteGuest
+      parameters:
+        - { in: path, name: guestId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/web:
+    get:
+      operationId: getWebSettings
+      tags: [pos]
+      summary: getWebSettings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebSettings" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    put:
+      operationId: saveWebSettings
+      tags: [pos]
+      summary: saveWebSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebSettings" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/store:
+    get:
+      operationId: getWebStore
+      tags: [pos]
+      summary: getWebStore
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebStore" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/register:
+    post:
+      operationId: registerWebGuest
+      tags: [pos]
+      summary: registerWebGuest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebRegistration" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebSession" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/sign-in:
+    post:
+      operationId: signInWebGuest
+      tags: [pos]
+      summary: signInWebGuest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebSignIn" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebSession" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/me:
+    get:
+      operationId: getWebGuest
+      tags: [pos]
+      summary: getWebGuest
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebAccount" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/orders:
+    post:
+      operationId: placeWebOrder
+      tags: [pos]
+      summary: placeWebOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebOrderInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebOrderPlaced" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
 components:
   schemas:
+    Guest:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        birthDate: { type: string }
+      required: [id, name, phone, email, birthDate]
+    GuestInput:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 60 }
+        phone: { type: string, maxLength: 30 }
+        email: { type: string, maxLength: 120 }
+        birthDate: { type: string, maxLength: 10 }
+      required: [name, phone, email, birthDate]
+    GuestChange:
+      type: object
+      properties:
+        name: { type: string, maxLength: 60 }
+        phone: { type: string, maxLength: 30 }
+        email: { type: string, maxLength: 120 }
+        birthDate: { type: string, maxLength: 10 }
+        notes: { type: string, maxLength: 500 }
+      required: [name, phone, email, birthDate, notes]
+    GuestVisit:
+      type: object
+      properties:
+        orderId: { type: string }
+        at: { type: string }
+        summary: { type: string }
+        totalCents: { type: integer }
+        source: { type: [string, "null"] }
+      required: [orderId, at, summary, totalCents, source]
+    GuestUsual:
+      type: object
+      properties:
+        name: { type: string }
+        quantity: { type: integer }
+      required: [name, quantity]
+    GuestDetail:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        birthDate: { type: string }
+        notes: { type: string }
+        online: { type: boolean }
+        visits: { type: array, items: { $ref: "#/components/schemas/GuestVisit" } }
+        usual: { type: array, items: { $ref: "#/components/schemas/GuestUsual" } }
+      required: [id, name, phone, email, birthDate, notes, online, visits, usual]
+    GuestLookup:
+      type: object
+      properties:
+        guest: { oneOf: [{ $ref: "#/components/schemas/GuestDetail" }, { type: "null" }] }
+      required: [guest]
+    GuestRow:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        birthDate: { type: string }
+        online: { type: boolean }
+        visitCount: { type: integer }
+        lastVisit: { type: [string, "null"] }
+      required: [id, name, phone, email, birthDate, online, visitCount, lastVisit]
+    GuestList:
+      type: object
+      properties:
+        guests: { type: array, items: { $ref: "#/components/schemas/GuestRow" } }
+        total: { type: integer }
+      required: [guests, total]
+    WebSettings:
+      type: object
+      properties:
+        published: { type: boolean }
+        headline: { type: string, maxLength: 80 }
+        about: { type: string, maxLength: 500 }
+        hours: { type: string, maxLength: 200 }
+        pickupMinutes: { type: integer, minimum: 5, maximum: 240 }
+      required: [published, headline, about, hours, pickupMinutes]
+    WebOption:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        priceCents: { type: integer }
+      required: [id, name, priceCents]
+    WebModifier:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        required: { type: boolean }
+        selectionMode: { type: string, enum: [single, multiple] }
+        defaultOptionId: { type: string }
+        options: { type: array, items: { $ref: "#/components/schemas/WebOption" } }
+      required: [id, name, required, selectionMode, options]
+    WebItem:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        priceCents: { type: integer }
+        category: { type: string }
+        modifierGroups: { type: array, items: { $ref: "#/components/schemas/WebModifier" } }
+      required: [id, name, description, priceCents, category, modifierGroups]
+    WebStore:
+      type: object
+      properties:
+        published: { type: boolean }
+        name: { type: string }
+        address: { type: string }
+        phone: { type: string }
+        headline: { type: string }
+        about: { type: string }
+        hours: { type: string }
+        pickupMinutes: { type: integer }
+        items: { type: array, items: { $ref: "#/components/schemas/WebItem" } }
+      required: [published, name, address, phone, headline, about, hours, pickupMinutes, items]
+    WebRegistration:
+      type: object
+      properties:
+        name: { type: string, maxLength: 60 }
+        phone: { type: string, maxLength: 30 }
+        email: { type: string, maxLength: 120 }
+        birthDate: { type: string, maxLength: 10 }
+        password: { type: string, minLength: 8, maxLength: 100 }
+      required: [name, phone, email, birthDate, password]
+    WebSignIn:
+      type: object
+      properties:
+        phone: { type: string, maxLength: 30 }
+        password: { type: string, maxLength: 100 }
+      required: [phone, password]
+    WebSession:
+      type: object
+      properties:
+        token: { type: string }
+      required: [token]
+    WebPastOrder:
+      type: object
+      properties:
+        number: { type: string }
+        at: { type: string }
+        summary: { type: string }
+        totalCents: { type: integer }
+        status: { type: string }
+      required: [number, at, summary, totalCents, status]
+    WebAccount:
+      type: object
+      properties:
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        birthDate: { type: string }
+        orders: { type: array, items: { $ref: "#/components/schemas/WebPastOrder" } }
+      required: [name, phone, email, birthDate, orders]
+    WebOrderLine:
+      type: object
+      properties:
+        menuItemId: { type: string }
+        quantity: { type: integer, minimum: 1, maximum: 10 }
+        modifierOptionIds: { type: array, items: { type: string } }
+        notes: { type: string, maxLength: 120 }
+      required: [menuItemId, quantity, modifierOptionIds]
+    WebOrderInput:
+      type: object
+      properties:
+        items: { type: array, minItems: 1, maxItems: 30, items: { $ref: "#/components/schemas/WebOrderLine" } }
+      required: [items]
+    WebOrderPlaced:
+      type: object
+      properties:
+        number: { type: string }
+        totalCents: { type: integer }
+        pickupMinutes: { type: integer }
+      required: [number, totalCents, pickupMinutes]
     Saved:
       type: object
       properties:
@@ -2007,7 +2437,9 @@ components:
         itemCount:
           type: integer
         taxRateBps: { type: integer }
-      required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName, splitKind, equalPaid, paidSeats, paidItemIds, heldCount, itemCount, taxRateBps]
+        source: { type: [string, "null"], enum: [phone, web, null] }
+        guestName: { type: [string, "null"] }
+      required: [source, guestName, id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName, splitKind, equalPaid, paidSeats, paidItemIds, heldCount, itemCount, taxRateBps]
     TipInput:
       type: object
       properties:
@@ -2187,6 +2619,7 @@ components:
     QuickOrderInput:
       type: object
       properties:
+        guestId: { type: string, description: "A phone order for this guest." }
         mode:
           type: string
           enum: [quick_service, takeaway]

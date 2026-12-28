@@ -5,6 +5,214 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+export interface Guest {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  birthDate: string;
+}
+
+export interface GuestInput {
+  id?: string;
+  /** @maxLength 60 */
+  name: string;
+  /** @maxLength 30 */
+  phone: string;
+  /** @maxLength 120 */
+  email: string;
+  /** @maxLength 10 */
+  birthDate: string;
+}
+
+export interface GuestChange {
+  /** @maxLength 60 */
+  name: string;
+  /** @maxLength 30 */
+  phone: string;
+  /** @maxLength 120 */
+  email: string;
+  /** @maxLength 10 */
+  birthDate: string;
+  /** @maxLength 500 */
+  notes: string;
+}
+
+export interface GuestVisit {
+  orderId: string;
+  at: string;
+  summary: string;
+  totalCents: number;
+  /** @nullable */
+  source: string | null;
+}
+
+export interface GuestUsual {
+  name: string;
+  quantity: number;
+}
+
+export interface GuestDetail {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  birthDate: string;
+  notes: string;
+  online: boolean;
+  visits: GuestVisit[];
+  usual: GuestUsual[];
+}
+
+export interface GuestLookup {
+  guest: GuestDetail | null;
+}
+
+export interface GuestRow {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  birthDate: string;
+  online: boolean;
+  visitCount: number;
+  /** @nullable */
+  lastVisit: string | null;
+}
+
+export interface GuestList {
+  guests: GuestRow[];
+  total: number;
+}
+
+export interface WebSettings {
+  published: boolean;
+  /** @maxLength 80 */
+  headline: string;
+  /** @maxLength 500 */
+  about: string;
+  /** @maxLength 200 */
+  hours: string;
+  /**
+     * @minimum 5
+     * @maximum 240
+     */
+  pickupMinutes: number;
+}
+
+export interface WebOption {
+  id: string;
+  name: string;
+  priceCents: number;
+}
+
+export type WebModifierSelectionMode = typeof WebModifierSelectionMode[keyof typeof WebModifierSelectionMode];
+
+
+export const WebModifierSelectionMode = {
+  single: 'single',
+  multiple: 'multiple',
+} as const;
+
+export interface WebModifier {
+  id: string;
+  name: string;
+  required: boolean;
+  selectionMode: WebModifierSelectionMode;
+  defaultOptionId?: string;
+  options: WebOption[];
+}
+
+export interface WebItem {
+  id: string;
+  name: string;
+  description: string;
+  priceCents: number;
+  category: string;
+  modifierGroups: WebModifier[];
+}
+
+export interface WebStore {
+  published: boolean;
+  name: string;
+  address: string;
+  phone: string;
+  headline: string;
+  about: string;
+  hours: string;
+  pickupMinutes: number;
+  items: WebItem[];
+}
+
+export interface WebRegistration {
+  /** @maxLength 60 */
+  name: string;
+  /** @maxLength 30 */
+  phone: string;
+  /** @maxLength 120 */
+  email: string;
+  /** @maxLength 10 */
+  birthDate: string;
+  /**
+     * @minLength 8
+     * @maxLength 100
+     */
+  password: string;
+}
+
+export interface WebSignIn {
+  /** @maxLength 30 */
+  phone: string;
+  /** @maxLength 100 */
+  password: string;
+}
+
+export interface WebSession {
+  token: string;
+}
+
+export interface WebPastOrder {
+  number: string;
+  at: string;
+  summary: string;
+  totalCents: number;
+  status: string;
+}
+
+export interface WebAccount {
+  name: string;
+  phone: string;
+  email: string;
+  birthDate: string;
+  orders: WebPastOrder[];
+}
+
+export interface WebOrderLine {
+  menuItemId: string;
+  /**
+     * @minimum 1
+     * @maximum 10
+     */
+  quantity: number;
+  modifierOptionIds: string[];
+  /** @maxLength 120 */
+  notes?: string;
+}
+
+export interface WebOrderInput {
+  /**
+     * @minItems 1
+     * @maxItems 30
+     */
+  items: WebOrderLine[];
+}
+
+export interface WebOrderPlaced {
+  number: string;
+  totalCents: number;
+  pickupMinutes: number;
+}
+
 export interface Saved {
   message: string;
   id: string;
@@ -476,6 +684,17 @@ export const PosOrderSplitKind = {
   items: 'items',
 } as const;
 
+/**
+ * @nullable
+ */
+export type PosOrderSource = typeof PosOrderSource[keyof typeof PosOrderSource] | null;
+
+
+export const PosOrderSource = {
+  phone: 'phone',
+  web: 'web',
+} as const;
+
 export interface PosOrder {
   id: string;
   /** @nullable */
@@ -504,6 +723,10 @@ export interface PosOrder {
   heldCount: number;
   itemCount: number;
   taxRateBps: number;
+  /** @nullable */
+  source: PosOrderSource;
+  /** @nullable */
+  guestName: string | null;
 }
 
 export interface ActiveServer {
@@ -766,6 +989,8 @@ export const QuickOrderInputMode = {
 } as const;
 
 export interface QuickOrderInput {
+  /** A phone order for this guest. */
+  guestId?: string;
   mode: QuickOrderInputMode;
   /**
      * @minimum 1
@@ -1176,4 +1401,12 @@ export interface Report {
   name: string;
   data: ReportData;
 }
+
+export type LookupGuestParams = {
+  phone: string;
+};
+
+export type ListGuestsParams = {
+  search?: string;
+};
 

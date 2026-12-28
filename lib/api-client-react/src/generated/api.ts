@@ -42,11 +42,19 @@ import type {
   DeviceInput,
   DiscountInput,
   FloorPlan,
+  Guest,
+  GuestChange,
+  GuestDetail,
+  GuestInput,
+  GuestList,
+  GuestLookup,
   HealthStatus,
   HeartbeatInput,
   ItemHoldInput,
   KitchenTicket,
+  ListGuestsParams,
   LoginInput,
+  LookupGuestParams,
   ManagerInput,
   MenuInput,
   MenuSetup,
@@ -89,7 +97,15 @@ import type {
   TestCardInput,
   TipInput,
   TransferInput,
-  VoidInput
+  VoidInput,
+  WebAccount,
+  WebOrderInput,
+  WebOrderPlaced,
+  WebRegistration,
+  WebSession,
+  WebSettings,
+  WebSignIn,
+  WebStore
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -6599,5 +6615,1130 @@ export const useSetMenuItemActive = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSetMenuItemActiveMutationOptions(options), queryClient);
+    }
+
+export const getLookupGuestUrl = (params: LookupGuestParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/pos/guests/lookup?${stringifiedParams}` : `/api/pos/guests/lookup`
+}
+
+/**
+ * @summary lookupGuest
+ */
+export const lookupGuest = async (params: LookupGuestParams, options?: Parameters<typeof customFetch>[1]): Promise<GuestLookup> => {
+
+  return customFetch<GuestLookup>(getLookupGuestUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLookupGuestQueryKey = (params?: LookupGuestParams,) => {
+    return [
+    `/api/pos/guests/lookup`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getLookupGuestQueryOptions = <TData = Awaited<ReturnType<typeof lookupGuest>>, TError = ErrorType<ApiError>>(params: LookupGuestParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupGuest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLookupGuestQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof lookupGuest>>> = ({ signal }) => lookupGuest(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lookupGuest>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type LookupGuestQueryResult = NonNullable<Awaited<ReturnType<typeof lookupGuest>>>
+export type LookupGuestQueryError = ErrorType<ApiError>
+
+
+/** @summary lookupGuest */
+export function useLookupGuest<TData = Awaited<ReturnType<typeof lookupGuest>>, TError = ErrorType<ApiError>>(
+ params: LookupGuestParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupGuest>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof lookupGuest>>,
+          TError,
+          Awaited<ReturnType<typeof lookupGuest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary lookupGuest */
+export function useLookupGuest<TData = Awaited<ReturnType<typeof lookupGuest>>, TError = ErrorType<ApiError>>(
+ params: LookupGuestParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupGuest>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof lookupGuest>>,
+          TError,
+          Awaited<ReturnType<typeof lookupGuest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary lookupGuest */
+export function useLookupGuest<TData = Awaited<ReturnType<typeof lookupGuest>>, TError = ErrorType<ApiError>>(
+ params: LookupGuestParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupGuest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary lookupGuest */
+export function useLookupGuest<TData = Awaited<ReturnType<typeof lookupGuest>>, TError = ErrorType<ApiError>>(
+ params: LookupGuestParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof lookupGuest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getLookupGuestQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSavePhoneGuestUrl = () => {
+
+
+
+
+  return `/api/pos/guests`
+}
+
+/**
+ * @summary savePhoneGuest
+ */
+export const savePhoneGuest = async (guestInput: GuestInput, options?: Parameters<typeof customFetch>[1]): Promise<Guest> => {
+
+  return customFetch<Guest>(getSavePhoneGuestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(guestInput)
+  }
+);}
+
+
+
+
+
+export const getSavePhoneGuestMutationKey = () => ['savePhoneGuest'] as const;
+
+export const getSavePhoneGuestMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePhoneGuest>>, TError,SavePhoneGuestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof savePhoneGuest>>, TError,SavePhoneGuestMutationVariables, TContext> => {
+
+const mutationKey = getSavePhoneGuestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof savePhoneGuest>>, SavePhoneGuestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  savePhoneGuest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SavePhoneGuestMutationResult = NonNullable<Awaited<ReturnType<typeof savePhoneGuest>>>
+    export type SavePhoneGuestMutationBody = BodyType<GuestInput>
+    export type SavePhoneGuestMutationError = ErrorType<ApiError>
+    export type SavePhoneGuestMutationVariables = {data: BodyType<GuestInput>}
+
+    /** @summary savePhoneGuest */
+export const useSavePhoneGuest = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePhoneGuest>>, TError,SavePhoneGuestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof savePhoneGuest>>,
+        TError,
+        SavePhoneGuestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSavePhoneGuestMutationOptions(options), queryClient);
+    }
+
+export const getListGuestsUrl = (params?: ListGuestsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/guests?${stringifiedParams}` : `/api/admin/guests`
+}
+
+/**
+ * @summary listGuests
+ */
+export const listGuests = async (params?: ListGuestsParams, options?: Parameters<typeof customFetch>[1]): Promise<GuestList> => {
+
+  return customFetch<GuestList>(getListGuestsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListGuestsQueryKey = (params?: ListGuestsParams,) => {
+    return [
+    `/api/admin/guests`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListGuestsQueryOptions = <TData = Awaited<ReturnType<typeof listGuests>>, TError = ErrorType<ApiError>>(params?: ListGuestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGuests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListGuestsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGuests>>> = ({ signal }) => listGuests(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listGuests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListGuestsQueryResult = NonNullable<Awaited<ReturnType<typeof listGuests>>>
+export type ListGuestsQueryError = ErrorType<ApiError>
+
+
+/** @summary listGuests */
+export function useListGuests<TData = Awaited<ReturnType<typeof listGuests>>, TError = ErrorType<ApiError>>(
+ params: undefined |  ListGuestsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGuests>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGuests>>,
+          TError,
+          Awaited<ReturnType<typeof listGuests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary listGuests */
+export function useListGuests<TData = Awaited<ReturnType<typeof listGuests>>, TError = ErrorType<ApiError>>(
+ params?: ListGuestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGuests>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGuests>>,
+          TError,
+          Awaited<ReturnType<typeof listGuests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary listGuests */
+export function useListGuests<TData = Awaited<ReturnType<typeof listGuests>>, TError = ErrorType<ApiError>>(
+ params?: ListGuestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGuests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary listGuests */
+export function useListGuests<TData = Awaited<ReturnType<typeof listGuests>>, TError = ErrorType<ApiError>>(
+ params?: ListGuestsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGuests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListGuestsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetGuestUrl = (guestId: string,) => {
+
+
+
+
+  return `/api/admin/guests/${guestId}`
+}
+
+/**
+ * @summary getGuest
+ */
+export const getGuest = async (guestId: string, options?: Parameters<typeof customFetch>[1]): Promise<GuestDetail> => {
+
+  return customFetch<GuestDetail>(getGetGuestUrl(guestId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGuestQueryKey = (guestId: string,) => {
+    return [
+    `/api/admin/guests/${guestId}`
+    ] as const;
+    }
+
+
+export const getGetGuestQueryOptions = <TData = Awaited<ReturnType<typeof getGuest>>, TError = ErrorType<ApiError>>(guestId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGuestQueryKey(guestId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGuest>>> = ({ signal }) => getGuest(guestId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: guestId !== null && guestId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGuest>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetGuestQueryResult = NonNullable<Awaited<ReturnType<typeof getGuest>>>
+export type GetGuestQueryError = ErrorType<ApiError>
+
+
+/** @summary getGuest */
+export function useGetGuest<TData = Awaited<ReturnType<typeof getGuest>>, TError = ErrorType<ApiError>>(
+ guestId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuest>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getGuest>>,
+          TError,
+          Awaited<ReturnType<typeof getGuest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getGuest */
+export function useGetGuest<TData = Awaited<ReturnType<typeof getGuest>>, TError = ErrorType<ApiError>>(
+ guestId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuest>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getGuest>>,
+          TError,
+          Awaited<ReturnType<typeof getGuest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getGuest */
+export function useGetGuest<TData = Awaited<ReturnType<typeof getGuest>>, TError = ErrorType<ApiError>>(
+ guestId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getGuest */
+export function useGetGuest<TData = Awaited<ReturnType<typeof getGuest>>, TError = ErrorType<ApiError>>(
+ guestId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetGuestQueryOptions(guestId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateGuestUrl = (guestId: string,) => {
+
+
+
+
+  return `/api/admin/guests/${guestId}`
+}
+
+/**
+ * @summary updateGuest
+ */
+export const updateGuest = async (guestId: string,
+    guestChange: GuestChange, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getUpdateGuestUrl(guestId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(guestChange)
+  }
+);}
+
+
+
+
+
+export const getUpdateGuestMutationKey = () => ['updateGuest'] as const;
+
+export const getUpdateGuestMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGuest>>, TError,UpdateGuestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateGuest>>, TError,UpdateGuestMutationVariables, TContext> => {
+
+const mutationKey = getUpdateGuestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateGuest>>, UpdateGuestMutationVariables> = (props) => {
+          const {guestId,data} = props ?? {};
+
+          return  updateGuest(guestId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateGuestMutationResult = NonNullable<Awaited<ReturnType<typeof updateGuest>>>
+    export type UpdateGuestMutationBody = BodyType<GuestChange>
+    export type UpdateGuestMutationError = ErrorType<ApiError>
+    export type UpdateGuestMutationVariables = {guestId: string;data: BodyType<GuestChange>}
+
+    /** @summary updateGuest */
+export const useUpdateGuest = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGuest>>, TError,UpdateGuestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateGuest>>,
+        TError,
+        UpdateGuestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateGuestMutationOptions(options), queryClient);
+    }
+
+export const getDeleteGuestUrl = (guestId: string,) => {
+
+
+
+
+  return `/api/admin/guests/${guestId}`
+}
+
+/**
+ * @summary deleteGuest
+ */
+export const deleteGuest = async (guestId: string, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getDeleteGuestUrl(guestId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteGuestMutationKey = () => ['deleteGuest'] as const;
+
+export const getDeleteGuestMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteGuest>>, TError,DeleteGuestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteGuest>>, TError,DeleteGuestMutationVariables, TContext> => {
+
+const mutationKey = getDeleteGuestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteGuest>>, DeleteGuestMutationVariables> = (props) => {
+          const {guestId} = props ?? {};
+
+          return  deleteGuest(guestId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteGuestMutationResult = NonNullable<Awaited<ReturnType<typeof deleteGuest>>>
+
+    export type DeleteGuestMutationError = ErrorType<ApiError>
+    export type DeleteGuestMutationVariables = {guestId: string}
+
+    /** @summary deleteGuest */
+export const useDeleteGuest = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteGuest>>, TError,DeleteGuestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteGuest>>,
+        TError,
+        DeleteGuestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteGuestMutationOptions(options), queryClient);
+    }
+
+export const getGetWebSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/web`
+}
+
+/**
+ * @summary getWebSettings
+ */
+export const getWebSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<WebSettings> => {
+
+  return customFetch<WebSettings>(getGetWebSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWebSettingsQueryKey = () => {
+    return [
+    `/api/admin/web`
+    ] as const;
+    }
+
+
+export const getGetWebSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getWebSettings>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWebSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWebSettings>>> = ({ signal }) => getWebSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWebSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWebSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getWebSettings>>>
+export type GetWebSettingsQueryError = ErrorType<ApiError>
+
+
+/** @summary getWebSettings */
+export function useGetWebSettings<TData = Awaited<ReturnType<typeof getWebSettings>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWebSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getWebSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebSettings */
+export function useGetWebSettings<TData = Awaited<ReturnType<typeof getWebSettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWebSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getWebSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebSettings */
+export function useGetWebSettings<TData = Awaited<ReturnType<typeof getWebSettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebSettings */
+export function useGetWebSettings<TData = Awaited<ReturnType<typeof getWebSettings>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetWebSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveWebSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/web`
+}
+
+/**
+ * @summary saveWebSettings
+ */
+export const saveWebSettings = async (webSettings: WebSettings, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getSaveWebSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(webSettings)
+  }
+);}
+
+
+
+
+
+export const getSaveWebSettingsMutationKey = () => ['saveWebSettings'] as const;
+
+export const getSaveWebSettingsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveWebSettings>>, TError,SaveWebSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveWebSettings>>, TError,SaveWebSettingsMutationVariables, TContext> => {
+
+const mutationKey = getSaveWebSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveWebSettings>>, SaveWebSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveWebSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveWebSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof saveWebSettings>>>
+    export type SaveWebSettingsMutationBody = BodyType<WebSettings>
+    export type SaveWebSettingsMutationError = ErrorType<ApiError>
+    export type SaveWebSettingsMutationVariables = {data: BodyType<WebSettings>}
+
+    /** @summary saveWebSettings */
+export const useSaveWebSettings = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveWebSettings>>, TError,SaveWebSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveWebSettings>>,
+        TError,
+        SaveWebSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveWebSettingsMutationOptions(options), queryClient);
+    }
+
+export const getGetWebStoreUrl = () => {
+
+
+
+
+  return `/api/web/store`
+}
+
+/**
+ * @summary getWebStore
+ */
+export const getWebStore = async ( options?: Parameters<typeof customFetch>[1]): Promise<WebStore> => {
+
+  return customFetch<WebStore>(getGetWebStoreUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWebStoreQueryKey = () => {
+    return [
+    `/api/web/store`
+    ] as const;
+    }
+
+
+export const getGetWebStoreQueryOptions = <TData = Awaited<ReturnType<typeof getWebStore>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebStore>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWebStoreQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWebStore>>> = ({ signal }) => getWebStore({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWebStore>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWebStoreQueryResult = NonNullable<Awaited<ReturnType<typeof getWebStore>>>
+export type GetWebStoreQueryError = ErrorType<ApiError>
+
+
+/** @summary getWebStore */
+export function useGetWebStore<TData = Awaited<ReturnType<typeof getWebStore>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebStore>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWebStore>>,
+          TError,
+          Awaited<ReturnType<typeof getWebStore>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebStore */
+export function useGetWebStore<TData = Awaited<ReturnType<typeof getWebStore>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebStore>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWebStore>>,
+          TError,
+          Awaited<ReturnType<typeof getWebStore>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebStore */
+export function useGetWebStore<TData = Awaited<ReturnType<typeof getWebStore>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebStore>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebStore */
+export function useGetWebStore<TData = Awaited<ReturnType<typeof getWebStore>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebStore>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetWebStoreQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRegisterWebGuestUrl = () => {
+
+
+
+
+  return `/api/web/register`
+}
+
+/**
+ * @summary registerWebGuest
+ */
+export const registerWebGuest = async (webRegistration: WebRegistration, options?: Parameters<typeof customFetch>[1]): Promise<WebSession> => {
+
+  return customFetch<WebSession>(getRegisterWebGuestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(webRegistration)
+  }
+);}
+
+
+
+
+
+export const getRegisterWebGuestMutationKey = () => ['registerWebGuest'] as const;
+
+export const getRegisterWebGuestMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerWebGuest>>, TError,RegisterWebGuestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerWebGuest>>, TError,RegisterWebGuestMutationVariables, TContext> => {
+
+const mutationKey = getRegisterWebGuestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerWebGuest>>, RegisterWebGuestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerWebGuest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterWebGuestMutationResult = NonNullable<Awaited<ReturnType<typeof registerWebGuest>>>
+    export type RegisterWebGuestMutationBody = BodyType<WebRegistration>
+    export type RegisterWebGuestMutationError = ErrorType<ApiError>
+    export type RegisterWebGuestMutationVariables = {data: BodyType<WebRegistration>}
+
+    /** @summary registerWebGuest */
+export const useRegisterWebGuest = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerWebGuest>>, TError,RegisterWebGuestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerWebGuest>>,
+        TError,
+        RegisterWebGuestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterWebGuestMutationOptions(options), queryClient);
+    }
+
+export const getSignInWebGuestUrl = () => {
+
+
+
+
+  return `/api/web/sign-in`
+}
+
+/**
+ * @summary signInWebGuest
+ */
+export const signInWebGuest = async (webSignIn: WebSignIn, options?: Parameters<typeof customFetch>[1]): Promise<WebSession> => {
+
+  return customFetch<WebSession>(getSignInWebGuestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(webSignIn)
+  }
+);}
+
+
+
+
+
+export const getSignInWebGuestMutationKey = () => ['signInWebGuest'] as const;
+
+export const getSignInWebGuestMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signInWebGuest>>, TError,SignInWebGuestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof signInWebGuest>>, TError,SignInWebGuestMutationVariables, TContext> => {
+
+const mutationKey = getSignInWebGuestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signInWebGuest>>, SignInWebGuestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  signInWebGuest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SignInWebGuestMutationResult = NonNullable<Awaited<ReturnType<typeof signInWebGuest>>>
+    export type SignInWebGuestMutationBody = BodyType<WebSignIn>
+    export type SignInWebGuestMutationError = ErrorType<ApiError>
+    export type SignInWebGuestMutationVariables = {data: BodyType<WebSignIn>}
+
+    /** @summary signInWebGuest */
+export const useSignInWebGuest = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signInWebGuest>>, TError,SignInWebGuestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof signInWebGuest>>,
+        TError,
+        SignInWebGuestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSignInWebGuestMutationOptions(options), queryClient);
+    }
+
+export const getGetWebGuestUrl = () => {
+
+
+
+
+  return `/api/web/me`
+}
+
+/**
+ * @summary getWebGuest
+ */
+export const getWebGuest = async ( options?: Parameters<typeof customFetch>[1]): Promise<WebAccount> => {
+
+  return customFetch<WebAccount>(getGetWebGuestUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWebGuestQueryKey = () => {
+    return [
+    `/api/web/me`
+    ] as const;
+    }
+
+
+export const getGetWebGuestQueryOptions = <TData = Awaited<ReturnType<typeof getWebGuest>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebGuest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWebGuestQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWebGuest>>> = ({ signal }) => getWebGuest({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWebGuest>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWebGuestQueryResult = NonNullable<Awaited<ReturnType<typeof getWebGuest>>>
+export type GetWebGuestQueryError = ErrorType<ApiError>
+
+
+/** @summary getWebGuest */
+export function useGetWebGuest<TData = Awaited<ReturnType<typeof getWebGuest>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebGuest>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWebGuest>>,
+          TError,
+          Awaited<ReturnType<typeof getWebGuest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebGuest */
+export function useGetWebGuest<TData = Awaited<ReturnType<typeof getWebGuest>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebGuest>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWebGuest>>,
+          TError,
+          Awaited<ReturnType<typeof getWebGuest>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebGuest */
+export function useGetWebGuest<TData = Awaited<ReturnType<typeof getWebGuest>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebGuest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebGuest */
+export function useGetWebGuest<TData = Awaited<ReturnType<typeof getWebGuest>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebGuest>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetWebGuestQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPlaceWebOrderUrl = () => {
+
+
+
+
+  return `/api/web/orders`
+}
+
+/**
+ * @summary placeWebOrder
+ */
+export const placeWebOrder = async (webOrderInput: WebOrderInput, options?: Parameters<typeof customFetch>[1]): Promise<WebOrderPlaced> => {
+
+  return customFetch<WebOrderPlaced>(getPlaceWebOrderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(webOrderInput)
+  }
+);}
+
+
+
+
+
+export const getPlaceWebOrderMutationKey = () => ['placeWebOrder'] as const;
+
+export const getPlaceWebOrderMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placeWebOrder>>, TError,PlaceWebOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof placeWebOrder>>, TError,PlaceWebOrderMutationVariables, TContext> => {
+
+const mutationKey = getPlaceWebOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof placeWebOrder>>, PlaceWebOrderMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  placeWebOrder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlaceWebOrderMutationResult = NonNullable<Awaited<ReturnType<typeof placeWebOrder>>>
+    export type PlaceWebOrderMutationBody = BodyType<WebOrderInput>
+    export type PlaceWebOrderMutationError = ErrorType<ApiError>
+    export type PlaceWebOrderMutationVariables = {data: BodyType<WebOrderInput>}
+
+    /** @summary placeWebOrder */
+export const usePlaceWebOrder = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placeWebOrder>>, TError,PlaceWebOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof placeWebOrder>>,
+        TError,
+        PlaceWebOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPlaceWebOrderMutationOptions(options), queryClient);
     }
 

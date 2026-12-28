@@ -8,6 +8,8 @@
 import type { QuickOrderInputMode } from './quickOrderInputMode';
 
 export interface QuickOrderInput {
+  /** A phone order for this guest. */
+  guestId?: string;
   mode: QuickOrderInputMode;
   /**
      * @minimum 1

@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { BookOpen, ChefHat, X } from 'lucide-react';
+import { BookOpen, Contact, Globe, ChefHat, X } from 'lucide-react';
 import {
   getGetPosBootstrapQueryKey,
   useCreateDevice, useCreateStaff, useGetAdminOverview, useSetDeviceActive, useSetStaffActive, useTestDevice, useUpdateSettings,
@@ -18,9 +18,9 @@ const kinds: Record<DeviceInputKind, string> = {
 
 type TerminalIdentity = { id: string; name: string };
 
-export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTerminalChange, onOpenMenu }: {
+export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTerminalChange, onOpenPage }: {
   paired: boolean;
-  onOpenMenu: () => void;
+  onOpenPage: (page: 'menu' | 'web' | 'guests') => void;
   onClose: () => void;
   onDayClosed: (report: { name: string; data: ReportData }) => void;
   terminal: TerminalIdentity;
@@ -66,7 +66,9 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
       <div className="dialog-head">
         <div><h2 id="manager-title">Manage store</h2><div className="manager-links">
           <a className="button small" data-testid="link-kitchen" href={`${import.meta.env.BASE_URL}kitchen`} target="_blank" rel="noreferrer"><ChefHat size={15} /> Open the kitchen display</a>
-          <button type="button" className="button small" data-testid="button-open-menu" onClick={onOpenMenu}><BookOpen size={15} /> Menu management</button>
+          <button type="button" className="button small" data-testid="button-open-menu" onClick={() => onOpenPage('menu')}><BookOpen size={15} /> Menu management</button>
+          <button type="button" className="button small" data-testid="button-open-web" onClick={() => onOpenPage('web')}><Globe size={15} /> Online ordering page</button>
+          <button type="button" className="button small" data-testid="button-open-guests" onClick={() => onOpenPage('guests')}><Contact size={15} /> Guest CRM</button>
         </div></div>
         <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
       </div>

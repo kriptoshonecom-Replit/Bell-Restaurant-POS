@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { PosOrderMode } from './posOrderMode';
+import type { PosOrderSource } from './posOrderSource';
 import type { PosOrderSplitKind } from './posOrderSplitKind';
 import type { PosOrderStatus } from './posOrderStatus';
 
@@ -37,4 +38,8 @@ export interface PosOrder {
   heldCount: number;
   itemCount: number;
   taxRateBps: number;
+  /** @nullable */
+  source: PosOrderSource;
+  /** @nullable */
+  guestName: string | null;
 }

@@ -71,3 +71,65 @@
 .table-list-tools { display:flex; gap:8px; margin-bottom:8px; }
 .table-list-tools .field-select { flex:1; min-width:0; margin:0; }
 .table-list-tools .button { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+
+/* The action rail beside the floor plan. */
+@media(min-width:821px) {
+  .kiosk-shell .floor-action-rail { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-top:0; margin-top:calc(var(--floor-titlebar-height) + var(--floor-section-toolbar-height) + var(--floor-plan-gap)); }
+  /* Buttons share the height so they all fit; only a very short screen scrolls. */
+  .kiosk-shell .floor-action-rail .floor-quick-action { flex:1 1 0; min-height:36px; max-height:68px; padding-top:0; padding-bottom:0; line-height:1.2; }
+}
+
+/* Guests, the online page settings and the phone order steps. */
+.guest-page { flex:1; min-height:0; display:flex; flex-direction:column; gap:10px; }
+.guest-page .guest-search { max-width:320px; margin:0; }
+.bo .guest-page { height:100%; }
+.guest-dialog { width:min(560px,100%); max-height:92dvh; overflow:auto; }
+.guest-dialog textarea.field-input { min-height:60px; }
+.guest-fields { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
+@media(max-width:520px) { .guest-fields { grid-template-columns:1fr; } }
+.source-choices { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:6px; }
+.source-choices .button { min-height:64px; }
+.simulate-call { width:100%; margin-top:8px; }
+.guest-history { font-size:12px; margin-top:10px; }
+.guest-history h3 { margin:10px 0 4px; font-size:13px; font-weight:700; }
+.guest-history ul { list-style:none; margin:0; padding:0; max-height:180px; overflow:auto; }
+.guest-history li { display:grid; grid-template-columns:80px minmax(0,1fr) auto; gap:8px; padding:5px 0; border-bottom:1px solid hsl(var(--border)); }
+.web-form { width:min(640px,100%); min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+.web-form > * { flex-shrink:0; }
+.web-check { display:flex; align-items:center; gap:8px; font-weight:700; font-size:13px; }
+
+/* The public ordering page. */
+.web-page { min-height:100dvh; max-width:1040px; margin:0 auto; padding:20px 16px 48px; color:hsl(var(--foreground)); font-size:14px; }
+.web-head { display:flex; align-items:center; gap:14px; }
+.web-head img { max-width:120px; max-height:64px; object-fit:contain; }
+.web-head h1 { margin:0; font-size:26px; font-weight:800; }
+.web-info p { margin:6px 0; white-space:pre-line; color:hsl(var(--muted-foreground)); }
+.web-body { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:28px; align-items:start; margin-top:16px; }
+@media(max-width:760px) { .web-body { grid-template-columns:1fr; } }
+.web-page h2 { font-size:16px; font-weight:800; margin:16px 0 8px; }
+.web-item, .web-line { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid hsl(var(--border)); }
+.web-item > div, .web-line > span { flex:1; min-width:0; display:flex; flex-direction:column; }
+.web-line > strong { flex:1; }
+.web-item span, .web-line small { font-size:12px; color:hsl(var(--muted-foreground)); }
+.web-page aside > .button, .web-profile > .button { width:100%; margin-top:10px; }
+.web-profile { display:flex; flex-direction:column; }
+.web-link { border:0; background:none; padding:6px 0; color:inherit; text-decoration:underline; cursor:pointer; }
+.guest-dialog fieldset { border:1px solid hsl(var(--border)); border-radius:8px; margin:0 0 8px; }
+.guest-dialog fieldset label { display:flex; align-items:center; gap:8px; min-height:34px; font-size:13px; }
+
+/* Slim floor buttons, leaving more height for the plan and the rail. */
+@media(min-width:821px) {
+  .kiosk-shell .kiosk-floor-layout { --floor-section-toolbar-height:36px; }
+  .kiosk-shell .floor-section-toolbar .section-tab { min-height:34px; padding-top:0; padding-bottom:0; }
+}
+
+/* The floor screen is exactly one window tall, whatever height the header takes. */
+@media(min-width:821px) {
+  .kiosk-shell .main-area:has(> .kiosk-floor-layout) { display:flex; flex-direction:column; height:100dvh; padding-bottom:12px; }
+  .kiosk-shell .main-area:has(> .kiosk-floor-layout) > * { flex-shrink:0; }
+  .kiosk-shell .main-area > .kiosk-floor-layout { flex:1 1 0; height:auto; min-height:420px; }
+}
+
+/* Flies up and away just before the message is cleared at five seconds. */
+.fly-away { animation:fly-away .4s ease-in 4.6s forwards; }
+@keyframes fly-away { to { opacity:0; transform:translateY(-140%); } }

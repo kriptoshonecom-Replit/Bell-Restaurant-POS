@@ -35,11 +35,12 @@ import { sellable, storeMenu } from "../lib/menu";
 import { currentTipChoices } from "../lib/banner";
 import { ensureDemoData } from "../lib/demo-data";
 import { activeStatuses, activeTableOrder, checkSplit, editableOrder, requireAccess, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item, type Order, readyOrders } from "../lib/orders";
+import { storeGuest } from "../lib/guests";
 
 const router: IRouter = Router();
 
 /** Validates the chosen options; optionally fills unanswered required groups with their defaults. */
-function chooseModifiers(groups: PosMenuModifierGroup[], ids: string[], useDefaults: boolean): PosModifierSelection[] {
+export function chooseModifiers(groups: PosMenuModifierGroup[], ids: string[], useDefaults: boolean): PosModifierSelection[] {
   const wanted = new Set(ids);
   if (wanted.size !== ids.length) throw new Refusal("Modifier choices cannot be repeated.", 400);
   let matched = 0;
@@ -197,19 +198,23 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
     },
     recentActivity: activity,
     servers: openShifts.map((entry) => ({ name: owners.find((owner) => owner.id === entry.staffId)?.name ?? "Staff", color: entry.color })),
-    quickOrders: dtos.filter((order) => order.mode !== "table" && (override || orders.find((entry) => entry.id === order.id)?.ownerStaffId === staff.id)),
+    quickOrders: dtos.filter((order) => order.mode !== "table" && (override || [staff.id, null].includes(orders.find((entry) => entry.id === order.id)?.ownerStaffId ?? null))),
   });
 });
 
 router.post("/pos/orders", async (req, res): Promise<void> => {
   const body = parse(CreateQuickOrderBody, req.body);
   await shiftOf(res);
+  const guest = body.guestId && body.mode === "takeaway" ? await storeGuest(body.guestId) : undefined;
   const [order] = await db
     .insert(posOrders)
     .values({
       id: `order-${randomUUID()}`,
       mode: body.mode,
-      label: body.mode === "takeaway" ? "Takeaway" : "Counter",
+      label: guest ? `Takeaway · ${guest.name}` : body.mode === "takeaway" ? "Takeaway" : "Counter",
+      source: guest ? "phone" : null,
+      guestId: guest?.id,
+      guestName: guest?.name,
       guestCount: body.guestCount,
       ownerStaffId: staffOf(res).id,
     })

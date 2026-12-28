@@ -12,6 +12,7 @@ import { StoreSettings } from './store-settings';
 import { BannerSettings } from './banner-settings';
 import { MenuManagement } from '@/menu-manager';
 import { NodeSetup } from './node-setup';
+import { GuestManager } from '@/guests';
 import './office.css';
 
 export type PageProps = { banners: OfficeBanner[]; banner: OfficeBanner; store: OfficeStore; nodeId: string | null; go: Go; refresh: () => void; onSignOut: () => void };
@@ -41,6 +42,7 @@ export default function Office() {
   if (at.page === 'StoreSettings') return <StoreSettings key={store.id} {...props} />;
   if (at.page === 'NodeSetup') return <NodeSetup key={store.id} {...props} />;
   if (at.page === 'FloorPlans') return <FloorPage {...props} />;
+  if (at.page === 'Guests') return <Shell {...props} page="Guests"><GuestManager key={store.id} storeId={store.id} /></Shell>;
   return <Navigator {...props} />;
 }
 
