@@ -5,8 +5,9 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import {
-  ArrowLeft, BadgeCheck, Banknote, Check, ChefHat, ChevronDown, Clock3, CreditCard, LockKeyhole, Minus, Moon,
-  Plus, Printer, ReceiptText, Search, ShoppingBag, Sun, Trash2, Utensils, Users, X, Radio,
+  ArrowLeft, BadgeCheck, Banknote, Check, ChefHat, ChevronDown, Clock3, CreditCard, Eye, Link2,
+  LockKeyhole, Minus, Moon, Plus, Printer, Radio, ReceiptText, Search, ShoppingBag, Sun, Trash2,
+  Unlink, Utensils, Users, X,
 } from 'lucide-react';
 import {
   getGetPosBootstrapQueryKey, getGetTableOrderQueryKey,
@@ -47,6 +48,28 @@ const DEMO_STAFF_ID = 'demo-jackie';
 const DEMO_SHIFT_STORAGE_KEY = 'bell-demo-current-shift-id';
 const TERMINAL_ID = '01';
 const TERMINAL_NAME = 'Service floor';
+const TABLE_GROUPS_SESSION_KEY = 'bell-demo-table-groups';
+
+type FloorTableView = 'name' | 'amount' | 'server';
+type TableSelectionMode = 'attach' | 'detach';
+type FloorTableGroup = { id: string; tableIds: string[] };
+
+const getRememberedTableGroups = (): FloorTableGroup[] => {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(TABLE_GROUPS_SESSION_KEY) ?? '[]');
+    if (!Array.isArray(saved)) return [];
+    return saved.flatMap((value): FloorTableGroup[] => {
+      if (!value || typeof value !== 'object') return [];
+      const group = value as { id?: unknown; tableIds?: unknown };
+      if (typeof group.id !== 'string' || !Array.isArray(group.tableIds)) return [];
+      const tableIds = [...new Set(group.tableIds.filter((id): id is string => typeof id === 'string'))];
+      return tableIds.length > 1 ? [{ id: group.id, tableIds }] : [];
+    });
+  } catch {
+    return [];
+  }
+};
+
 const getRememberedDemoShiftId = () => {
   try {
     return sessionStorage.getItem(DEMO_SHIFT_STORAGE_KEY) ?? '';
@@ -95,6 +118,10 @@ function Home() {
   const [tenderType, setTenderType] = useState<'cash' | 'card'>('card');
   const [floorClock, setFloorClock] = useState(() => new Date());
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
+  const [floorTableView, setFloorTableView] = useState<FloorTableView>('name');
+  const [tableSelectionMode, setTableSelectionMode] = useState<TableSelectionMode | null>(null);
+  const [selectedGroupTableIds, setSelectedGroupTableIds] = useState<string[]>([]);
+  const [tableGroups, setTableGroups] = useState<FloorTableGroup[]>(getRememberedTableGroups);
   const [quickOrder, setQuickOrder] = useState<PosOrder | null>(null);
   const [quickItems, setQuickItems] = useState<PosOrderItem[]>([]);
   const [activeSeat, setActiveSeat] = useState(1);
@@ -128,6 +155,14 @@ function Home() {
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(TABLE_GROUPS_SESSION_KEY, JSON.stringify(tableGroups));
+    } catch {
+      // Table groups remain usable in memory if terminal-session storage is unavailable.
+    }
+  }, [tableGroups]);
+
   const data = bootstrap.data;
   const tables = data?.tables ?? [];
   const selectedTable = tables.find((table) => table.id === selectedTableId) ?? null;
@@ -140,6 +175,14 @@ function Home() {
   const sections = useMemo(() => ['All sections', ...new Set(tables.map((table) => table.section))], [tables]);
   const categories = ['All items', ...(data?.categories ?? [])];
   const visibleTables = tables.filter((table) => section === 'All sections' || table.section === section);
+  const tableGroupNumbers = new Map<string, number>();
+  tableGroups.forEach((group, index) => group.tableIds.forEach((tableId) => tableGroupNumbers.set(tableId, index + 1)));
+  const selectedGroupTableIdSet = new Set(selectedGroupTableIds);
+  const tableViewModeLabels: Record<FloorTableView, string> = {
+    name: 'Names',
+    amount: 'Amounts',
+    server: 'Servers',
+  };
   const selectedRole = isRoleChange ? pendingRole : activeRole;
   const menuItems = (data?.menuItems ?? []).filter((item) =>
     (category === 'All items' || item.category === category) &&
@@ -344,10 +387,75 @@ function Home() {
       setFloorNotice(`${table.label} is reserved and cannot be opened right now.`);
     }
   };
-  const openFirstAvailableTable = () => {
-    const firstAvailable = visibleTables.find((table) => table.status === 'available');
-    if (firstAvailable) chooseTable(firstAvailable);
-    else setFloorNotice('There are no available tables in this section.');
+  const cancelTableSelection = () => {
+    setTableSelectionMode(null);
+    setSelectedGroupTableIds([]);
+  };
+  const toggleTableSelectionMode = (mode: TableSelectionMode) => {
+    if (tableSelectionMode === mode) {
+      cancelTableSelection();
+      setFloorNotice('');
+      return;
+    }
+    if (mode === 'detach' && tableGroups.length === 0) {
+      setFloorNotice('No tables are attached yet. Use Attach tables first.');
+      return;
+    }
+    setTableSelectionMode(mode);
+    setSelectedGroupTableIds([]);
+    setFloorNotice('');
+  };
+  const handleFloorTableClick = (table: PosTable) => {
+    if (!tableSelectionMode) {
+      chooseTable(table);
+      return;
+    }
+    if (tableSelectionMode === 'detach' && !tableGroupNumbers.has(table.id)) {
+      setFloorNotice(`${table.label} is not attached to a table group.`);
+      return;
+    }
+    setFloorNotice('');
+    setSelectedGroupTableIds((current) =>
+      current.includes(table.id)
+        ? current.filter((tableId) => tableId !== table.id)
+        : [...current, table.id],
+    );
+  };
+  const attachSelectedTables = () => {
+    if (selectedGroupTableIds.length < 2) return;
+    const selectedIds = new Set(selectedGroupTableIds);
+    setTableGroups((currentGroups) => {
+      const groupsToMerge = currentGroups.filter((group) => group.tableIds.some((id) => selectedIds.has(id)));
+      const mergedGroupIds = new Set(groupsToMerge.map((group) => group.id));
+      const mergedTableIds = new Set([
+        ...selectedGroupTableIds,
+        ...groupsToMerge.flatMap((group) => group.tableIds),
+      ]);
+      return [
+        ...currentGroups.filter((group) => !mergedGroupIds.has(group.id)),
+        {
+          id: groupsToMerge[0]?.id ?? `table-group-${crypto.randomUUID()}`,
+          tableIds: [...mergedTableIds],
+        },
+      ];
+    });
+    setFloorNotice(`Attached ${selectedGroupTableIds.length} tables for this terminal session.`);
+    cancelTableSelection();
+  };
+  const detachSelectedTables = () => {
+    if (selectedGroupTableIds.length === 0) return;
+    const detachedIds = new Set(selectedGroupTableIds);
+    setTableGroups((currentGroups) =>
+      currentGroups
+        .map((group) => ({ ...group, tableIds: group.tableIds.filter((id) => !detachedIds.has(id)) }))
+        .filter((group) => group.tableIds.length > 1),
+    );
+    setFloorNotice(`Detached ${selectedGroupTableIds.length} tables from their groups.`);
+    cancelTableSelection();
+  };
+  const cycleFloorTableView = () => {
+    const modes: FloorTableView[] = ['name', 'amount', 'server'];
+    setFloorTableView((current) => modes[(modes.indexOf(current) + 1) % modes.length]);
   };
   const openTable = () => {
     if (!selectedTable) return;
@@ -567,13 +675,62 @@ function Home() {
                 <div className="section-tabs" role="group" aria-label="Floor plan sections">{sections.map((name) => <button key={name} className={`section-tab ${section === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}</div>
                 <div className="legend floor-section-legend" aria-label="Table status legend"><span><i /> Available</span><span><i className="occupied-dot" /> Seated</span><span><i className="reserved-dot" /> Reserved</span></div>
               </div>
-              {waiting ? <div className="floor-plan" aria-label="Loading floor plan"><div className="skeleton" /></div> : visibleTables.length === 0 ? <div className="order-empty">No tables in this section yet.</div> : <div className="floor-plan" data-testid="floor-plan" aria-label={`${section} visual floor plan`}><span className="floor-zone zone-upper">Window side</span><span className="floor-zone zone-lower">Main room</span>{visibleTables.map((table) => <button key={table.id} className={`floor-table ${table.shape} ${table.status} ${table.id === selectedTableId ? 'selected' : ''}`} style={{ left: `${table.x}%`, top: `${table.y}%` }} data-testid={`table-${table.id}`} aria-label={`${table.label}, ${table.status}, ${table.seats} seats`} onClick={() => chooseTable(table)}><span className="floor-table-label">{table.label}</span>{table.status === 'occupied' && <span className="floor-table-total">{table.totalCents ? money(table.totalCents) : ''}</span>}<span className="floor-table-meta">{table.status === 'occupied' ? `${table.guests ?? 0} guests · ${since(table.openSince)}` : `${table.seats} seats`}</span></button>)}</div>}
+              {tableSelectionMode && <div className="floor-table-selection-bar" data-testid="table-selection-banner">
+                <div className="floor-table-selection-copy">
+                  <strong>{tableSelectionMode === 'attach' ? 'Attach tables' : 'Detach tables'}</strong>
+                  <span>{tableSelectionMode === 'attach' ? 'Select at least two tables to link them.' : 'Select linked tables to separate them.'} {selectedGroupTableIds.length} selected</span>
+                </div>
+                <div className="floor-table-selection-actions">
+                  <button className="floor-selection-confirm" data-testid={`button-confirm-${tableSelectionMode}-tables`} onClick={tableSelectionMode === 'attach' ? attachSelectedTables : detachSelectedTables} disabled={tableSelectionMode === 'attach' ? selectedGroupTableIds.length < 2 : selectedGroupTableIds.length === 0}>{tableSelectionMode === 'attach' ? 'Attach selected' : 'Detach selected'}</button>
+                  <button className="floor-selection-cancel" data-testid="button-cancel-table-selection" onClick={() => { cancelTableSelection(); setFloorNotice(''); }}>Cancel</button>
+                </div>
+              </div>}
+              {waiting ? <div className="floor-plan" aria-label="Loading floor plan"><div className="skeleton" /></div> : visibleTables.length === 0 ? <div className="order-empty">No tables in this section yet.</div> : <div className="floor-plan" data-testid="floor-plan" aria-label={`${section} visual floor plan`}>
+                <span className="floor-zone zone-upper">Window side</span>
+                <span className="floor-zone zone-lower">Main room</span>
+                {visibleTables.map((table) => {
+                  const groupNumber = tableGroupNumbers.get(table.id);
+                  const isGroupSelected = selectedGroupTableIdSet.has(table.id);
+                  const displayLabel = floorTableView === 'name'
+                    ? table.label
+                    : floorTableView === 'amount'
+                      ? money(table.totalCents)
+                      : table.status === 'occupied'
+                        ? demoStaff?.name ?? 'Unassigned'
+                        : 'Unassigned';
+                  const displayMeta = floorTableView === 'name'
+                    ? table.status === 'occupied'
+                      ? `${table.guests ?? 0} guests · ${since(table.openSince)}`
+                      : `${table.seats} seats`
+                    : floorTableView === 'amount'
+                      ? table.status === 'occupied'
+                        ? `${table.label} · ${table.guests ?? 0} guests`
+                        : `${table.label} · ${table.seats} seats`
+                      : table.label;
+                  return <button
+                    key={table.id}
+                    className={`floor-table ${table.shape} ${table.status} view-${floorTableView} ${table.id === selectedTableId ? 'selected' : ''} ${isGroupSelected ? 'multi-selected' : ''} ${groupNumber ? 'grouped' : ''}`}
+                    style={{ left: `${table.x}%`, top: `${table.y}%` }}
+                    data-testid={`table-${table.id}`}
+                    aria-label={`${table.label}, ${table.status}, ${displayLabel}${groupNumber ? `, attached group ${groupNumber}` : ''}`}
+                    aria-pressed={tableSelectionMode ? isGroupSelected : undefined}
+                    title={tableSelectionMode ? `Select ${table.label} for ${tableSelectionMode === 'attach' ? 'attachment' : 'detachment'}` : groupNumber ? `Attached group ${groupNumber}` : undefined}
+                    onClick={() => handleFloorTableClick(table)}
+                  >
+                    <span className="floor-table-label">{displayLabel}</span>
+                    {groupNumber && <span className="floor-table-group-badge">G{groupNumber}</span>}
+                    <span className="floor-table-meta">{displayMeta}</span>
+                  </button>;
+                })}
+              </div>}
             </div>
           </div>
 
           <aside className="floor-action-rail" aria-label="Floor quick actions">
             <button className="floor-quick-action primary" data-testid="button-quick-order" onClick={() => { setGuestCount(1); setQuickDialog(true); }}><ShoppingBag size={19} /><span>Quick<br />order</span></button>
-            <button className="floor-quick-action" data-testid="button-open-table" onClick={openFirstAvailableTable}><Plus size={19} /><span>Open<br />table</span></button>
+            <button className="floor-quick-action table-view-action" data-testid="button-cycle-table-view" aria-label={`Table view: ${tableViewModeLabels[floorTableView]}. Cycle display mode.`} title="Cycle table names, amounts, and server owners" onClick={cycleFloorTableView}><Eye size={19} /><span>Table view<br /><small>{tableViewModeLabels[floorTableView]}</small></span></button>
+            <button className={`floor-quick-action selection-action ${tableSelectionMode === 'attach' ? 'active' : ''}`} data-testid="button-attach-tables" aria-pressed={tableSelectionMode === 'attach'} onClick={() => toggleTableSelectionMode('attach')}><Link2 size={19} /><span>{tableSelectionMode === 'attach' ? <>Cancel<br />attach</> : <>Attach<br />tables</>}</span></button>
+            <button className={`floor-quick-action selection-action ${tableSelectionMode === 'detach' ? 'active' : ''}`} data-testid="button-detach-tables" aria-pressed={tableSelectionMode === 'detach'} onClick={() => toggleTableSelectionMode('detach')}><Unlink size={19} /><span>{tableSelectionMode === 'detach' ? <>Cancel<br />detach</> : <>Detach<br />tables</>}</span></button>
             <button className="floor-quick-action" data-testid="button-change-role" onClick={beginRoleChange}><Users size={19} /><span>Change<br />role</span></button>
             <button className="floor-quick-action danger" data-testid="button-lock-exit-rail" onClick={lockTerminal}><LockKeyhole size={19} /><span>Lock /<br />exit</span></button>
           </aside>
