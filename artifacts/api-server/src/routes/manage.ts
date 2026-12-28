@@ -18,7 +18,7 @@ import { audit, credentialHash, openShift, randomUUID, Refusal, requireKitchen, 
 import { buildReport, closeShift, lastSettlement, saveReport } from "../lib/reports";
 import { releasePending } from "../lib/stripe";
 import { activeStatuses, loadOrder, settle, storeTaxBps } from "../lib/orders";
-import { failure, testStripe } from "../lib/stripe";
+import { capturePayment, failure, intentOf, testStripe } from "../lib/stripe";
 
 const router: IRouter = Router();
 const requireManager: RequestHandler = (_req, res, next) => {
@@ -110,6 +110,7 @@ router.get("/admin/closed-checks", async (_req, res): Promise<void> => {
     tenderType: payment.tenderType ?? "",
     amountCents: payment.amountCents,
     tipCents: payment.tipCents,
+    held: payment.held,
     paidAt: payment.createdAt.toISOString(),
   })));
 });
@@ -119,11 +120,13 @@ router.post("/admin/payments/:paymentId/tip", async (req, res): Promise<void> =>
   const { tipCents } = valid(AdjustTipBody.safeParse(req.body));
   const row = (await closedPayments()).find((entry) => entry.payment.id === String(req.params.paymentId));
   if (!row) throw new Refusal("Only a check closed since the last end of day can be adjusted.");
-  await db.update(posPayments).set({ tipCents }).where(eq(posPayments.id, row.payment.id));
+  const card = row.payment.provider === "stripe";
+  if (card && !row.payment.held) throw new Refusal("This card has already been charged, so its tip can no longer be changed.");
+  if (card) await capturePayment(row.payment, tipCents);
+  else await db.update(posPayments).set({ tipCents }).where(eq(posPayments.id, row.payment.id));
   const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
   await audit(staffOf(res).id, "tip", row.orderId, `${row.label}: tip ${money(row.payment.tipCents)} to ${money(tipCents)}`);
-  const card = row.payment.provider === "stripe" ? " The card charge itself was not changed." : "";
-  res.json({ message: `${row.label} tip is now ${money(tipCents)}.${card}` });
+  res.json({ message: card ? `${row.label}: card charged ${money(row.payment.amountCents + tipCents)}, including ${money(tipCents)} tip.` : `${row.label} tip is now ${money(tipCents)}.` });
 });
 
 router.post("/admin/reports/preview", async (req, res): Promise<void> => {
@@ -161,9 +164,24 @@ router.post("/admin/end-of-day", async (req, res): Promise<void> => {
     if (dto.balanceCents <= 0 && !items.some((item) => item.status === "new")) await settle(order.id);
   }
 
+  // Charge every card still on hold, with whatever tip it has, so the report matches the money.
+  const notCharged: string[] = [];
+  const held = await db.select({ payment: posPayments, label: posOrders.label }).from(posPayments)
+    .innerJoin(posOrders, eq(posOrders.id, posPayments.orderId))
+    .where(and(eq(posPayments.held, true), eq(posPayments.status, "approved")));
+  for (const { payment, label } of held) {
+    try {
+      await capturePayment(payment, payment.tipCents);
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      notCharged.push(`${label}: ${error.message}`);
+    }
+  }
+
   const from = await lastSettlement();
   const to = new Date();
   const data = await buildReport({ from, to, generatedBy: manager.name });
+  if (notCharged.length) data.notes.unshift(`Card payments NOT charged: ${notCharged.join("; ")}`);
   // Statements are built while tables are still open, so each shows what was left unpaid.
   const shifts = await db.select().from(posShifts).where(isNull(posShifts.closedAt));
   const clockedOut: string[] = [];
@@ -260,9 +278,18 @@ router.post("/admin/payments/:paymentId/refund", async (req, res): Promise<void>
     return;
   }
 
-  const intentId = reserved.payment.id.startsWith("stripe-") ? reserved.payment.id.slice("stripe-".length) : "";
+  const intentId = reserved.payment.id.startsWith("stripe-") ? intentOf(reserved.payment.id) : "";
   if (!intentId || !stripe) throw new Refusal("The Stripe test payment reference is invalid.");
   try {
+    // A card still on hold was never charged, so the hold is released instead of refunded.
+    const intent = await stripe.paymentIntents.retrieve(intentId);
+    if (intent.status === "requires_capture" || intent.status === "canceled") {
+      if (intent.status === "requires_capture") await stripe.paymentIntents.cancel(intentId);
+      await db.update(posPayments).set({ status: "refunded", held: false }).where(eq(posPayments.id, paymentId));
+      await audit(staffOf(res).id, "refund", paymentId, `${reserved.order.label}: Stripe test card hold released`);
+      res.json({ message: `${reserved.order.label} card hold released. The card was never charged.` });
+      return;
+    }
     const refund = await stripe.refunds.create(
       { payment_intent: intentId },
       { idempotencyKey: `bell-refund-${paymentId}` },

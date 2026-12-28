@@ -1290,6 +1290,7 @@ export const ListClosedPaymentsResponseItem = zod.object({
   "tenderType": zod.string(),
   "amountCents": zod.int(),
   "tipCents": zod.int(),
+  "held": zod.boolean(),
   "paidAt": zod.string()
 })
 export const ListClosedPaymentsResponse = zod.array(ListClosedPaymentsResponseItem)

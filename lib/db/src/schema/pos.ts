@@ -207,6 +207,8 @@ export const posPayments = pgTable(
     shiftId: text("shift_id"),
     staffId: text("staff_id"),
     message: text("message").notNull(),
+    // A card amount that is authorized but not yet charged, so a tip can still be added.
+    held: boolean("held").notNull().default(false),
     // Which part of a split bill this payment covered.
     split: jsonb("split").$type<PosSplit>(),
     createdAt: timestamp("created_at", { withTimezone: true })

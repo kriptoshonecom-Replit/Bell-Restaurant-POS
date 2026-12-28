@@ -1910,8 +1910,9 @@ components:
         tenderType: { type: string }
         amountCents: { type: integer }
         tipCents: { type: integer }
+        held: { type: boolean }
         paidAt: { type: string }
-      required: [id, label, staffName, provider, tenderType, amountCents, tipCents, paidAt]
+      required: [id, label, staffName, provider, tenderType, amountCents, tipCents, held, paidAt]
     ClosedCheckPayment:
       type: object
       properties:

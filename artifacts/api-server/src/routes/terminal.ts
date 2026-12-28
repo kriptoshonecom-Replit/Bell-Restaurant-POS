@@ -14,7 +14,7 @@ import {
 import { db, posOrders, posPayments } from "@workspace/db";
 import { requireStaff, shiftOf, staffOf } from "../lib/auth";
 import { checkSplit, editableOrder, settle } from "../lib/orders";
-import { failure, recordIntent, testStripe } from "../lib/stripe";
+import { failure, isApproved, recordIntent, testStripe } from "../lib/stripe";
 
 const router: IRouter = Router();
 const READER_LABEL = "Bell test PIN pad 01";
@@ -60,7 +60,7 @@ async function toDto(intent: Stripe.PaymentIntent) {
   if (intent.status === "canceled") {
     return { ...base, status: "canceled" as const, message: "Card payment canceled." };
   }
-  if (intent.status !== "succeeded") {
+  if (!isApproved(intent)) {
     return intent.last_payment_error
       ? { ...base, status: "declined" as const, message: intent.last_payment_error.message ?? "Card declined." }
       : { ...base, status: "waiting" as const, message: "Waiting for a card on the test PIN pad." };
@@ -123,7 +123,8 @@ router.post("/pos/orders/:orderId/terminal-payment", requireStaff, async (req, r
       amount: amount + body.data.tipCents,
       currency,
       allowed_payment_method_types: ["card_present"],
-      capture_method: "automatic",
+      // Held now, charged once the tip is known (Tips screen or end of day).
+      capture_method: "manual",
       metadata: { orderId: order.id, shiftId: shift.id, staffId: staffOf(res).id, tipCents: String(body.data.tipCents) },
     });
     // Clear any abandoned request so the single test reader is free.
@@ -177,7 +178,7 @@ router.post("/pos/terminal-payments/:paymentIntentId/cancel", requireStaff, asyn
     if (intent.metadata.staffId !== staffOf(res).id) throw new Error("This card request belongs to another server.");
     // The reader may already be idle (for example after a decline).
     await stripe.terminal.readers.cancelAction(await readerId(stripe)).catch(() => undefined);
-    if (intent.status !== "succeeded" && intent.status !== "canceled") {
+    if (!isApproved(intent) && intent.status !== "canceled") {
       intent = await stripe.paymentIntents.cancel(intent.id);
     }
     await db.update(posOrders).set({ pendingIntentId: null }).where(eq(posOrders.pendingIntentId, intent.id));

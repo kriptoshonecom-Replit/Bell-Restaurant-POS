@@ -14,5 +14,6 @@ export interface ClosedPayment {
   tenderType: string;
   amountCents: number;
   tipCents: number;
+  held: boolean;
   paidAt: string;
 }
