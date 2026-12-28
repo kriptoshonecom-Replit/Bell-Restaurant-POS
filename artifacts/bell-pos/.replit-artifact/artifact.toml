@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Bell POS"
+description = "A restaurant point-of-sale MVP for table and quick service, with seat-based ordering, kitchen ticket flow, checkout, and a virtual payment terminal."
+version = "1.0.0"
+id = "artifacts/bell-pos"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22880
+
+[services.development]
+run = "pnpm --filter @workspace/bell-pos run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/bell-pos", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/bell-pos/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22880"
+BASE_PATH = "/"

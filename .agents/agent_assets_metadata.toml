@@ -1,0 +1,17 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "JLSM5etKSF1yz_2kNqJFx"
+uri = "file://.local/conversation-workspace/files/bell-logo-preview.png"
+type = "image"
+title = "Bell Logo Lockup Preview"
+description = "Two angled lockups using the first-column bell icon on dark gray with yellow-orange accents (Option A: 60° from horizontal / 30° tilt; Option B: steep 60° tilt)."
+logical_id = "37bbe125-068b-4f87-8ac2-0866ba879d6c"
+content_hash = "sha256:ebd820400a5e9a7ccc0c36f1bc4c4ceb643044d76c1b8e0527280da9659bb4ab"
+size = 133711
+mtime_ms = 1797845966173
+storage_uri = "gcs://replit-rams-assets-kira/rams/assets/conversation:b34ee02d-ce64-44c1-bf8b-9aca2a551d6a/37bbe125-068b-4f87-8ac2-0866ba879d6c/13e30adc-76f7-4861-ada3-837fbb7164ee"
+storage_version_token = "1797845977592835"
+content_type = "image/png"
+source_uri = "file://bell-logo-preview.png"

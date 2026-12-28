@@ -1,0 +1,57 @@
+# Bell POS
+
+Restaurant point of sale for table and quick service, starting with a seat-based ordering workflow and a clearly labeled virtual checkout emulator.
+
+## Run & Operate
+
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm run typecheck` — full typecheck across all packages
+- `pnpm run build` — typecheck + build all packages
+- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
+- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- Required env: `DATABASE_URL` — Postgres connection string
+
+## Stack
+
+- pnpm workspaces, Node.js 24, TypeScript 5.9
+- API: Express 5
+- DB: PostgreSQL + Drizzle ORM
+- Validation: Zod (`zod/v4`), `drizzle-zod`
+- API codegen: Orval (from OpenAPI spec)
+- Build: esbuild (CJS bundle)
+
+## Where things live
+
+- `artifacts/bell-pos/` — POS experience and theme.
+- `artifacts/api-server/src/routes/pos.ts` — POS order, kitchen-send, and simulated-payment API.
+- `lib/api-spec/openapi.yaml` — source of truth for the POS API contract.
+- `lib/db/src/schema/pos.ts` — PostgreSQL schema for tables, menu items, orders, order lines, and simulator payments.
+
+## Architecture decisions
+
+- Order totals are derived from persisted order lines; the API validates simulator payments against the current subtotal.
+- Simulated approvals are explicitly marked as simulator results and never represent real card processing.
+- Demo floor and menu rows are inserted idempotently by the POS API; they are sample data, not a live restaurant configuration.
+- Payment provider details stay outside the POS workflow so a real provider can be added behind the same payment boundary.
+
+## Product
+
+The first POS slice supports selecting a dining-room table, assigning items to seats, sending unsent items to the kitchen workflow, creating quick-service and takeaway orders, and previewing a simulated checkout and receipt.
+
+## User preferences
+
+- Brand: Bell. Slogan: “Ready. Set. Ring.” Do not add ™; name clearance has not been completed.
+- Use the supplied Bell mark and orange accent over charcoal, with both dark and light themes.
+- Keep table-service and quick-service POS in one product.
+- Keep payments provider-agnostic; Stripe is the intended first processor, with NCR/Verifone as a possible later adapter.
+- The virtual payment terminal is simulation-only until a real payment integration is connected.
+
+## Gotchas
+
+- Demo prices are illustrative and exclude tax; no real store tax or currency rules have been configured.
+- The current workspace did not expose a Stripe integration when the initial build started. Do not imply live card processing is active.
+- The Bell name has known same-category uses from a preliminary web search; trademark clearance remains unresolved.
+
+## Pointers
+
+- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details

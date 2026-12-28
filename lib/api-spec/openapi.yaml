@@ -1,0 +1,507 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Bell restaurant POS API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: pos
+    description: Table service point of sale operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /pos/bootstrap:
+    get:
+      operationId: getPosBootstrap
+      tags: [pos]
+      summary: Get POS home data
+      responses:
+        "200":
+          description: Floor, menu, service summary, and recent activity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PosBootstrap"
+  /pos/orders:
+    post:
+      operationId: createQuickOrder
+      tags: [pos]
+      summary: Start a quick-service order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuickOrderInput"
+      responses:
+        "201":
+          description: Created quick-service order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PosOrder"
+  /pos/tables/{tableId}/order:
+    get:
+      operationId: getTableOrder
+      tags: [pos]
+      summary: Get the active order for a table
+      parameters:
+        - in: path
+          name: tableId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The active order and its lines, if any
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TableOrderSnapshot"
+        "404":
+          description: Table not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: openPosTable
+      tags: [pos]
+      summary: Open a table for service
+      parameters:
+        - in: path
+          name: tableId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenTableInput"
+      responses:
+        "201":
+          description: Opened or existing active order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PosOrder"
+        "404":
+          description: Table not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Table cannot be opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /pos/orders/{orderId}/items:
+    post:
+      operationId: addPosOrderItem
+      tags: [pos]
+      summary: Add a menu item to a seat
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderItemInput"
+      responses:
+        "201":
+          description: Added order item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PosOrderItem"
+        "400":
+          description: Invalid item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Order or menu item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /pos/orders/{orderId}/items/{itemId}:
+    delete:
+      operationId: removePosOrderItem
+      tags: [pos]
+      summary: Remove an unsent order item
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: itemId
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed order item
+        "404":
+          description: Order item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Sent items cannot be removed from this action
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /pos/orders/{orderId}/send:
+    post:
+      operationId: sendPosOrder
+      tags: [pos]
+      summary: Send unsent items to the kitchen
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PosOrder"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Order has no unsent items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /pos/orders/{orderId}/payments:
+    post:
+      operationId: simulatePosPayment
+      tags: [pos]
+      summary: Run an explicitly simulated payment
+      description: Creates a simulator-only payment result; it never charges a card.
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentSimulationInput"
+      responses:
+        "201":
+          description: Simulated payment result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentTransaction"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Order is not ready for payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /pos/activity:
+    get:
+      operationId: listPosActivity
+      tags: [pos]
+      summary: List recent POS activity
+      responses:
+        "200":
+          description: Recent order and payment activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PosActivity"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+    PosBootstrap:
+      type: object
+      properties:
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/PosTable"
+        categories:
+          type: array
+          items:
+            type: string
+        menuItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuItem"
+        summary:
+          $ref: "#/components/schemas/PosSummary"
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/PosActivity"
+        quickOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/PosOrder"
+      required: [tables, categories, menuItems, summary, recentActivity, quickOrders]
+    PosTable:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        section:
+          type: string
+        seats:
+          type: integer
+        status:
+          type: string
+          enum: [available, occupied, reserved]
+        guests:
+          type: [integer, "null"]
+        openSince:
+          type: [string, "null"]
+          format: date-time
+        totalCents:
+          type: integer
+      required: [id, label, section, seats, status, guests, openSince, totalCents]
+    MenuItem:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        priceCents:
+          type: integer
+        station:
+          type: string
+        available:
+          type: boolean
+      required: [id, name, category, description, priceCents, station, available]
+    PosSummary:
+      type: object
+      properties:
+        openTables:
+          type: integer
+        covers:
+          type: integer
+        sentTickets:
+          type: integer
+        netSalesCents:
+          type: integer
+      required: [openTables, covers, sentTickets, netSalesCents]
+    PosActivity:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        detail:
+          type: string
+        at:
+          type: string
+          format: date-time
+        kind:
+          type: string
+          enum: [order, kitchen, payment]
+      required: [id, label, detail, at, kind]
+    PosOrder:
+      type: object
+      properties:
+        id:
+          type: string
+        tableId:
+          type: [string, "null"]
+        mode:
+          type: string
+          enum: [table, quick_service, takeaway]
+        label:
+          type: string
+        status:
+          type: string
+          enum: [open, sent, paid]
+        guestCount:
+          type: integer
+        openedAt:
+          type: string
+          format: date-time
+        subtotalCents:
+          type: integer
+        sentAt:
+          type: [string, "null"]
+          format: date-time
+      required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt]
+    PosOrderItem:
+      type: object
+      properties:
+        id:
+          type: string
+        orderId:
+          type: string
+        menuItemId:
+          type: string
+        name:
+          type: string
+        seatNumber:
+          type: integer
+        quantity:
+          type: integer
+        unitPriceCents:
+          type: integer
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [new, sent]
+      required: [id, orderId, menuItemId, name, seatNumber, quantity, unitPriceCents, notes, status]
+    TableOrderSnapshot:
+      type: object
+      properties:
+        order:
+          oneOf:
+            - $ref: "#/components/schemas/PosOrder"
+            - type: "null"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PosOrderItem"
+      required: [order, items]
+    PaymentTransaction:
+      type: object
+      properties:
+        id:
+          type: string
+        orderId:
+          type: string
+        provider:
+          type: string
+          enum: [simulator]
+        status:
+          type: string
+          enum: [approved, declined]
+        amountCents:
+          type: integer
+        tipCents:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        message:
+          type: string
+      required: [id, orderId, provider, status, amountCents, tipCents, createdAt, message]
+    OpenTableInput:
+      type: object
+      properties:
+        guestCount:
+          type: integer
+          minimum: 1
+          maximum: 20
+      required: [guestCount]
+    QuickOrderInput:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [quick_service, takeaway]
+        guestCount:
+          type: integer
+          minimum: 1
+          maximum: 20
+      required: [mode, guestCount]
+    OrderItemInput:
+      type: object
+      properties:
+        menuItemId:
+          type: string
+        seatNumber:
+          type: integer
+          minimum: 1
+          maximum: 20
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 20
+        notes:
+          type: string
+          maxLength: 240
+      required: [menuItemId, seatNumber, quantity]
+    PaymentSimulationInput:
+      type: object
+      properties:
+        amountCents:
+          type: integer
+          minimum: 1
+        tipCents:
+          type: integer
+          minimum: 0
+        outcome:
+          type: string
+          enum: [approved, declined]
+      required: [amountCents, tipCents, outcome]
+
