@@ -1,17 +1,17 @@
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import {
-  Activity, Check, ChefHat, ChevronDown, Clock3, CreditCard, Minus, Moon,
-  Plus, Printer, ReceiptText, Search, ShoppingBag, Sun, Trash2, Utensils, Users, X,
+  ArrowLeft, BadgeCheck, Check, ChefHat, ChevronDown, Clock3, CreditCard, LockKeyhole, Minus, Moon,
+  Plus, Printer, ReceiptText, Search, ShoppingBag, Sun, Trash2, Utensils, Users, X, Radio,
 } from 'lucide-react';
 import {
-  getGetPosBootstrapQueryKey, getGetTableOrderQueryKey, getListPosActivityQueryKey,
+  getGetPosBootstrapQueryKey, getGetTableOrderQueryKey,
   useAddPosOrderItem, useCreateQuickOrder, useGetPosBootstrap, useGetTableOrder,
-  useListPosActivity, useOpenPosTable, useRemovePosOrderItem, useSendPosOrder,
+  useOpenPosTable, useRemovePosOrderItem, useSendPosOrder,
   useSimulatePosPayment,
 } from '@workspace/api-client-react';
 import type { MenuItem, PosOrder, PosOrderItem, PosTable } from '@workspace/api-client-react';
@@ -43,8 +43,10 @@ type ReceiptSnapshot = {
 
 function Home() {
   const qc = useQueryClient();
-  const bootstrap = useGetPosBootstrap();
-  const activityQuery = useListPosActivity();
+  const [kioskStep, setKioskStep] = useState<'welcome' | 'pin' | 'role' | 'floor'>('welcome');
+  const bootstrap = useGetPosBootstrap({
+    query: { enabled: kioskStep === 'floor', queryKey: getGetPosBootstrapQueryKey() },
+  });
   const openTableMutation = useOpenPosTable();
   const createQuickMutation = useCreateQuickOrder();
   const addItemMutation = useAddPosOrderItem();
@@ -72,6 +74,12 @@ function Home() {
   const [screen, setScreen] = useState<'floor' | 'order'>('floor');
   const [modifierItem, setModifierItem] = useState<MenuItem | null>(null);
   const [modifierSelections, setModifierSelections] = useState<Record<string, string[]>>({});
+  const [pin, setPin] = useState('');
+  const cardWedgeBuffer = useRef('');
+  const [demoStaff, setDemoStaff] = useState<{ name: string; roles: string[] } | null>(null);
+  const [activeRole, setActiveRole] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [floorNotice, setFloorNotice] = useState('');
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
@@ -82,7 +90,7 @@ function Home() {
   const tables = data?.tables ?? [];
   const selectedTable = tables.find((table) => table.id === selectedTableId) ?? null;
   const tableOrderQuery = useGetTableOrder(selectedTableId ?? '', {
-    query: { enabled: Boolean(selectedTableId) && selectedTable?.status !== 'available', queryKey: getGetTableOrderQueryKey(selectedTableId ?? '') },
+    query: { enabled: kioskStep === 'floor' && Boolean(selectedTableId) && selectedTable?.status !== 'available', queryKey: getGetTableOrderQueryKey(selectedTableId ?? '') },
   });
   const tableSnapshot = tableOrderQuery.data;
   const currentOrder = quickOrder ?? tableSnapshot?.order ?? null;
@@ -96,27 +104,95 @@ function Home() {
   );
   const subtotal = orderItems.reduce((sum, item) => sum + (item.unitPriceCents + item.modifierPriceCents) * item.quantity, 0);
   const grandTotal = subtotal;
-  const activity = activityQuery.data ?? data?.recentActivity ?? [];
   const waiting = bootstrap.isLoading;
   const loadError = bootstrap.isError;
   const busy = openTableMutation.isPending || createQuickMutation.isPending || addItemMutation.isPending || sendMutation.isPending || paymentMutation.isPending;
 
   const refreshPos = () => {
     void qc.invalidateQueries({ queryKey: getGetPosBootstrapQueryKey() });
-    void qc.invalidateQueries({ queryKey: getListPosActivityQueryKey() });
   };
+  const loginDemo = (credential: string) => {
+    const normalized = credential.trim();
+    if (normalized !== '1008' && normalized.toUpperCase() !== 'CARD-1008') {
+      setLoginError('That demo PIN or card token was not recognized.');
+      return;
+    }
+    setDemoStaff({ name: 'Jackie', roles: ['Server', 'Bartender', 'Floor lead'] });
+    setPin('');
+    setLoginError('');
+    setKioskStep('role');
+  };
+  const signOutDemo = () => {
+    setDemoStaff(null);
+    setActiveRole('');
+    setPin('');
+    setLoginError('');
+    setFloorNotice('');
+    setNotice('');
+    setSelectedTableId(null);
+    setQuickOrder(null);
+    setQuickItems([]);
+    setOpenDialog(false);
+    setQuickDialog(false);
+    setModifierItem(null);
+    setTerminalOpen(false);
+    setReceipt(null);
+    cardWedgeBuffer.current = '';
+    setKioskStep('welcome');
+    setScreen('floor');
+  };
+  useEffect(() => {
+    if (kioskStep !== 'pin') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        const scannedCard = cardWedgeBuffer.current;
+        cardWedgeBuffer.current = '';
+        loginDemo(scannedCard || pin);
+        return;
+      }
+      if (event.key === 'Backspace') {
+        event.preventDefault();
+        if (cardWedgeBuffer.current) cardWedgeBuffer.current = cardWedgeBuffer.current.slice(0, -1);
+        else setPin((current) => current.slice(0, -1));
+        return;
+      }
+      if (/^\d$/.test(event.key)) {
+        event.preventDefault();
+        if (cardWedgeBuffer.current) cardWedgeBuffer.current += event.key;
+        else setPin((current) => (current.length < 4 ? current + event.key : current));
+      } else if (/^[a-z-]$/i.test(event.key)) {
+        const next = `${cardWedgeBuffer.current}${event.key}`.toUpperCase();
+        if ('CARD-1008'.startsWith(next)) cardWedgeBuffer.current = next;
+      } else if (event.key === 'Escape') {
+        setKioskStep('welcome');
+        setPin('');
+        cardWedgeBuffer.current = '';
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [kioskStep, pin]);
   const chooseTable = (table: PosTable) => {
     setQuickOrder(null);
     setQuickItems([]);
     setSelectedTableId(table.id);
     setActiveSeat(1);
     setNotice('');
+    setFloorNotice('');
     if (table.status === 'occupied') {
       setScreen('order');
-    } else {
+    } else if (table.status === 'available') {
       setGuestCount(Math.max(1, Math.min(table.seats, 2)));
       setOpenDialog(true);
+    } else {
+      setFloorNotice(`${table.label} is reserved and cannot be opened right now.`);
     }
+  };
+  const openFirstAvailableTable = () => {
+    const firstAvailable = visibleTables.find((table) => table.status === 'available');
+    if (firstAvailable) chooseTable(firstAvailable);
+    else setFloorNotice('There are no available tables in this section.');
   };
   const openTable = () => {
     if (!selectedTable) return;
@@ -244,16 +320,49 @@ function Home() {
     });
   };
 
-  const iconFor = (kind: string) => kind === 'kitchen' ? <ChefHat /> : kind === 'payment' ? <CreditCard /> : <ReceiptText />;
-
   return (
-    <div className={`app-shell ${screen === 'order' ? 'order-mode' : ''}`}>
+    <div className={`app-shell kiosk-shell ${screen === 'order' ? 'order-mode' : ''}`}>
+      {kioskStep === 'welcome' && <section className="kiosk-screen welcome-screen" data-testid="screen-welcome">
+        <div className="welcome-orbit orbit-one" /><div className="welcome-orbit orbit-two" />
+        <div className="welcome-brand"><img src="/bell-mark.png" alt="Bell" /><span>bell</span></div>
+        <div className="welcome-copy"><div className="eyebrow">SERVICE TERMINAL&nbsp; / &nbsp;01</div><h1>Ready.<br /><em>Set. Ring.</em></h1><p>Your shift starts here.</p></div>
+        <button className="welcome-start" data-testid="button-begin-shift" onClick={() => { setLoginError(''); setPin(''); cardWedgeBuffer.current = ''; setKioskStep('pin'); }}>Begin shift <ArrowLeft size={19} /></button>
+        <div className="welcome-foot"><span><i /> Terminal ready</span><span>Bell POS · Staff station</span></div>
+      </section>}
+
+      {kioskStep === 'pin' && <section className="kiosk-screen pin-screen" data-testid="screen-pin">
+        <button className="kiosk-back" data-testid="button-pin-back" onClick={() => { setPin(''); setLoginError(''); cardWedgeBuffer.current = ''; setKioskStep('welcome'); }}><ArrowLeft size={18} /> Back</button>
+        <div className="pin-card">
+          <div className="pin-brand"><img src="/bell-mark.png" alt="" /><span>bell</span></div>
+          <div className="eyebrow">STAFF SIGN IN</div><h1>Clock in.</h1>
+          <p className="pin-instruction">Enter your staff PIN or swipe your card to continue.</p>
+          <div className="pin-dots" aria-label={`${pin.length} PIN digits entered`} data-testid="pin-progress">{Array.from({ length: 4 }, (_, index) => <i key={index} className={index < pin.length ? 'filled' : ''} />)}</div>
+          <div className="pin-display" aria-label="PIN entry">{pin ? '•'.repeat(Math.min(pin.length, 4)) : <span>Enter PIN</span>}</div>
+          <div className="pin-keypad">{['1','2','3','4','5','6','7','8','9','clear','0','enter'].map((key) => <button key={key} className={`pin-key ${key === 'enter' ? 'pin-enter' : ''} ${key === 'clear' ? 'pin-clear' : ''}`} data-testid={`pin-key-${key}`} onClick={() => key === 'clear' ? (setPin(''), cardWedgeBuffer.current = '') : key === 'enter' ? loginDemo(pin) : setPin((current) => current.length < 4 ? current + key : current)}>{key === 'clear' ? 'Clear' : key === 'enter' ? 'Enter' : key}</button>)}</div>
+          <div className="swipe-hint"><Radio size={17} /><span>Keyboard wedge or card swipe ready</span></div>
+          {loginError && <div className="pin-error" role="alert" data-testid="status-login-error">{loginError}</div>}
+          <div className="demo-disclosure"><strong>Local demo sign-in only</strong><span>PIN 1008 or card token CARD-1008 · Jackie</span><small>This is not secure production authentication. Demo access is held in memory and ends when this page reloads.</small></div>
+        </div>
+      </section>}
+
+      {kioskStep === 'role' && demoStaff && <section className="kiosk-screen role-screen" data-testid="screen-role">
+        <div className="role-topline"><div className="brand"><img src="/bell-mark.png" alt="Bell mark" /><div className="brand-copy"><div className="brand-name">bell</div><div className="brand-tag">READY. SET. RING.</div></div></div><div className="terminal-label">TERMINAL 01 <i /></div></div>
+        <div className="role-layout">
+          <div className="role-main"><div className="role-identity"><div className="staff-initials">J</div><div><div className="eyebrow">SIGNED IN · DEMO PROFILE</div><h1>Welcome back, <em>{demoStaff.name}.</em></h1><p>Choose the role you’re working today.</p></div></div>
+            <div className="role-picker-label">TODAY’S ASSIGNED ROLES</div><div className="role-options">{demoStaff.roles.map((role, index) => <button key={role} className={`role-option ${activeRole === role ? 'selected' : ''}`} data-testid={`role-${role.toLowerCase().replace(/\s+/g, '-')}`} aria-pressed={activeRole === role} onClick={() => setActiveRole(role)}><span className="role-number">0{index + 1}</span><strong>{role}</strong><span className="role-check">{activeRole === role && <Check size={17} />}</span></button>)}</div>
+            <button className="role-continue" data-testid="button-clock-in" disabled={!activeRole} onClick={() => { setKioskStep('floor'); setFloorNotice(''); }}>Clock in as {activeRole || '—'} <ArrowLeft size={18} /></button>
+            <div className="demo-inline">Local demo role assignment only · not connected to staff authentication</div>
+          </div>
+          <aside className="role-side"><div className="role-side-mark"><BadgeCheck size={20} /><span>SHIFT READY</span></div><h2>One room.<br /><em>One good shift.</em></h2><p>Pick the role assigned to you today. You can change roles from the floor when needed.</p><button className="role-exit" data-testid="button-role-exit" onClick={signOutDemo}>Exit terminal <X size={16} /></button><div className="role-side-bottom">BELL POS <span>·</span> LOCAL DEMO</div></aside>
+        </div>
+      </section>}
+
+      {kioskStep === 'floor' && <>
       <aside className="sidebar">
         <div className="brand"><img src="/bell-mark.png" alt="Bell mark" data-testid="img-bell-mark" /><div className="brand-copy"><div className="brand-name">bell</div><div className="brand-tag">READY. SET. RING.</div></div></div>
         <div className="side-caption">SERVICE FLOOR</div>
-        <nav className="side-nav" aria-label="Service floor">
+          <nav className="side-nav" aria-label="Service floor">
           <button className={`nav-button ${screen === 'floor' ? 'active' : ''}`} data-testid="nav-floor" aria-current={screen === 'floor' ? 'page' : undefined} onClick={() => setScreen('floor')}><Utensils /><span className="nav-text">Floor & orders</span></button>
-          <button className="nav-button" data-testid="nav-activity" onClick={() => { setScreen('floor'); window.setTimeout(() => document.getElementById('recent-activity')?.scrollIntoView({ behavior: 'smooth' }), 30); }}><Activity /><span className="nav-text">Recent activity</span></button>
         </nav>
         <div className="side-bottom">
           <div className="service-card"><div className="service-indicator"><i className="live-dot" /> Demo service</div><div className="service-small">Sample orders only. No kitchen printer or live payment processor is connected.</div></div>
@@ -268,29 +377,29 @@ function Home() {
         </header>
 
         {screen === 'floor' && <>
-        <section className="page-heading">
-          <div><div className="eyebrow">Service floor&nbsp; / &nbsp;Demo</div><h1>Let’s keep the room moving.</h1><div className="page-subtitle">Tables, seats and tickets. Sample menu and demo prices.</div></div>
-          <div className="heading-actions"><button className="button" data-testid="button-quick-order" onClick={() => { setGuestCount(1); setQuickDialog(true); }}><ShoppingBag size={14} /> Quick order</button><button className="button primary" data-testid="button-open-table" onClick={() => { if (selectedTable && selectedTable.status !== 'occupied') setOpenDialog(true); else { const first = tables.find((table) => table.status === 'available'); if (first) chooseTable(first); else setNotice('Choose an available table to begin.'); } }}><Plus size={15} /> Open a table</button></div>
-        </section>
+        <header className="service-floor-header">
+          <div className="floor-terminal-ident"><span>TERMINAL 01</span><i /> <span>{demoStaff?.name} · {activeRole}</span></div>
+          <div className="floor-header-actions"><button className="theme-toggle" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-floor">{isDark ? <Sun size={17} /> : <Moon size={17} />}</button></div>
+        </header>
 
-        <section className="summary-row" aria-label="Live service summary">
-          <div className="metric"><div><div className="metric-label">Open tables</div><div className="metric-value" data-testid="value-open-tables">{data?.summary.openTables ?? '—'}</div></div><div className="metric-icon"><Utensils /></div></div>
-          <div className="metric"><div><div className="metric-label">Covers seated</div><div className="metric-value" data-testid="value-covers">{data?.summary.covers ?? '—'}</div></div><div className="metric-icon"><Users /></div></div>
-          <div className="metric"><div><div className="metric-label">Tickets sent</div><div className="metric-value" data-testid="value-tickets">{data?.summary.sentTickets ?? '—'}</div></div><div className="metric-icon"><ChefHat /></div></div>
-          <div className="metric"><div><div className="metric-label">Net sales</div><div className="metric-value" data-testid="value-net-sales">{data ? money(data.summary.netSalesCents) : '—'}</div></div><div className="metric-icon"><ReceiptText /></div></div>
-        </section>
+        {loadError && <div className="error-banner" role="alert">Bell couldn’t load the floor right now. <button className="button small" data-testid="button-retry" onClick={() => void bootstrap.refetch()}>Retry</button></div>}
+        {(notice || floorNotice) && <div className="status-message" role="status" data-testid="status-notice">{notice || floorNotice}</div>}
 
-        {loadError && <div className="error-banner" role="alert">Bell couldn’t load the floor right now. <button className="button small" data-testid="button-retry" onClick={() => { void bootstrap.refetch(); void activityQuery.refetch(); }}>Retry</button></div>}
-        {notice && <div className="status-message" role="status" data-testid="status-notice">{notice}</div>}
-
-        <section className="work-grid">
+        <section className="kiosk-floor-layout">
           <div className="panel floor-panel">
-            <div className="panel-head"><div><div className="panel-title">Dining room</div><div className="panel-subtitle">{tables.length} tables · Select a table to seat guests or pick up an order</div></div><div className="legend"><span><i /> Available</span><span><i className="occupied-dot" /> Seated</span><span><i className="reserved-dot" /> Reserved</span></div></div>
+            <div className="floor-map-titlebar"><strong>FLOOR PLAN · {section}</strong><div className="legend"><span><i /> Available</span><span><i className="occupied-dot" /> Seated</span><span><i className="reserved-dot" /> Reserved</span></div></div>
             <div className="panel-body">
               <div className="section-tabs">{sections.map((name) => <button key={name} className={`section-tab ${section === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}</div>
               {waiting ? <div className="floor-plan" aria-label="Loading floor plan"><div className="skeleton" /></div> : visibleTables.length === 0 ? <div className="order-empty">No tables in this section yet.</div> : <div className="floor-plan" data-testid="floor-plan" aria-label={`${section} visual floor plan`}><span className="floor-zone zone-upper">Window side</span><span className="floor-zone zone-lower">Main room</span>{visibleTables.map((table) => <button key={table.id} className={`floor-table ${table.shape} ${table.status} ${table.id === selectedTableId ? 'selected' : ''}`} style={{ left: `${table.x}%`, top: `${table.y}%` }} data-testid={`table-${table.id}`} aria-label={`${table.label}, ${table.status}, ${table.seats} seats`} onClick={() => chooseTable(table)}><span className="floor-table-label">{table.label}</span>{table.status === 'occupied' && <span className="floor-table-total">{table.totalCents ? money(table.totalCents) : ''}</span>}<span className="floor-table-meta">{table.status === 'occupied' ? `${table.guests ?? 0} guests · ${since(table.openSince)}` : `${table.seats} seats`}</span></button>)}</div>}
             </div>
           </div>
+
+          <aside className="floor-action-rail" aria-label="Floor quick actions">
+            <button className="floor-quick-action primary" data-testid="button-quick-order" onClick={() => { setGuestCount(1); setQuickDialog(true); }}><ShoppingBag size={19} /><span>Quick<br />order</span></button>
+            <button className="floor-quick-action" data-testid="button-open-table" onClick={openFirstAvailableTable}><Plus size={19} /><span>Open<br />table</span></button>
+            <button className="floor-quick-action" data-testid="button-change-role" onClick={() => { setActiveRole(''); setKioskStep('role'); }}><Users size={19} /><span>Change<br />role</span></button>
+            <button className="floor-quick-action danger" data-testid="button-lock-exit-rail" onClick={signOutDemo}><LockKeyhole size={19} /><span>Lock /<br />exit</span></button>
+          </aside>
 
           {/*
             <div className="panel-head"><div><div className="panel-title">Build an order</div><div className="panel-subtitle">Assign each item to its seat, then send the ticket.</div></div>{currentOrder && <button className="close-button" aria-label="Clear current order" data-testid="button-clear-order" onClick={clearOrderSelection}><X size={15} /></button>}</div>
@@ -310,10 +419,6 @@ function Home() {
           */}
         </section>
 
-        <section className="panel activity-panel" id="recent-activity">
-          <div className="panel-head"><div><div className="panel-title">On the floor</div><div className="panel-subtitle">A quick read on what’s moving right now.</div></div><Activity size={16} color="hsl(var(--muted-foreground))" /></div>
-          <div className="activity-list">{activityQuery.isLoading && !activity.length ? <div className="activity-item"><div className="skeleton" style={{ width: '100%' }} /></div> : activity.length ? activity.slice(0, 3).map((item) => <div className="activity-item" key={item.id} data-testid={`activity-${item.id}`}><div className="activity-icon">{iconFor(item.kind)}</div><div><div className="activity-label">{item.label}</div><div className="activity-detail">{item.detail}</div><div className="activity-time">{new Date(item.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div></div></div>) : <div className="activity-item"><div className="order-empty">No service activity yet.</div></div>}</div>
-        </section>
         </>}
 
         {screen === 'order' && currentOrder && <section className="order-screen" data-testid="order-entry-screen">
@@ -389,6 +494,7 @@ function Home() {
 
         {screen === 'order' && !currentOrder && <section className="order-loading-state" data-testid="order-loading">{tableOrderQuery.isError ? <><strong>Could not load this ticket.</strong><button className="button" data-testid="button-retry-order" onClick={() => void tableOrderQuery.refetch()}>Retry</button></> : <><div className="skeleton" /><span>Opening your ticket…</span></>}<button className="button" data-testid="button-back-loading-order" onClick={() => setScreen('floor')}>Back to floor</button></section>}
       </main>
+      </>}
 
       {openDialog && selectedTable && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpenDialog(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="seat-modal-title"><div className="dialog-head"><div><h2 id="seat-modal-title">Seat {selectedTable.label}</h2><div className="dialog-copy">How many guests are joining this table?</div></div><button className="close-button" data-testid="button-close-seat-dialog" onClick={() => setOpenDialog(false)} aria-label="Close"><X size={15} /></button></div><div className="guest-stepper"><button className="step-button" data-testid="button-guests-decrement" onClick={() => setGuestCount((count) => Math.max(1, count - 1))} aria-label="Remove a guest"><Minus size={14} /></button><div><div className="guest-number" data-testid="value-guest-count">{guestCount}</div><div className="eyebrow" style={{ textAlign: 'center' }}>Guests</div></div><button className="step-button" data-testid="button-guests-increment" onClick={() => setGuestCount((count) => Math.min(selectedTable.seats, count + 1))} aria-label="Add a guest"><Plus size={14} /></button></div><div className="dialog-copy">This table seats up to {selectedTable.seats}. Seats will be ready for individual ordering.</div><div className="dialog-actions"><button className="button" data-testid="button-cancel-open-table" onClick={() => setOpenDialog(false)}>Not now</button><button className="button primary" data-testid="button-confirm-open-table" onClick={openTable} disabled={openTableMutation.isPending}>{openTableMutation.isPending ? 'Opening…' : 'Seat guests'} <Check size={14} /></button></div></section></div>}
 

@@ -45,7 +45,10 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 - Brand: Bell. Slogan: “Ready. Set. Ring.” Do not add ™; name clearance has not been completed.
 - Use the supplied Bell mark and orange accent over charcoal, with both dark and light themes.
 - Keep table-service and quick-service POS in one product.
-- Keep the floor plan separate from order entry. After selecting a table or starting a quick order, show a dedicated full-screen order view with the ticket and seat sheet on the left and the menu taking roughly the right two-thirds; categories sit above the menu grid. Do not embed ticket entry in the floor dashboard.
+- Kiosk flow: Bell welcome screen → staff PIN/card sign-in → choose the role assigned for today → floor plan. Selecting a table or starting a quick order opens the dedicated full-screen order view.
+- Keep the floor screen focused on the map, sections, and working service actions. Do not add dashboard metrics, revenue summaries, recent activity, or admin navigation there.
+- Keep order entry separate from the floor plan: ticket and seat sheet on the left, menu taking roughly the right two-thirds, categories above the menu grid. Do not embed ticket entry in the floor view.
+- Until a staff-authentication and daily-role API exists, label any local PIN/card sign-in as demonstration-only; it is not production authentication.
 - Keep payments provider-agnostic; Stripe is the intended first processor, with NCR/Verifone as a possible later adapter.
 - The virtual payment terminal is simulation-only until a real payment integration is connected.
 
