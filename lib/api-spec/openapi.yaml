@@ -746,53 +746,6 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Message" }
-  /admin/tables:
-    post:
-      operationId: createPosTable
-      tags: [pos]
-      summary: Add a floor-plan table
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/AdminTableInput" }
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Message" }
-  /admin/tables/{tableId}:
-    post:
-      operationId: updatePosTable
-      tags: [pos]
-      summary: Update a floor-plan table
-      parameters:
-        - { in: path, name: tableId, required: true, schema: { type: string } }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/AdminTableInput" }
-      responses:
-        "200":
-          description: Updated
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Message" }
-  /admin/tables/{tableId}/delete:
-    post:
-      operationId: deletePosTable
-      tags: [pos]
-      summary: Remove an unused floor-plan table
-      parameters:
-        - { in: path, name: tableId, required: true, schema: { type: string } }
-      responses:
-        "200":
-          description: Removed
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Message" }
   /admin/checks:
     get:
       operationId: listClosedChecks
@@ -1255,8 +1208,80 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /office/floor-plan:
+    get:
+      operationId: getFloorPlan
+      tags: [pos]
+      summary: getFloorPlan
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FloorPlan" }
+    post:
+      operationId: saveFloorPlan
+      tags: [pos]
+      summary: saveFloorPlan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FloorPlan" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
 components:
   schemas:
+    FloorElement:
+      type: object
+      properties:
+        id: { type: string, maxLength: 60 }
+        kind: { type: string, enum: [wall, plant, torus, circle, rectangle, text] }
+        x: { type: number, minimum: 0, maximum: 100 }
+        y: { type: number, minimum: 0, maximum: 100 }
+        w: { type: number, minimum: 0.5, maximum: 48 }
+        h: { type: number, minimum: 0.5, maximum: 48 }
+        rotation: { type: integer, minimum: 0, maximum: 359 }
+        color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        label: { type: string, maxLength: 40 }
+        thickness: { type: number, minimum: 0.25, maximum: 12 }
+      required: [id, kind, x, y, w, h, rotation, color, label, thickness]
+    Floor:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string, minLength: 1, maxLength: 40 }
+        elements: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/FloorElement" } }
+      required: [id, name, elements]
+    PlanTable:
+      type: object
+      properties:
+        id: { type: string }
+        floorId: { type: string }
+        label: { type: string, minLength: 1, maxLength: 40 }
+        seats: { type: integer, minimum: 1, maximum: 20 }
+        shape: { type: string, enum: [round, square, rectangle] }
+        x: { type: integer, minimum: 0, maximum: 100 }
+        y: { type: integer, minimum: 0, maximum: 100 }
+        rotation: { type: integer, minimum: 0, maximum: 359 }
+        reserved: { type: boolean }
+      required: [id, floorId, label, seats, shape, x, y, rotation, reserved]
+    FloorPlan:
+      type: object
+      properties:
+        revision: { type: string }
+        floors: { type: array, minItems: 1, maxItems: 12, items: { $ref: "#/components/schemas/Floor" } }
+        tables: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/PlanTable" } }
+      required: [revision, floors, tables]
     NodeType:
       type: string
       enum: [terminal, kiosk, boh, kds]
@@ -1385,7 +1410,10 @@ components:
         servers:
           type: array
           items: { $ref: "#/components/schemas/ActiveServer" }
-      required: [tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders, servers]
+        floors:
+          type: array
+          items: { $ref: "#/components/schemas/Floor" }
+      required: [floors, tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders, servers]
     PosTable:
       type: object
       properties:
@@ -1410,7 +1438,9 @@ components:
           maximum: 100
         shape:
           type: string
-          enum: [round, square]
+          enum: [round, square, rectangle]
+        rotation:
+          type: integer
         guests:
           type: [integer, "null"]
         openSince:
@@ -1425,7 +1455,7 @@ components:
         locked: { type: boolean }
         heldCount:
           type: integer
-      required: [id, label, section, seats, status, x, y, shape, guests, openSince, totalCents, ownerName, groupId, ownerColor, mine, locked, heldCount]
+      required: [id, label, section, seats, status, x, y, shape, rotation, guests, openSince, totalCents, ownerName, groupId, ownerColor, mine, locked, heldCount]
     MenuItem:
       type: object
       properties:
@@ -1928,9 +1958,8 @@ components:
         staff: { type: array, items: { $ref: "#/components/schemas/StaffRecord" } }
         devices: { type: array, items: { $ref: "#/components/schemas/Device" } }
         jobs: { type: array, items: { $ref: "#/components/schemas/PrintJob" } }
-        tables: { type: array, items: { $ref: "#/components/schemas/PosTable" } }
         menuItems: { type: array, items: { $ref: "#/components/schemas/MenuItem" } }
-      required: [taxRateBps, staff, devices, jobs, tables, menuItems]
+      required: [taxRateBps, staff, devices, jobs, menuItems]
     AdminMenuItemInput:
       type: object
       properties:
@@ -1942,17 +1971,6 @@ components:
         available: { type: boolean }
         modifierGroups: { type: array, items: { $ref: "#/components/schemas/MenuModifierGroup" } }
       required: [name, category, description, priceCents, station, available, modifierGroups]
-    AdminTableInput:
-      type: object
-      properties:
-        label: { type: string, minLength: 1, maxLength: 40 }
-        section: { type: string, minLength: 1, maxLength: 40 }
-        seats: { type: integer, minimum: 1, maximum: 20 }
-        x: { type: integer, minimum: 0, maximum: 100 }
-        y: { type: integer, minimum: 0, maximum: 100 }
-        shape: { type: string, enum: [round, square] }
-        status: { type: string, enum: [available, reserved] }
-      required: [label, section, seats, x, y, shape, status]
     StaffInput:
       type: object
       properties:

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ActiveServer } from './activeServer';
+import type { Floor } from './floor';
 import type { MenuItem } from './menuItem';
 import type { PosActivity } from './posActivity';
 import type { PosOrder } from './posOrder';
@@ -22,4 +23,5 @@ export interface PosBootstrap {
   recentActivity: PosActivity[];
   quickOrders: PosOrder[];
   servers: ActiveServer[];
+  floors: Floor[];
 }

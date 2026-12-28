@@ -7,8 +7,7 @@ import NotFound from '@/pages/not-found';
 import {
   ArrowLeft, BadgeCheck, Banknote, Check, ChefHat, ChevronDown, Clock3, CreditCard, ArrowRightLeft, Eye, Gift, Heart, Link2,
   LockKeyhole, LogOut, Minus, Moon, Plus, Printer, Radio, ReceiptText, Search, ShoppingBag, Sun, Trash2,
-  Unlink, Utensils, Users, X,
-} from 'lucide-react';
+  Unlink, Utensils, Users, X, PencilRuler } from 'lucide-react';
 import {
   getGetPosBootstrapQueryKey, getGetTableOrderQueryKey,
   useAddPosOrderItem, useCreateQuickOrder, useGetPosBootstrap, useGetTableOrder,
@@ -33,6 +32,8 @@ import { downloadReport } from '@/report-pdf';
 import { ReportSummaryView } from '@/report-summary';
 import Kitchen from '@/kitchen';
 import Office from '@/office';
+import { FloorDesigner } from '@/floor-designer';
+import { ElementArt, elementStyle, FloorStage, tableStyle } from '@/floor';
 import { NodeHeartbeat, PairUnit, useNode } from '@/node';
 import { seatsOwing, splitCents } from '@workspace/db/split';
 import { TicketLines } from '@/ticket-lines';
@@ -151,10 +152,10 @@ function Home() {
   const [receiptPrintMessage, setReceiptPrintMessage] = useState('');
   const [tipPct, setTipPct] = useState(18);
   const [category, setCategory] = useKept('category', 'All items');
-  const [section, setSection] = useKept('section', 'All sections');
+  const [section, setSection] = useKept('section', '');
   const [notice, setNotice] = useState('');
   const [menuSearch, setMenuSearch] = useState('');
-  const [screen, setScreen] = useKept<'floor' | 'order'>('screen', 'floor');
+  const [screen, setScreen] = useKept<'floor' | 'order' | 'design'>('screen', 'floor');
   const [openLineId, setOpenLineId] = useState<string | null>(null);
   const duplicateMutation = useDuplicateOrderItem();
   const [pin, setPin] = useState('');
@@ -184,9 +185,12 @@ function Home() {
   const snapshot = quickOrderId ? quickOrderQuery.data : tableOrderQuery.data;
   const currentOrder = snapshot?.order ?? null;
   const orderItems = snapshot?.items ?? [];
-  const sections = useMemo(() => ['All sections', ...new Set(tables.map((table) => table.section))], [tables]);
+  const floors = data?.floors ?? [];
+  const sections = floors.map((floor) => floor.name);
   const categories = ['All items', ...(data?.categories ?? [])];
-  const visibleTables = tables.filter((table) => section === 'All sections' || table.section === section);
+  // The first floor when nothing, or a floor that no longer exists, was chosen.
+  const activeFloor = floors.find((floor) => floor.name === section) ?? floors[0];
+  const visibleTables = tables.filter((table) => table.section === activeFloor?.name);
   const groupIds = [...new Set(tables.flatMap((table) => table.groupId ?? []))].sort();
   const tableGroupNumbers = new Map<string, number>(tables.flatMap((table) => table.groupId ? [[table.id, groupIds.indexOf(table.groupId) + 1] as [string, number]] : []));
   const selectedGroupTableIdSet = new Set(selectedGroupTableIds);
@@ -532,7 +536,7 @@ function Home() {
       setFloorNotice('No tables are attached yet. Use Attach tables first.');
       return;
     }
-    if (quickTab) setSection('All sections');
+    if (quickTab) setSection('');
     setTableSelectionMode(mode);
     setSelectedGroupTableIds([]);
     setFloorNotice('');
@@ -810,10 +814,10 @@ function Home() {
 
         <section className="kiosk-floor-layout">
           <div className="panel floor-panel">
-            <div className="floor-map-titlebar"><strong>FLOOR PLAN &amp; QUICK ORDERS · {quickTab ? 'Quick orders' : section}</strong></div>
+            <div className="floor-map-titlebar"><strong>FLOOR PLAN &amp; QUICK ORDERS · {quickTab ? 'Quick orders' : activeFloor?.name}</strong></div>
             <div className="panel-body">
               <div className="floor-section-toolbar">
-                <div className="section-tabs" role="group" aria-label="Floor plan sections">{sections.map((name) => <button key={name} className={`section-tab ${section === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}<button className={`section-tab quick-tab ${quickTab ? 'active' : ''}`} data-testid="filter-quick-orders" onClick={() => { cancelTableSelection(); setSection(QUICK_TAB); }}>{quickHeld > 0 && <HeldAlert count={quickHeld} />} Quick orders{quickOrders.length > 0 && ` · ${quickOrders.length}`}</button></div>
+                <div className="section-tabs" role="group" aria-label="Floor plan sections">{sections.map((name) => <button key={name} className={`section-tab ${!quickTab && activeFloor?.name === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}<button className={`section-tab quick-tab ${quickTab ? 'active' : ''}`} data-testid="filter-quick-orders" onClick={() => { cancelTableSelection(); setSection(QUICK_TAB); }}>{quickHeld > 0 && <HeldAlert count={quickHeld} />} Quick orders{quickOrders.length > 0 && ` · ${quickOrders.length}`}</button></div>
                 {!quickTab && <div className="legend floor-section-legend" aria-label="Table status legend"><span><i /> Available</span>{(data?.servers ?? []).map((server) => <span key={server.color} data-testid="legend-server"><i style={{ background: serverColor(server.color) }} /> {server.name}</span>)}<span><i className="reserved-dot" /> Reserved</span></div>}
               </div>
               {tableSelectionMode && <div className="floor-table-selection-bar" data-testid="table-selection-banner">
@@ -840,9 +844,8 @@ function Home() {
                     <td className="quick-due">{money(order.balanceCents)}</td>
                   </tr>)}</tbody>
                 </table>}
-              </div> : waiting ? <div className="floor-plan" aria-label="Loading floor plan"><div className="skeleton" /></div> : visibleTables.length === 0 ? <div className="order-empty">No tables in this section yet.</div> : <div className="floor-plan" data-testid="floor-plan" aria-label={`${section} visual floor plan`}>
-                <span className="floor-zone zone-upper">Window side</span>
-                <span className="floor-zone zone-lower">Main room</span>
+              </div> : waiting ? <div className="floor-plan" aria-label="Loading floor plan"><div className="skeleton" /></div> : !activeFloor || (visibleTables.length === 0 && activeFloor.elements.length === 0) ? <div className="order-empty">No tables on this floor yet.</div> : <FloorStage testId="floor-plan" label={`${activeFloor.name} visual floor plan`}>
+                {activeFloor.elements.map((element) => <div key={element.id} className="floor-element" style={elementStyle(element)} aria-hidden="true"><ElementArt element={element} /></div>)}
                 {visibleTables.map((table) => {
                   const groupNumber = tableGroupNumbers.get(table.id);
                   const isGroupSelected = selectedGroupTableIdSet.has(table.id);
@@ -857,20 +860,20 @@ function Home() {
                   return <button
                     key={table.id}
                     className={`floor-table ${table.shape} ${table.status} view-${floorTableView} ${tableSelectionMode === 'detach' && !groupNumber ? 'unselectable' : ''} ${table.id === selectedTableId ? 'selected' : ''} ${isGroupSelected ? 'multi-selected' : ''} ${groupNumber ? 'grouped' : ''} ${table.ownerColor !== null ? 'server-colored' : ''}`}
-                    style={{ left: `${table.x}%`, top: `${table.y}%`, ...(table.ownerColor !== null ? { '--server': serverColor(table.ownerColor) } : {}) } as CSSProperties}
+                    style={{ ...tableStyle(table), ...(table.ownerColor !== null ? { '--server': serverColor(table.ownerColor) } : {}) } as CSSProperties}
                     data-testid={`table-${table.id}`}
                     aria-label={`${table.label}, ${table.status}${displayLabel === table.label ? '' : `, ${displayLabel}`}${table.ownerName ? `, server ${table.ownerName}` : ''}${table.locked ? ', locked' : ''}${table.heldCount ? `, ${table.heldCount} on hold` : ''}${groupNumber ? `, attached group ${groupNumber}` : ''}`}
                     aria-pressed={tableSelectionMode ? isGroupSelected : undefined}
                     title={tableSelectionMode ? `Select ${table.label} for ${tableSelectionMode === 'attach' ? 'attachment' : 'detachment'}` : groupNumber ? `Attached group ${groupNumber}` : undefined}
                     onClick={() => handleFloorTableClick(table)}
                   >
-                    <span className="floor-table-label">{table.locked && <LockKeyhole size={11} aria-hidden="true" />} {displayLabel}</span>
+                    <span className="floor-face"><span className="floor-table-label">{table.locked && <LockKeyhole size={11} aria-hidden="true" />} {displayLabel}</span></span>
                     {isGroupSelected && <span className="floor-table-check" aria-hidden="true"><Check size={15} strokeWidth={3.5} /></span>}
                     {groupNumber && <span className="floor-table-group-badge">G{groupNumber}</span>}
                     {table.heldCount > 0 && <HeldAlert count={table.heldCount} />}
                   </button>;
                 })}
-              </div>}
+              </FloorStage>}
             </div>
           </div>
 
@@ -883,6 +886,7 @@ function Home() {
             <button className="floor-quick-action" data-testid="button-loyalty-lookup" onClick={() => { setNotice(''); setFloorNotice('Loyalty lookup is not connected yet.'); }}><Heart size={19} /><span>Loyalty<br />lookup</span></button>
             <button className="floor-quick-action" data-testid="button-table-transfer" onClick={openTransfer}><ArrowRightLeft size={19} /><span>Table<br />transfer</span></button>
             <button className="floor-quick-action" data-testid="button-change-role" onClick={beginRoleChange}><Users size={19} /><span>Change<br />role</span></button>
+            {staff?.isManager && <button className="floor-quick-action" data-testid="button-floor-design" onClick={() => { cancelTableSelection(); setScreen('design'); }}><PencilRuler size={19} /><span>Floor<br />design</span></button>}
             {staff?.isManager && <button className="floor-quick-action" data-testid="button-manage" onClick={() => setManagerOpen(true)}><BadgeCheck size={19} /><span>Manage<br />store</span></button>}
             <button className="floor-quick-action" data-testid="button-clock-out" onClick={beginClockOut}><LogOut size={19} /><span>Clock<br />out</span></button>
             <button className="floor-quick-action danger" data-testid="button-lock-exit-rail" onClick={lockTerminal}><LockKeyhole size={19} /><span>Lock /<br />exit</span></button>
@@ -891,6 +895,8 @@ function Home() {
         </section>
 
         </>}
+
+        {screen === 'design' && staff?.isManager && <div className="design-page"><FloorDesigner startFloor={activeFloor?.name} onBack={() => setScreen('floor')} /></div>}
 
         {screen === 'order' && currentOrder && <section className="order-screen" data-testid="order-entry-screen">
           <header className="order-screen-head">

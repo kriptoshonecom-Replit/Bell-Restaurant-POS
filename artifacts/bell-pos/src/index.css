@@ -291,8 +291,6 @@ button { cursor: pointer; }
 .section-tabs { gap:7px; overflow:auto; scrollbar-width:none; }
 .section-tab { flex:none; min-width:96px; padding:0 15px 12px; font-size:11px; }
 .floor-plan { height:430px; min-height:340px; position:relative; overflow:hidden; border:1px solid hsl(var(--border)); border-radius:15px; background-color:hsl(var(--background)); background-image:radial-gradient(hsl(var(--muted-foreground) / .2) .8px,transparent .8px); background-size:20px 20px; }
-.floor-zone { position:absolute;z-index:1;font:10px var(--app-font-mono);letter-spacing:.1em;text-transform:uppercase;color:hsl(var(--muted-foreground));background:hsl(var(--card));padding:4px 8px;border-radius:5px; }
-.floor-zone.zone-upper { top:15px;left:18px; }.floor-zone.zone-lower { bottom:14px;right:18px; }
 .floor-table { position:absolute;z-index:2;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:90px;height:78px;padding:8px 5px;border:2px solid hsl(var(--border));color:hsl(var(--foreground));background:hsl(var(--card));box-shadow:0 4px 12px rgba(32,27,20,.12);transition:transform .15s,border-color .15s,background .15s;touch-action:manipulation; }
 .floor-table.round { border-radius:50%;width:84px;height:84px; }.floor-table.square { border-radius:17px; }
 .floor-table:hover { transform:translate(-50%,-50%) scale(1.055); }
@@ -435,7 +433,7 @@ button { cursor: pointer; }
 .kiosk-shell .work-grid { display:block;margin:0; }.kiosk-shell .floor-panel { border:0;border-radius:0;background:transparent;overflow:visible; }.kiosk-shell .floor-panel .panel-head { padding:6px 0 13px;border:0; }.kiosk-shell .floor-panel .panel-title { font-size:16px; }.kiosk-shell .floor-panel .panel-subtitle { color:hsl(var(--muted-foreground)); }.kiosk-shell .floor-panel .panel-body { padding:0; }
 .kiosk-shell .section-tabs { border:0;margin:0 0 11px;gap:6px; }.kiosk-shell .section-tab { min-height:46px;padding:0 20px;border:1px solid hsl(var(--border));border-radius:7px;background:hsl(var(--card));color:hsl(var(--muted-foreground));font-size:12px; }.kiosk-shell .section-tab.active { color:hsl(var(--primary-foreground));background:hsl(var(--primary));border-color:hsl(var(--primary)); }.kiosk-shell .section-tab.active:after { display:none; }
 .kiosk-shell .floor-plan { height:min(62vh,640px);min-height:420px;border:1px solid hsl(var(--border));border-radius:10px;background-color:hsl(var(--background));background-image:radial-gradient(var(--kiosk-plan-dot) .85px,transparent .85px);background-size:18px 18px; }
-.kiosk-shell .floor-zone { background:hsl(var(--background));color:hsl(var(--muted-foreground)); }.kiosk-shell .floor-table { min-width:90px;min-height:76px;border-radius:10px;border-width:2px;background:hsl(var(--card));box-shadow:0 5px 14px rgba(32,27,20,.12); }.kiosk-shell .floor-table.round { border-radius:50%; }.kiosk-shell .floor-table.available { border-color:var(--kiosk-available-border);background:var(--kiosk-available-bg); }.kiosk-shell .floor-table.occupied { border-color:var(--kiosk-occupied-border);background:var(--kiosk-occupied-bg); }.kiosk-shell .floor-table.reserved { border-color:var(--kiosk-reserved-border);background:hsl(var(--muted)); }.kiosk-shell .floor-table-label { font-size:15px; }.kiosk-shell .floor-table-meta { color:hsl(var(--muted-foreground)); }.kiosk-shell .legend { color:hsl(var(--muted-foreground)); }
+.kiosk-shell .floor-table { min-width:90px;min-height:76px;border-radius:10px;border-width:2px;background:hsl(var(--card));box-shadow:0 5px 14px rgba(32,27,20,.12); }.kiosk-shell .floor-table.round { border-radius:50%; }.kiosk-shell .floor-table.available { border-color:var(--kiosk-available-border);background:var(--kiosk-available-bg); }.kiosk-shell .floor-table.occupied { border-color:var(--kiosk-occupied-border);background:var(--kiosk-occupied-bg); }.kiosk-shell .floor-table.reserved { border-color:var(--kiosk-reserved-border);background:hsl(var(--muted)); }.kiosk-shell .floor-table-label { font-size:15px; }.kiosk-shell .floor-table-meta { color:hsl(var(--muted-foreground)); }.kiosk-shell .legend { color:hsl(var(--muted-foreground)); }
 .kiosk-shell .floor-table.view-amount .floor-table-label { font-size:14px; }
 .kiosk-shell .floor-table.view-server .floor-table-label { max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px; }
 .kiosk-shell .status-message { color:var(--kiosk-good-fg);background:var(--kiosk-good-bg);border:1px solid var(--kiosk-good-border); }
@@ -822,9 +820,9 @@ button { cursor: pointer; }
 }
 
 /* Table selection for attach/detach: specificity must beat the .kiosk-shell table status styles. */
-.kiosk-shell .floor-plan .floor-table.multi-selected { border:4px solid #38a8ff;background:#1769aa;color:#fff;box-shadow:0 0 0 4px rgba(56,168,255,.4),0 0 24px 8px rgba(56,168,255,.7); }
-.kiosk-shell .floor-plan .floor-table.multi-selected .floor-table-meta { color:#fff; }
-.kiosk-shell .floor-plan .floor-table.unselectable { opacity:.35; }
+.kiosk-shell .floor-stage .floor-table.multi-selected { border:4px solid #38a8ff;background:#1769aa;color:#fff;box-shadow:0 0 0 4px rgba(56,168,255,.4),0 0 24px 8px rgba(56,168,255,.7); }
+.kiosk-shell .floor-stage .floor-table.multi-selected .floor-table-meta { color:#fff; }
+.kiosk-shell .floor-stage .floor-table.unselectable { opacity:.35; }
 .floor-table-check { position:absolute;top:-10px;left:-8px;display:grid;place-items:center;width:24px;height:24px;border:2px solid #fff;border-radius:50%;background:#1769aa;color:#fff; }
 
 .pin-pad-screen { display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px 0;padding:18px;border:6px solid hsl(var(--border));border-radius:14px;background:hsl(var(--background));text-align:center; }
@@ -893,8 +891,8 @@ button { cursor: pointer; }
 .pay-items .modifier-option:disabled { opacity:.5; }
 
 /* Each server's tables carry their color */
-.floor-plan .floor-table.server-colored { background:var(--server); border-color:var(--server); color:#211d1a; }
-.floor-plan .floor-table.server-colored.multi-selected { border-color:#3b82f6; }
+.floor-stage .floor-table.server-colored { background:var(--server); border-color:var(--server); color:#211d1a; }
+.floor-stage .floor-table.server-colored.multi-selected { border-color:#3b82f6; }
 
 /* Already paid: dimmed, with a pill that stays readable */
 .ticket-row.paid .ticket-row-name,.ticket-row.paid .ticket-row-price,.ticket-row.paid .ticket-row-detail,

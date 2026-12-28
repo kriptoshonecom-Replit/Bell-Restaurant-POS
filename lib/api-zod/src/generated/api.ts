@@ -28,6 +28,34 @@ export const getPosBootstrapResponseTablesItemYMax = 100;
 
 export const getPosBootstrapResponseMenuItemsItemModifierGroupsItemOptionsItemPriceCentsMin = 0;
 
+export const getPosBootstrapResponseFloorsItemNameMin = 1;
+export const getPosBootstrapResponseFloorsItemNameMax = 40;
+
+export const getPosBootstrapResponseFloorsItemElementsItemIdMax = 60;
+
+export const getPosBootstrapResponseFloorsItemElementsItemXMin = 0;
+export const getPosBootstrapResponseFloorsItemElementsItemXMax = 100;
+
+export const getPosBootstrapResponseFloorsItemElementsItemYMin = 0;
+export const getPosBootstrapResponseFloorsItemElementsItemYMax = 100;
+
+export const getPosBootstrapResponseFloorsItemElementsItemWMin = 0.5;
+export const getPosBootstrapResponseFloorsItemElementsItemWMax = 48;
+
+export const getPosBootstrapResponseFloorsItemElementsItemHMin = 0.5;
+export const getPosBootstrapResponseFloorsItemElementsItemHMax = 48;
+
+export const getPosBootstrapResponseFloorsItemElementsItemRotationMin = 0;
+export const getPosBootstrapResponseFloorsItemElementsItemRotationMax = 359;
+
+export const getPosBootstrapResponseFloorsItemElementsItemColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getPosBootstrapResponseFloorsItemElementsItemLabelMax = 40;
+
+export const getPosBootstrapResponseFloorsItemElementsItemThicknessMin = 0.25;
+export const getPosBootstrapResponseFloorsItemElementsItemThicknessMax = 12;
+
+export const getPosBootstrapResponseFloorsItemElementsMax = 200;
+
 
 
 export const GetPosBootstrapResponse = zod.object({
@@ -39,7 +67,8 @@ export const GetPosBootstrapResponse = zod.object({
   "status": zod.enum(['available', 'occupied', 'reserved']),
   "x": zod.int().min(getPosBootstrapResponseTablesItemXMin).max(getPosBootstrapResponseTablesItemXMax),
   "y": zod.int().min(getPosBootstrapResponseTablesItemYMin).max(getPosBootstrapResponseTablesItemYMax),
-  "shape": zod.enum(['round', 'square']),
+  "shape": zod.enum(['round', 'square', 'rectangle']),
+  "rotation": zod.int(),
   "guests": zod.int().nullable(),
   "openSince": zod.coerce.date().nullable(),
   "totalCents": zod.int(),
@@ -118,6 +147,22 @@ export const GetPosBootstrapResponse = zod.object({
   "servers": zod.array(zod.object({
   "name": zod.string(),
   "color": zod.int()
+})),
+  "floors": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string().min(getPosBootstrapResponseFloorsItemNameMin).max(getPosBootstrapResponseFloorsItemNameMax),
+  "elements": zod.array(zod.object({
+  "id": zod.string().max(getPosBootstrapResponseFloorsItemElementsItemIdMax),
+  "kind": zod.enum(['wall', 'plant', 'torus', 'circle', 'rectangle', 'text']),
+  "x": zod.number().min(getPosBootstrapResponseFloorsItemElementsItemXMin).max(getPosBootstrapResponseFloorsItemElementsItemXMax),
+  "y": zod.number().min(getPosBootstrapResponseFloorsItemElementsItemYMin).max(getPosBootstrapResponseFloorsItemElementsItemYMax),
+  "w": zod.number().min(getPosBootstrapResponseFloorsItemElementsItemWMin).max(getPosBootstrapResponseFloorsItemElementsItemWMax),
+  "h": zod.number().min(getPosBootstrapResponseFloorsItemElementsItemHMin).max(getPosBootstrapResponseFloorsItemElementsItemHMax),
+  "rotation": zod.int().min(getPosBootstrapResponseFloorsItemElementsItemRotationMin).max(getPosBootstrapResponseFloorsItemElementsItemRotationMax),
+  "color": zod.string().regex(getPosBootstrapResponseFloorsItemElementsItemColorRegExp),
+  "label": zod.string().max(getPosBootstrapResponseFloorsItemElementsItemLabelMax),
+  "thickness": zod.number().min(getPosBootstrapResponseFloorsItemElementsItemThicknessMin).max(getPosBootstrapResponseFloorsItemElementsItemThicknessMax)
+})).max(getPosBootstrapResponseFloorsItemElementsMax)
 }))
 })
 
@@ -928,12 +973,6 @@ export const BumpKitchenItemsResponse = zod.object({
 /**
  * @summary getAdminOverview
  */
-export const getAdminOverviewResponseTablesItemXMin = 0;
-export const getAdminOverviewResponseTablesItemXMax = 100;
-
-export const getAdminOverviewResponseTablesItemYMin = 0;
-export const getAdminOverviewResponseTablesItemYMax = 100;
-
 export const getAdminOverviewResponseMenuItemsItemModifierGroupsItemOptionsItemPriceCentsMin = 0;
 
 
@@ -961,25 +1000,6 @@ export const GetAdminOverviewResponse = zod.object({
   "body": zod.string(),
   "status": zod.string(),
   "createdAt": zod.coerce.date()
-})),
-  "tables": zod.array(zod.object({
-  "id": zod.string(),
-  "label": zod.string(),
-  "section": zod.string(),
-  "seats": zod.int(),
-  "status": zod.enum(['available', 'occupied', 'reserved']),
-  "x": zod.int().min(getAdminOverviewResponseTablesItemXMin).max(getAdminOverviewResponseTablesItemXMax),
-  "y": zod.int().min(getAdminOverviewResponseTablesItemYMin).max(getAdminOverviewResponseTablesItemYMax),
-  "shape": zod.enum(['round', 'square']),
-  "guests": zod.int().nullable(),
-  "openSince": zod.coerce.date().nullable(),
-  "totalCents": zod.int(),
-  "ownerName": zod.string().nullable(),
-  "groupId": zod.string().nullable(),
-  "ownerColor": zod.int().nullable(),
-  "mine": zod.boolean(),
-  "locked": zod.boolean(),
-  "heldCount": zod.int()
 })),
   "menuItems": zod.array(zod.object({
   "id": zod.string(),
@@ -1115,92 +1135,6 @@ export const SetMenuItemActiveBody = zod.object({
 })
 
 export const SetMenuItemActiveResponse = zod.object({
-  "message": zod.string()
-})
-
-
-/**
- * @summary Add a floor-plan table
- */
-export const createPosTableBodyLabelMin = 1;
-export const createPosTableBodyLabelMax = 40;
-
-export const createPosTableBodySectionMin = 1;
-export const createPosTableBodySectionMax = 40;
-
-export const createPosTableBodySeatsMin = 1;
-export const createPosTableBodySeatsMax = 20;
-
-export const createPosTableBodyXMin = 0;
-export const createPosTableBodyXMax = 100;
-
-export const createPosTableBodyYMin = 0;
-export const createPosTableBodyYMax = 100;
-
-
-
-export const CreatePosTableBody = zod.object({
-  "label": zod.string().min(createPosTableBodyLabelMin).max(createPosTableBodyLabelMax),
-  "section": zod.string().min(createPosTableBodySectionMin).max(createPosTableBodySectionMax),
-  "seats": zod.int().min(createPosTableBodySeatsMin).max(createPosTableBodySeatsMax),
-  "x": zod.int().min(createPosTableBodyXMin).max(createPosTableBodyXMax),
-  "y": zod.int().min(createPosTableBodyYMin).max(createPosTableBodyYMax),
-  "shape": zod.enum(['round', 'square']),
-  "status": zod.enum(['available', 'reserved'])
-})
-
-export const CreatePosTableResponse = zod.object({
-  "message": zod.string()
-})
-
-
-/**
- * @summary Update a floor-plan table
- */
-export const UpdatePosTableParams = zod.object({
-  "tableId": zod.coerce.string()
-})
-
-export const updatePosTableBodyLabelMin = 1;
-export const updatePosTableBodyLabelMax = 40;
-
-export const updatePosTableBodySectionMin = 1;
-export const updatePosTableBodySectionMax = 40;
-
-export const updatePosTableBodySeatsMin = 1;
-export const updatePosTableBodySeatsMax = 20;
-
-export const updatePosTableBodyXMin = 0;
-export const updatePosTableBodyXMax = 100;
-
-export const updatePosTableBodyYMin = 0;
-export const updatePosTableBodyYMax = 100;
-
-
-
-export const UpdatePosTableBody = zod.object({
-  "label": zod.string().min(updatePosTableBodyLabelMin).max(updatePosTableBodyLabelMax),
-  "section": zod.string().min(updatePosTableBodySectionMin).max(updatePosTableBodySectionMax),
-  "seats": zod.int().min(updatePosTableBodySeatsMin).max(updatePosTableBodySeatsMax),
-  "x": zod.int().min(updatePosTableBodyXMin).max(updatePosTableBodyXMax),
-  "y": zod.int().min(updatePosTableBodyYMin).max(updatePosTableBodyYMax),
-  "shape": zod.enum(['round', 'square']),
-  "status": zod.enum(['available', 'reserved'])
-})
-
-export const UpdatePosTableResponse = zod.object({
-  "message": zod.string()
-})
-
-
-/**
- * @summary Remove an unused floor-plan table
- */
-export const DeletePosTableParams = zod.object({
-  "tableId": zod.coerce.string()
-})
-
-export const DeletePosTableResponse = zod.object({
   "message": zod.string()
 })
 
@@ -1639,6 +1573,180 @@ export const NodeHeartbeatResponse = zod.object({
   "name": zod.string(),
   "type": zod.enum(['terminal', 'kiosk', 'boh', 'kds']),
   "storeName": zod.string()
+})
+
+
+/**
+ * @summary getFloorPlan
+ */
+export const getFloorPlanResponseFloorsItemNameMin = 1;
+export const getFloorPlanResponseFloorsItemNameMax = 40;
+
+export const getFloorPlanResponseFloorsItemElementsItemIdMax = 60;
+
+export const getFloorPlanResponseFloorsItemElementsItemXMin = 0;
+export const getFloorPlanResponseFloorsItemElementsItemXMax = 100;
+
+export const getFloorPlanResponseFloorsItemElementsItemYMin = 0;
+export const getFloorPlanResponseFloorsItemElementsItemYMax = 100;
+
+export const getFloorPlanResponseFloorsItemElementsItemWMin = 0.5;
+export const getFloorPlanResponseFloorsItemElementsItemWMax = 48;
+
+export const getFloorPlanResponseFloorsItemElementsItemHMin = 0.5;
+export const getFloorPlanResponseFloorsItemElementsItemHMax = 48;
+
+export const getFloorPlanResponseFloorsItemElementsItemRotationMin = 0;
+export const getFloorPlanResponseFloorsItemElementsItemRotationMax = 359;
+
+export const getFloorPlanResponseFloorsItemElementsItemColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getFloorPlanResponseFloorsItemElementsItemLabelMax = 40;
+
+export const getFloorPlanResponseFloorsItemElementsItemThicknessMin = 0.25;
+export const getFloorPlanResponseFloorsItemElementsItemThicknessMax = 12;
+
+export const getFloorPlanResponseFloorsItemElementsMax = 200;
+
+export const getFloorPlanResponseFloorsMin = 1;
+export const getFloorPlanResponseFloorsMax = 12;
+
+export const getFloorPlanResponseTablesItemLabelMin = 1;
+export const getFloorPlanResponseTablesItemLabelMax = 40;
+
+export const getFloorPlanResponseTablesItemSeatsMin = 1;
+export const getFloorPlanResponseTablesItemSeatsMax = 20;
+
+export const getFloorPlanResponseTablesItemXMin = 0;
+export const getFloorPlanResponseTablesItemXMax = 100;
+
+export const getFloorPlanResponseTablesItemYMin = 0;
+export const getFloorPlanResponseTablesItemYMax = 100;
+
+export const getFloorPlanResponseTablesItemRotationMin = 0;
+export const getFloorPlanResponseTablesItemRotationMax = 359;
+
+export const getFloorPlanResponseTablesMax = 200;
+
+
+
+export const GetFloorPlanResponse = zod.object({
+  "revision": zod.string(),
+  "floors": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string().min(getFloorPlanResponseFloorsItemNameMin).max(getFloorPlanResponseFloorsItemNameMax),
+  "elements": zod.array(zod.object({
+  "id": zod.string().max(getFloorPlanResponseFloorsItemElementsItemIdMax),
+  "kind": zod.enum(['wall', 'plant', 'torus', 'circle', 'rectangle', 'text']),
+  "x": zod.number().min(getFloorPlanResponseFloorsItemElementsItemXMin).max(getFloorPlanResponseFloorsItemElementsItemXMax),
+  "y": zod.number().min(getFloorPlanResponseFloorsItemElementsItemYMin).max(getFloorPlanResponseFloorsItemElementsItemYMax),
+  "w": zod.number().min(getFloorPlanResponseFloorsItemElementsItemWMin).max(getFloorPlanResponseFloorsItemElementsItemWMax),
+  "h": zod.number().min(getFloorPlanResponseFloorsItemElementsItemHMin).max(getFloorPlanResponseFloorsItemElementsItemHMax),
+  "rotation": zod.int().min(getFloorPlanResponseFloorsItemElementsItemRotationMin).max(getFloorPlanResponseFloorsItemElementsItemRotationMax),
+  "color": zod.string().regex(getFloorPlanResponseFloorsItemElementsItemColorRegExp),
+  "label": zod.string().max(getFloorPlanResponseFloorsItemElementsItemLabelMax),
+  "thickness": zod.number().min(getFloorPlanResponseFloorsItemElementsItemThicknessMin).max(getFloorPlanResponseFloorsItemElementsItemThicknessMax)
+})).max(getFloorPlanResponseFloorsItemElementsMax)
+})).min(getFloorPlanResponseFloorsMin).max(getFloorPlanResponseFloorsMax),
+  "tables": zod.array(zod.object({
+  "id": zod.string(),
+  "floorId": zod.string(),
+  "label": zod.string().min(getFloorPlanResponseTablesItemLabelMin).max(getFloorPlanResponseTablesItemLabelMax),
+  "seats": zod.int().min(getFloorPlanResponseTablesItemSeatsMin).max(getFloorPlanResponseTablesItemSeatsMax),
+  "shape": zod.enum(['round', 'square', 'rectangle']),
+  "x": zod.int().min(getFloorPlanResponseTablesItemXMin).max(getFloorPlanResponseTablesItemXMax),
+  "y": zod.int().min(getFloorPlanResponseTablesItemYMin).max(getFloorPlanResponseTablesItemYMax),
+  "rotation": zod.int().min(getFloorPlanResponseTablesItemRotationMin).max(getFloorPlanResponseTablesItemRotationMax),
+  "reserved": zod.boolean()
+})).max(getFloorPlanResponseTablesMax)
+})
+
+
+/**
+ * @summary saveFloorPlan
+ */
+export const saveFloorPlanBodyFloorsItemNameMin = 1;
+export const saveFloorPlanBodyFloorsItemNameMax = 40;
+
+export const saveFloorPlanBodyFloorsItemElementsItemIdMax = 60;
+
+export const saveFloorPlanBodyFloorsItemElementsItemXMin = 0;
+export const saveFloorPlanBodyFloorsItemElementsItemXMax = 100;
+
+export const saveFloorPlanBodyFloorsItemElementsItemYMin = 0;
+export const saveFloorPlanBodyFloorsItemElementsItemYMax = 100;
+
+export const saveFloorPlanBodyFloorsItemElementsItemWMin = 0.5;
+export const saveFloorPlanBodyFloorsItemElementsItemWMax = 48;
+
+export const saveFloorPlanBodyFloorsItemElementsItemHMin = 0.5;
+export const saveFloorPlanBodyFloorsItemElementsItemHMax = 48;
+
+export const saveFloorPlanBodyFloorsItemElementsItemRotationMin = 0;
+export const saveFloorPlanBodyFloorsItemElementsItemRotationMax = 359;
+
+export const saveFloorPlanBodyFloorsItemElementsItemColorRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const saveFloorPlanBodyFloorsItemElementsItemLabelMax = 40;
+
+export const saveFloorPlanBodyFloorsItemElementsItemThicknessMin = 0.25;
+export const saveFloorPlanBodyFloorsItemElementsItemThicknessMax = 12;
+
+export const saveFloorPlanBodyFloorsItemElementsMax = 200;
+
+export const saveFloorPlanBodyFloorsMin = 1;
+export const saveFloorPlanBodyFloorsMax = 12;
+
+export const saveFloorPlanBodyTablesItemLabelMin = 1;
+export const saveFloorPlanBodyTablesItemLabelMax = 40;
+
+export const saveFloorPlanBodyTablesItemSeatsMin = 1;
+export const saveFloorPlanBodyTablesItemSeatsMax = 20;
+
+export const saveFloorPlanBodyTablesItemXMin = 0;
+export const saveFloorPlanBodyTablesItemXMax = 100;
+
+export const saveFloorPlanBodyTablesItemYMin = 0;
+export const saveFloorPlanBodyTablesItemYMax = 100;
+
+export const saveFloorPlanBodyTablesItemRotationMin = 0;
+export const saveFloorPlanBodyTablesItemRotationMax = 359;
+
+export const saveFloorPlanBodyTablesMax = 200;
+
+
+
+export const SaveFloorPlanBody = zod.object({
+  "revision": zod.string(),
+  "floors": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string().min(saveFloorPlanBodyFloorsItemNameMin).max(saveFloorPlanBodyFloorsItemNameMax),
+  "elements": zod.array(zod.object({
+  "id": zod.string().max(saveFloorPlanBodyFloorsItemElementsItemIdMax),
+  "kind": zod.enum(['wall', 'plant', 'torus', 'circle', 'rectangle', 'text']),
+  "x": zod.number().min(saveFloorPlanBodyFloorsItemElementsItemXMin).max(saveFloorPlanBodyFloorsItemElementsItemXMax),
+  "y": zod.number().min(saveFloorPlanBodyFloorsItemElementsItemYMin).max(saveFloorPlanBodyFloorsItemElementsItemYMax),
+  "w": zod.number().min(saveFloorPlanBodyFloorsItemElementsItemWMin).max(saveFloorPlanBodyFloorsItemElementsItemWMax),
+  "h": zod.number().min(saveFloorPlanBodyFloorsItemElementsItemHMin).max(saveFloorPlanBodyFloorsItemElementsItemHMax),
+  "rotation": zod.int().min(saveFloorPlanBodyFloorsItemElementsItemRotationMin).max(saveFloorPlanBodyFloorsItemElementsItemRotationMax),
+  "color": zod.string().regex(saveFloorPlanBodyFloorsItemElementsItemColorRegExp),
+  "label": zod.string().max(saveFloorPlanBodyFloorsItemElementsItemLabelMax),
+  "thickness": zod.number().min(saveFloorPlanBodyFloorsItemElementsItemThicknessMin).max(saveFloorPlanBodyFloorsItemElementsItemThicknessMax)
+})).max(saveFloorPlanBodyFloorsItemElementsMax)
+})).min(saveFloorPlanBodyFloorsMin).max(saveFloorPlanBodyFloorsMax),
+  "tables": zod.array(zod.object({
+  "id": zod.string(),
+  "floorId": zod.string(),
+  "label": zod.string().min(saveFloorPlanBodyTablesItemLabelMin).max(saveFloorPlanBodyTablesItemLabelMax),
+  "seats": zod.int().min(saveFloorPlanBodyTablesItemSeatsMin).max(saveFloorPlanBodyTablesItemSeatsMax),
+  "shape": zod.enum(['round', 'square', 'rectangle']),
+  "x": zod.int().min(saveFloorPlanBodyTablesItemXMin).max(saveFloorPlanBodyTablesItemXMax),
+  "y": zod.int().min(saveFloorPlanBodyTablesItemYMin).max(saveFloorPlanBodyTablesItemYMax),
+  "rotation": zod.int().min(saveFloorPlanBodyTablesItemRotationMin).max(saveFloorPlanBodyTablesItemRotationMax),
+  "reserved": zod.boolean()
+})).max(saveFloorPlanBodyTablesMax)
+})
+
+export const SaveFloorPlanResponse = zod.object({
+  "message": zod.string()
 })
 
 

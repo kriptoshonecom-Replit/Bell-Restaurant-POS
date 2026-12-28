@@ -45,6 +45,9 @@ export const posTables = pgTable("pos_tables", {
   mapX: integer("map_x").notNull().default(50),
   mapY: integer("map_y").notNull().default(50),
   shape: text("shape").notNull().default("round"),
+  rotation: integer("rotation").notNull().default(0),
+  // Removed from the floor but kept because past checks refer to it.
+  archived: boolean("archived").notNull().default(false),
   status: text("status").notNull().default("available"),
   groupId: text("group_id"),
   createdAt: timestamp("created_at", { withTimezone: true })
@@ -287,3 +290,24 @@ export const posNodes = pgTable("pos_nodes", {
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index("pos_nodes_store_id_idx").on(table.storeId)]);
+
+// A floor groups tables (by name, in pos_tables.section) and holds its decorations.
+export const posFloors = pgTable("pos_floors", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  elements: jsonb("elements").$type<PosFloorElement[]>().notNull().default([]),
+});
+
+export type PosFloorElement = {
+  id: string;
+  kind: "wall" | "plant" | "torus" | "circle" | "rectangle" | "text";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rotation: number;
+  color: string;
+  label: string;
+  thickness: number;
+};

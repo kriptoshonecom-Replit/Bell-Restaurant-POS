@@ -12,4 +12,5 @@ export type PosTableShape = typeof PosTableShape[keyof typeof PosTableShape];
 export const PosTableShape = {
   round: 'round',
   square: 'square',
+  rectangle: 'rectangle',
 } as const;

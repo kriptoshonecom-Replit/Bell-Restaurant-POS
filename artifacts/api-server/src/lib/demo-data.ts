@@ -309,14 +309,13 @@ const demoMenuItems: {
 
 export async function ensureDemoData(): Promise<void> {
   await db
-    .insert(posTables)
-    .values(demoTables)
-    .onConflictDoNothing({ target: posTables.id });
-
-  await db
     .insert(posMenuItems)
     .values(demoMenuItems)
     .onConflictDoNothing({ target: posMenuItems.id });
+
+  // Sample tables only for an empty floor, so tables a manager removes stay removed.
+  if (!(await db.select({ id: posTables.id }).from(posTables).limit(1)).length) {
+  await db.insert(posTables).values(demoTables).onConflictDoNothing({ target: posTables.id });
 
   await db
     .insert(posOrders)
@@ -371,6 +370,7 @@ export async function ensureDemoData(): Promise<void> {
       },
     ])
     .onConflictDoNothing({ target: posOrderItems.id });
+  }
 
   await db.insert(posSettings).values({ id: "store" }).onConflictDoNothing();
 

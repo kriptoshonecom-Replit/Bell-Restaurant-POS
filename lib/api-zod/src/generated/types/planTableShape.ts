@@ -6,10 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type AdminTableInputShape = typeof AdminTableInputShape[keyof typeof AdminTableInputShape];
+export type PlanTableShape = typeof PlanTableShape[keyof typeof PlanTableShape];
 
 
-export const AdminTableInputShape = {
+export const PlanTableShape = {
   round: 'round',
   square: 'square',
+  rectangle: 'rectangle',
 } as const;

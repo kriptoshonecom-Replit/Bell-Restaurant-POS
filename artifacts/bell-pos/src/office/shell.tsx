@@ -7,6 +7,7 @@ import {
   Monitor,
   MonitorCog,
   Columns3,
+  PencilRuler,
   SlidersHorizontal,
   Smartphone,
   Store as StoreIcon,
@@ -14,7 +15,7 @@ import {
 } from "lucide-react";
 import type { NodeType, OfficeBanner, OfficeStore } from "@workspace/api-client-react";
 
-export type Page = "Navigator" | "StoreSettings" | "NodeSetup";
+export type Page = "Navigator" | "StoreSettings" | "NodeSetup" | "FloorPlans";
 export type Go = (page: Page, storeId: string, nodeId?: string) => void;
 export const TYPE_LABEL: Record<NodeType, string> = { terminal: "POS terminal", kiosk: "Kiosk", boh: "Back-of-house computer", kds: "Kitchen display" };
 
@@ -29,6 +30,7 @@ const NAV: { page: Page; label: string; icon: LucideIcon }[] = [
   { page: "Navigator", label: "Stores and nodes", icon: StoreIcon },
   { page: "StoreSettings", label: "Store settings", icon: SlidersHorizontal },
   { page: "NodeSetup", label: "Node setup", icon: MonitorCog },
+  { page: "FloorPlans", label: "Floor design", icon: PencilRuler },
 ];
 
 type ShellProps = {
@@ -109,7 +111,7 @@ export function Shell({ page, banners, banner, store, go: move, onSignOut, child
           <nav className="bo-crumbs" aria-label="Location">
             <span>{banner.name}</span>
             <ChevronRight size={14} />
-            <span aria-current="page">{store.name}{page === "StoreSettings" ? " · Settings" : page === "NodeSetup" ? " · New node" : ""}</span>
+            <span aria-current="page">{store.name}{page === "StoreSettings" ? " · Settings" : page === "NodeSetup" ? " · New node" : page === "FloorPlans" ? " · Floor design" : ""}</span>
           </nav>
           {store.current && <span className="bo-sample">This Bell's store</span>}
         </div>

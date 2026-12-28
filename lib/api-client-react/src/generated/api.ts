@@ -28,13 +28,13 @@ import type {
   ActiveInput,
   AdminMenuItemInput,
   AdminOverview,
-  AdminTableInput,
   ApiError,
   BumpInput,
   ClosedCheck,
   ClosedPayment,
   DeviceInput,
   DiscountInput,
+  FloorPlan,
   HealthStatus,
   HeartbeatInput,
   ItemHoldInput,
@@ -2746,223 +2746,6 @@ export const useSetMenuItemActive = <TError = ErrorType<unknown>,
       return useMutation(getSetMenuItemActiveMutationOptions(options), queryClient);
     }
 
-export const getCreatePosTableUrl = () => {
-
-
-
-
-  return `/api/admin/tables`
-}
-
-/**
- * @summary Add a floor-plan table
- */
-export const createPosTable = async (adminTableInput: AdminTableInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
-
-  return customFetch<Message>(getCreatePosTableUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(adminTableInput)
-  }
-);}
-
-
-
-
-
-export const getCreatePosTableMutationKey = () => ['createPosTable'] as const;
-
-export const getCreatePosTableMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPosTable>>, TError,CreatePosTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createPosTable>>, TError,CreatePosTableMutationVariables, TContext> => {
-
-const mutationKey = getCreatePosTableMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPosTable>>, CreatePosTableMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  createPosTable(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CreatePosTableMutationResult = NonNullable<Awaited<ReturnType<typeof createPosTable>>>
-    export type CreatePosTableMutationBody = BodyType<AdminTableInput>
-    export type CreatePosTableMutationError = ErrorType<unknown>
-    export type CreatePosTableMutationVariables = {data: BodyType<AdminTableInput>}
-
-    /** @summary Add a floor-plan table */
-export const useCreatePosTable = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPosTable>>, TError,CreatePosTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof createPosTable>>,
-        TError,
-        CreatePosTableMutationVariables,
-        TContext
-      > => {
-      return useMutation(getCreatePosTableMutationOptions(options), queryClient);
-    }
-
-export const getUpdatePosTableUrl = (tableId: string,) => {
-
-
-
-
-  return `/api/admin/tables/${tableId}`
-}
-
-/**
- * @summary Update a floor-plan table
- */
-export const updatePosTable = async (tableId: string,
-    adminTableInput: AdminTableInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
-
-  return customFetch<Message>(getUpdatePosTableUrl(tableId),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(adminTableInput)
-  }
-);}
-
-
-
-
-
-export const getUpdatePosTableMutationKey = () => ['updatePosTable'] as const;
-
-export const getUpdatePosTableMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePosTable>>, TError,UpdatePosTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updatePosTable>>, TError,UpdatePosTableMutationVariables, TContext> => {
-
-const mutationKey = getUpdatePosTableMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePosTable>>, UpdatePosTableMutationVariables> = (props) => {
-          const {tableId,data} = props ?? {};
-
-          return  updatePosTable(tableId,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UpdatePosTableMutationResult = NonNullable<Awaited<ReturnType<typeof updatePosTable>>>
-    export type UpdatePosTableMutationBody = BodyType<AdminTableInput>
-    export type UpdatePosTableMutationError = ErrorType<unknown>
-    export type UpdatePosTableMutationVariables = {tableId: string;data: BodyType<AdminTableInput>}
-
-    /** @summary Update a floor-plan table */
-export const useUpdatePosTable = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePosTable>>, TError,UpdatePosTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof updatePosTable>>,
-        TError,
-        UpdatePosTableMutationVariables,
-        TContext
-      > => {
-      return useMutation(getUpdatePosTableMutationOptions(options), queryClient);
-    }
-
-export const getDeletePosTableUrl = (tableId: string,) => {
-
-
-
-
-  return `/api/admin/tables/${tableId}/delete`
-}
-
-/**
- * @summary Remove an unused floor-plan table
- */
-export const deletePosTable = async (tableId: string, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
-
-  return customFetch<Message>(getDeletePosTableUrl(tableId),
-  {
-    ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
-
-export const getDeletePosTableMutationKey = () => ['deletePosTable'] as const;
-
-export const getDeletePosTableMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePosTable>>, TError,DeletePosTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deletePosTable>>, TError,DeletePosTableMutationVariables, TContext> => {
-
-const mutationKey = getDeletePosTableMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePosTable>>, DeletePosTableMutationVariables> = (props) => {
-          const {tableId} = props ?? {};
-
-          return  deletePosTable(tableId,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type DeletePosTableMutationResult = NonNullable<Awaited<ReturnType<typeof deletePosTable>>>
-
-    export type DeletePosTableMutationError = ErrorType<unknown>
-    export type DeletePosTableMutationVariables = {tableId: string}
-
-    /** @summary Remove an unused floor-plan table */
-export const useDeletePosTable = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePosTable>>, TError,DeletePosTableMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof deletePosTable>>,
-        TError,
-        DeletePosTableMutationVariables,
-        TContext
-      > => {
-      return useMutation(getDeletePosTableMutationOptions(options), queryClient);
-    }
-
 export const getListClosedChecksUrl = () => {
 
 
@@ -4970,5 +4753,178 @@ export const useNodeHeartbeat = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getNodeHeartbeatMutationOptions(options), queryClient);
+    }
+
+export const getGetFloorPlanUrl = () => {
+
+
+
+
+  return `/api/office/floor-plan`
+}
+
+/**
+ * @summary getFloorPlan
+ */
+export const getFloorPlan = async ( options?: Parameters<typeof customFetch>[1]): Promise<FloorPlan> => {
+
+  return customFetch<FloorPlan>(getGetFloorPlanUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFloorPlanQueryKey = () => {
+    return [
+    `/api/office/floor-plan`
+    ] as const;
+    }
+
+
+export const getGetFloorPlanQueryOptions = <TData = Awaited<ReturnType<typeof getFloorPlan>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFloorPlan>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFloorPlanQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFloorPlan>>> = ({ signal }) => getFloorPlan({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFloorPlan>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFloorPlanQueryResult = NonNullable<Awaited<ReturnType<typeof getFloorPlan>>>
+export type GetFloorPlanQueryError = ErrorType<unknown>
+
+
+/** @summary getFloorPlan */
+export function useGetFloorPlan<TData = Awaited<ReturnType<typeof getFloorPlan>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFloorPlan>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFloorPlan>>,
+          TError,
+          Awaited<ReturnType<typeof getFloorPlan>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getFloorPlan */
+export function useGetFloorPlan<TData = Awaited<ReturnType<typeof getFloorPlan>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFloorPlan>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFloorPlan>>,
+          TError,
+          Awaited<ReturnType<typeof getFloorPlan>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getFloorPlan */
+export function useGetFloorPlan<TData = Awaited<ReturnType<typeof getFloorPlan>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFloorPlan>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getFloorPlan */
+export function useGetFloorPlan<TData = Awaited<ReturnType<typeof getFloorPlan>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFloorPlan>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFloorPlanQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveFloorPlanUrl = () => {
+
+
+
+
+  return `/api/office/floor-plan`
+}
+
+/**
+ * @summary saveFloorPlan
+ */
+export const saveFloorPlan = async (floorPlan: FloorPlan, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getSaveFloorPlanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(floorPlan)
+  }
+);}
+
+
+
+
+
+export const getSaveFloorPlanMutationKey = () => ['saveFloorPlan'] as const;
+
+export const getSaveFloorPlanMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveFloorPlan>>, TError,SaveFloorPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveFloorPlan>>, TError,SaveFloorPlanMutationVariables, TContext> => {
+
+const mutationKey = getSaveFloorPlanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveFloorPlan>>, SaveFloorPlanMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveFloorPlan(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveFloorPlanMutationResult = NonNullable<Awaited<ReturnType<typeof saveFloorPlan>>>
+    export type SaveFloorPlanMutationBody = BodyType<FloorPlan>
+    export type SaveFloorPlanMutationError = ErrorType<ApiError>
+    export type SaveFloorPlanMutationVariables = {data: BodyType<FloorPlan>}
+
+    /** @summary saveFloorPlan */
+export const useSaveFloorPlan = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveFloorPlan>>, TError,SaveFloorPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveFloorPlan>>,
+        TError,
+        SaveFloorPlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveFloorPlanMutationOptions(options), queryClient);
     }
 

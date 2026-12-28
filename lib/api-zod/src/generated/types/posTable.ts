@@ -25,6 +25,7 @@ export interface PosTable {
      */
   y: number;
   shape: PosTableShape;
+  rotation: number;
   /** @nullable */
   guests: number | null;
   /** @nullable */

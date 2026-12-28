@@ -4,7 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getGetOfficeQueryKey, useGetOffice, useSignIn } from '@workspace/api-client-react';
 import type { OfficeBanner, OfficeStore } from '@workspace/api-client-react';
 import { errorText, setToken, useKept } from '@/session';
-import type { Go, Page } from './shell';
+import { Shell, type Go, type Page } from './shell';
+import { FloorDesigner } from '@/floor-designer';
 import { Navigator } from './navigator';
 import { StoreSettings } from './store-settings';
 import { NodeSetup } from './node-setup';
@@ -51,5 +52,14 @@ export default function Office() {
   };
   if (at.page === 'StoreSettings') return <StoreSettings key={store.id} {...props} />;
   if (at.page === 'NodeSetup') return <NodeSetup key={store.id} {...props} />;
+  if (at.page === 'FloorPlans') return <FloorPage {...props} />;
   return <Navigator {...props} />;
+}
+
+function FloorPage(props: PageProps) {
+  const [dirty, setDirty] = useState(false);
+  const own = props.banners.flatMap((banner) => banner.stores).find((store) => store.current);
+  return <Shell {...props} page="FloorPlans" dirty={dirty}>
+    {props.store.current ? <FloorDesigner onDirty={setDirty} /> : <p className="bo-note">Floor design is only for this Bell's own store. {own && <button type="button" className="bo-btn" onClick={() => props.go('FloorPlans', own.id)}>Open {own.name}</button>}</p>}
+  </Shell>;
 }

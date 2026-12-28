@@ -5,25 +5,22 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
-import type { AdminTableInputShape } from './adminTableInputShape';
-import type { AdminTableInputStatus } from './adminTableInputStatus';
+import type { PlanTableShape } from './planTableShape';
 
-export interface AdminTableInput {
+export interface PlanTable {
+  id: string;
+  floorId: string;
   /**
      * @minLength 1
      * @maxLength 40
      */
   label: string;
   /**
-     * @minLength 1
-     * @maxLength 40
-     */
-  section: string;
-  /**
      * @minimum 1
      * @maximum 20
      */
   seats: number;
+  shape: PlanTableShape;
   /**
      * @minimum 0
      * @maximum 100
@@ -34,6 +31,10 @@ export interface AdminTableInput {
      * @maximum 100
      */
   y: number;
-  shape: AdminTableInputShape;
-  status: AdminTableInputStatus;
+  /**
+     * @minimum 0
+     * @maximum 359
+     */
+  rotation: number;
+  reserved: boolean;
 }

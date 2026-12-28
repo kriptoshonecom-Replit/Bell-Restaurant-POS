@@ -5,7 +5,6 @@ import {
   AdjustTipBody,
   BumpKitchenItemsBody,
   CreateMenuItemBody,
-  CreatePosTableBody,
   CreateDeviceBody,
   CreateStaffBody,
   PreviewReportBody,
@@ -14,7 +13,6 @@ import {
   SetMenuItemActiveBody,
   SetStaffActiveBody,
   UpdateMenuItemBody,
-  UpdatePosTableBody,
   UpdateSettingsBody,
 } from "@workspace/api-zod";
 import { db, posDevices, posMenuItems, posPayments, posOrderItems, posOrders, posPrintJobs, posReports, posSettings, posShifts, posStaff, posTables, type PosMenuModifierGroup } from "@workspace/db";
@@ -186,12 +184,11 @@ router.post("/admin/end-of-day", async (req, res): Promise<void> => {
 });
 
 router.get("/admin", async (_req, res): Promise<void> => {
-  const [taxRateBps, staff, devices, jobs, tables, menuItems] = await Promise.all([
+  const [taxRateBps, staff, devices, jobs, menuItems] = await Promise.all([
     storeTaxBps(),
     db.select().from(posStaff).orderBy(asc(posStaff.name)),
     db.select().from(posDevices).orderBy(asc(posDevices.kind), asc(posDevices.name)),
     db.select().from(posPrintJobs).orderBy(desc(posPrintJobs.createdAt)).limit(20),
-    db.select().from(posTables).orderBy(asc(posTables.section), asc(posTables.label)),
     db.select().from(posMenuItems).orderBy(asc(posMenuItems.category), asc(posMenuItems.name)),
   ]);
   res.json({
@@ -200,25 +197,6 @@ router.get("/admin", async (_req, res): Promise<void> => {
     staff: staff.map(({ id, name, isManager, active }) => ({ id, name, isManager, active })),
     devices,
     jobs,
-    tables: tables.map((table) => ({
-      id: table.id,
-      label: table.label,
-      section: table.section,
-      seats: table.capacity,
-      x: table.mapX,
-      y: table.mapY,
-      shape: table.shape,
-      status: table.status,
-      guests: null,
-      openSince: null,
-      totalCents: 0,
-      ownerName: null,
-      groupId: table.groupId,
-      ownerColor: null,
-      mine: false,
-      locked: false,
-      heldCount: 0,
-    })),
     menuItems,
   });
 });
@@ -264,51 +242,6 @@ router.post("/admin/menu-items/:menuItemId/active", async (req, res): Promise<vo
   if (!updated) throw new Refusal("Menu item not found.", 404);
   await audit(staffOf(res).id, active ? "menu-on" : "menu-off", id, updated.name);
   res.json({ message: `${updated.name} ${active ? "available" : "unavailable"}.` });
-});
-
-router.post("/admin/tables", async (req, res): Promise<void> => {
-  const body = valid(CreatePosTableBody.safeParse(req.body));
-  const id = `table-${randomUUID()}`;
-  await db.insert(posTables).values({
-    id,
-    label: body.label.trim(),
-    section: body.section.trim(),
-    capacity: body.seats,
-    mapX: body.x,
-    mapY: body.y,
-    shape: body.shape,
-    status: body.status,
-  });
-  await audit(staffOf(res).id, "table-add", id, body.label.trim());
-  res.status(201).json({ message: `${body.label.trim()} added to the floor plan.` });
-});
-
-router.post("/admin/tables/:tableId", async (req, res): Promise<void> => {
-  const body = valid(UpdatePosTableBody.safeParse(req.body));
-  const id = String(req.params.tableId);
-  const [updated] = await db.update(posTables).set({
-    label: body.label.trim(),
-    section: body.section.trim(),
-    capacity: body.seats,
-    mapX: body.x,
-    mapY: body.y,
-    shape: body.shape,
-    status: body.status,
-  }).where(eq(posTables.id, id)).returning();
-  if (!updated) throw new Refusal("Floor-plan table not found.", 404);
-  await audit(staffOf(res).id, "table-edit", id, body.label.trim());
-  res.json({ message: `${updated.label} saved.` });
-});
-
-router.post("/admin/tables/:tableId/delete", async (req, res): Promise<void> => {
-  const id = String(req.params.tableId);
-  const [table] = await db.select().from(posTables).where(eq(posTables.id, id));
-  if (!table) throw new Refusal("Floor-plan table not found.", 404);
-  const [reference] = await db.select({ id: posOrders.id }).from(posOrders).where(eq(posOrders.tableId, id)).limit(1);
-  if (reference) throw new Refusal("This table has order history and cannot be removed. Rename it or mark it reserved instead.");
-  await db.delete(posTables).where(eq(posTables.id, id));
-  await audit(staffOf(res).id, "table-delete", id, table.label);
-  res.json({ message: `${table.label} removed from the floor plan.` });
 });
 
 router.get("/admin/checks", async (_req, res): Promise<void> => {
@@ -407,6 +340,8 @@ router.post("/admin/orders/:orderId/reopen", async (req, res): Promise<void> => 
     }
     if (payments.some((payment) => payment.status === "approved")) throw new Refusal("Refund all approved payments before reopening this paid check.");
     if (order.tableId) {
+      const [table] = await tx.select().from(posTables).where(eq(posTables.id, order.tableId));
+      if (table?.archived) throw new Refusal("This table was removed from the floor plan, so the check cannot be reopened.");
       const active = await tx.select().from(posOrders).where(and(eq(posOrders.tableId, order.tableId), inArray(posOrders.status, activeStatuses))).for("update");
       if (active.length) throw new Refusal("The original table is already in use. Reopen this check as a quick order after resolving the table.");
     }

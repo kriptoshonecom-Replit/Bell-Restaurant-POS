@@ -1,12 +1,13 @@
 // Back office (stores, settings, nodes) and the calls a physical unit makes.
-import { randomBytes, randomInt } from "node:crypto";
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { createHash, randomBytes, randomInt } from "node:crypto";
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type RequestHandler } from "express";
-import { NodeHeartbeatBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveStoreSettingsBody } from "@workspace/api-zod";
-import { db, posBanners, posNodes, posSettings, posStores } from "@workspace/db";
+import { NodeHeartbeatBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveFloorPlanBody, SaveStoreSettingsBody } from "@workspace/api-zod";
+import { db, posBanners, posFloors, posNodes, posOrders, posTables, type PosFloorElement, posSettings, posStores } from "@workspace/db";
 import { defaultArea, problem, SETTINGS, type Area, type Locals } from "@workspace/db/store-settings";
 import { audit, credentialHash, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
-import { storeTaxBps } from "../lib/orders";
+import { activeStatuses, storeTaxBps } from "../lib/orders";
+import { ensureFloors } from "../lib/floors";
 
 const router: IRouter = Router();
 const CODE_MS = 15 * 60 * 1000;
@@ -239,6 +240,76 @@ router.post("/nodes/heartbeat", async (req, res): Promise<void> => {
   const [node] = await db.update(posNodes).set({ lastSeenAt: new Date() }).where(eq(posNodes.tokenHash, credentialHash(token))).returning();
   if (!node) throw new Refusal("This unit is no longer paired.", 404);
   res.json(identity(node, (await findStore(node.storeId)).name));
+});
+
+type FloorRow = typeof posFloors.$inferSelect;
+type TableRow = typeof posTables.$inferSelect;
+
+/** The floor plan as the designer edits it. The revision stops one manager overwriting another. */
+function planOf(floors: FloorRow[], tables: TableRow[]) {
+  const plan = {
+    floors: floors.map(({ id, name, elements }) => ({ id, name, elements })),
+    tables: tables.filter((table) => !table.archived).map((table) => ({
+      id: table.id, floorId: floors.find((floor) => floor.name === table.section)!.id, label: table.label, seats: table.capacity,
+      shape: table.shape, x: table.mapX, y: table.mapY, rotation: table.rotation, reserved: table.status === "reserved",
+    })),
+  };
+  return { revision: createHash("sha256").update(JSON.stringify(plan)).digest("hex"), ...plan };
+}
+
+router.get("/office/floor-plan", async (_req, res): Promise<void> => {
+  const floors = await ensureFloors();
+  res.json(planOf(floors, await db.select().from(posTables).orderBy(asc(posTables.id))));
+});
+
+router.post("/office/floor-plan", async (req, res): Promise<void> => {
+  const body = valid(SaveFloorPlanBody.safeParse(req.body));
+  await ensureFloors();
+  const unique = (values: string[]) => new Set(values.map((value) => value.trim().toLowerCase())).size === values.length;
+  if (body.floors.some((floor) => !floor.name.trim()) || !unique(body.floors.map((floor) => floor.name))) throw new Refusal("Give every floor its own name.", 400);
+  if (body.tables.some((table) => !table.label.trim()) || !unique(body.tables.map((table) => table.label))) throw new Refusal("Give every table its own name.", 400);
+  if (!unique(body.floors.map((floor) => floor.id)) || !unique(body.tables.map((table) => table.id))) throw new Refusal("Check the details and try again.", 400);
+
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('bell-floor-plan'))`);
+    const floors = await tx.select().from(posFloors).orderBy(asc(posFloors.sortOrder), asc(posFloors.name));
+    const tables = await tx.select().from(posTables).orderBy(asc(posTables.id)).for("update");
+    if (planOf(floors, tables).revision !== body.revision) throw new Refusal("The floor plan changed somewhere else. Discard your changes and try again.");
+
+    const kept = new Set(body.tables.map((table) => table.id));
+    const removed = tables.filter((table) => !table.archived && !kept.has(table.id));
+    if (removed.length) {
+      const orders = await tx.select().from(posOrders).where(inArray(posOrders.tableId, removed.map((table) => table.id)));
+      const busy = removed.find((table) => orders.some((order) => order.tableId === table.id && activeStatuses.includes(order.status)));
+      if (busy) throw new Refusal(`${busy.label} has an open order. Close it before removing the table.`);
+      for (const table of removed) {
+        if (orders.some((order) => order.tableId === table.id)) await tx.update(posTables).set({ archived: true, groupId: null }).where(eq(posTables.id, table.id));
+        else await tx.delete(posTables).where(eq(posTables.id, table.id));
+      }
+    }
+
+    const names = new Map<string, string>();
+    for (const [sortOrder, floor] of body.floors.entries()) {
+      const id = floors.some((entry) => entry.id === floor.id) ? floor.id : `floor-${randomUUID()}`;
+      const row = { name: floor.name.trim(), sortOrder, elements: floor.elements as PosFloorElement[] };
+      await tx.insert(posFloors).values({ id, ...row }).onConflictDoUpdate({ target: posFloors.id, set: row });
+      names.set(floor.id, row.name);
+    }
+    const gone = floors.filter((floor) => !body.floors.some((entry) => entry.id === floor.id));
+    if (gone.length) await tx.delete(posFloors).where(inArray(posFloors.id, gone.map((floor) => floor.id)));
+
+    for (const table of body.tables) {
+      const section = names.get(table.floorId);
+      if (!section) throw new Refusal(`Choose a floor for ${table.label}.`, 400);
+      const current = tables.find((entry) => entry.id === table.id && !entry.archived);
+      const status = table.reserved ? "reserved" : current && current.status !== "reserved" ? current.status : "available";
+      const row = { label: table.label.trim(), section, capacity: table.seats, shape: table.shape, mapX: table.x, mapY: table.y, rotation: table.rotation, status };
+      if (current) await tx.update(posTables).set(row).where(eq(posTables.id, current.id));
+      else await tx.insert(posTables).values({ id: `table-${randomUUID()}`, ...row });
+    }
+  });
+  await audit(staffOf(res).id, "floor-plan", "store", `${body.floors.length} floors, ${body.tables.length} tables`);
+  res.json({ message: "Floor plan saved." });
 });
 
 export default router;

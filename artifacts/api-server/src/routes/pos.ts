@@ -30,6 +30,7 @@ import {
 import { db, posDevices, posMenuItems, posOrderItems, posOrders, posPayments, posShifts, posStaff, posTables, type PosMenuModifierGroup, type PosModifierSelection } from "@workspace/db";
 import { audit, findByCode, randomUUID, Refusal, requireManagerCode, requireStaff, shiftOf, staffOf } from "../lib/auth";
 import { releasePending } from "../lib/stripe";
+import { ensureFloors } from "../lib/floors";
 import { ensureDemoData } from "../lib/demo-data";
 import { activeStatuses, activeTableOrder, checkSplit, editableOrder, requireAccess, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item, type Order } from "../lib/orders";
 
@@ -124,8 +125,9 @@ async function recentActivities() {
 router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
   const staff = staffOf(res);
   const shift = await shiftOf(res);
+  const floors = await ensureFloors();
   const [tables, menu, orders, payments, activity, owners, taxBps] = await Promise.all([
-    db.select().from(posTables).orderBy(posTables.id),
+    db.select().from(posTables).where(eq(posTables.archived, false)).orderBy(posTables.id),
     db.select().from(posMenuItems).where(eq(posMenuItems.available, true)).orderBy(asc(posMenuItems.category), asc(posMenuItems.name)),
     db.select().from(posOrders).where(inArray(posOrders.status, activeStatuses)).orderBy(desc(posOrders.openedAt)),
     db.select().from(posPayments).where(eq(posPayments.status, "approved")),
@@ -144,6 +146,7 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
   const sum = (tender: string) => mine.reduce((total, payment) => total + (payment.tenderType === tender ? payment.amountCents : 0), 0);
 
   res.json({
+    floors: floors.map(({ id, name, elements }) => ({ id, name, elements })),
     tables: tables.map((table) => {
       const order = dtos.find((entry) => entry.tableId === table.id);
       const ownerId = orders.find((entry) => entry.id === order?.id)?.ownerStaffId;
@@ -156,6 +159,7 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
         x: table.mapX,
         y: table.mapY,
         shape: table.shape,
+        rotation: table.rotation,
         status: order ? "occupied" : table.status,
         guests: order?.guestCount ?? null,
         openSince: order?.openedAt ?? null,
@@ -229,7 +233,7 @@ router.post("/pos/tables/:tableId/order", async (req, res): Promise<void> => {
   const body = parse(OpenPosTableBody, req.body);
   await shiftOf(res);
   const [table] = await db.select().from(posTables).where(eq(posTables.id, tableId));
-  if (!table) throw new Refusal("Table not found.", 404);
+  if (!table || table.archived) throw new Refusal("Table not found.", 404);
   if (body.guestCount > table.capacity) throw new Refusal("Guest count exceeds table capacity.", 400);
   let order = await activeTableOrder(tableId);
   if (!order) {

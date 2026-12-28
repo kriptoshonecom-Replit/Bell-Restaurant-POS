@@ -5,6 +5,121 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+export type FloorElementKind = typeof FloorElementKind[keyof typeof FloorElementKind];
+
+
+export const FloorElementKind = {
+  wall: 'wall',
+  plant: 'plant',
+  torus: 'torus',
+  circle: 'circle',
+  rectangle: 'rectangle',
+  text: 'text',
+} as const;
+
+export interface FloorElement {
+  /** @maxLength 60 */
+  id: string;
+  kind: FloorElementKind;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  x: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  y: number;
+  /**
+     * @minimum 0.5
+     * @maximum 48
+     */
+  w: number;
+  /**
+     * @minimum 0.5
+     * @maximum 48
+     */
+  h: number;
+  /**
+     * @minimum 0
+     * @maximum 359
+     */
+  rotation: number;
+  /** @pattern ^#[0-9a-fA-F]{6}$ */
+  color: string;
+  /** @maxLength 40 */
+  label: string;
+  /**
+     * @minimum 0.25
+     * @maximum 12
+     */
+  thickness: number;
+}
+
+export interface Floor {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  name: string;
+  /** @maxItems 200 */
+  elements: FloorElement[];
+}
+
+export type PlanTableShape = typeof PlanTableShape[keyof typeof PlanTableShape];
+
+
+export const PlanTableShape = {
+  round: 'round',
+  square: 'square',
+  rectangle: 'rectangle',
+} as const;
+
+export interface PlanTable {
+  id: string;
+  floorId: string;
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  label: string;
+  /**
+     * @minimum 1
+     * @maximum 20
+     */
+  seats: number;
+  shape: PlanTableShape;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  x: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  y: number;
+  /**
+     * @minimum 0
+     * @maximum 359
+     */
+  rotation: number;
+  reserved: boolean;
+}
+
+export interface FloorPlan {
+  revision: string;
+  /**
+     * @minItems 1
+     * @maxItems 12
+     */
+  floors: Floor[];
+  /** @maxItems 200 */
+  tables: PlanTable[];
+}
+
 export type NodeType = typeof NodeType[keyof typeof NodeType];
 
 
@@ -140,6 +255,7 @@ export type PosTableShape = typeof PosTableShape[keyof typeof PosTableShape];
 export const PosTableShape = {
   round: 'round',
   square: 'square',
+  rectangle: 'rectangle',
 } as const;
 
 export interface PosTable {
@@ -159,6 +275,7 @@ export interface PosTable {
      */
   y: number;
   shape: PosTableShape;
+  rotation: number;
   /** @nullable */
   guests: number | null;
   /** @nullable */
@@ -315,6 +432,7 @@ export interface PosBootstrap {
   recentActivity: PosActivity[];
   quickOrders: PosOrder[];
   servers: ActiveServer[];
+  floors: Floor[];
 }
 
 export interface ModifierSelection {
@@ -794,7 +912,6 @@ export interface AdminOverview {
   staff: StaffRecord[];
   devices: Device[];
   jobs: PrintJob[];
-  tables: PosTable[];
   menuItems: MenuItem[];
 }
 
@@ -823,52 +940,6 @@ export interface AdminMenuItemInput {
   station: string;
   available: boolean;
   modifierGroups: MenuModifierGroup[];
-}
-
-export type AdminTableInputShape = typeof AdminTableInputShape[keyof typeof AdminTableInputShape];
-
-
-export const AdminTableInputShape = {
-  round: 'round',
-  square: 'square',
-} as const;
-
-export type AdminTableInputStatus = typeof AdminTableInputStatus[keyof typeof AdminTableInputStatus];
-
-
-export const AdminTableInputStatus = {
-  available: 'available',
-  reserved: 'reserved',
-} as const;
-
-export interface AdminTableInput {
-  /**
-     * @minLength 1
-     * @maxLength 40
-     */
-  label: string;
-  /**
-     * @minLength 1
-     * @maxLength 40
-     */
-  section: string;
-  /**
-     * @minimum 1
-     * @maximum 20
-     */
-  seats: number;
-  /**
-     * @minimum 0
-     * @maximum 100
-     */
-  x: number;
-  /**
-     * @minimum 0
-     * @maximum 100
-     */
-  y: number;
-  shape: AdminTableInputShape;
-  status: AdminTableInputStatus;
 }
 
 export interface StaffInput {
