@@ -18,6 +18,11 @@ import './office.css';
 export type PageProps = { banners: OfficeBanner[]; banner: OfficeBanner; store: OfficeStore; nodeId: string | null; go: Go; refresh: () => void; onSignOut: () => void };
 
 export default function Office() {
+  useEffect(() => {
+    document.title = 'Bell POS BOH';
+    return () => { document.title = 'Bell POS'; };
+  }, []);
+
   const qc = useQueryClient();
   const [signedIn, setSignedIn] = useKept('signedIn', false);
   const [at, setAt] = useKept<{ page: Page; storeId: string; nodeId?: string }>('at', { page: 'Navigator', storeId: '' });
