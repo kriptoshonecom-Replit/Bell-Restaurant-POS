@@ -6,7 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import {
   ArrowLeft, BadgeCheck, Banknote, Check, ChefHat, ChevronDown, Clock3, CreditCard, ArrowRightLeft, Eye, Gift, Heart, Link2,
-  LockKeyhole, Minus, Moon, Plus, Printer, Radio, ReceiptText, Search, ShoppingBag, Sun, Trash2,
+  LockKeyhole, LogOut, Minus, Moon, Plus, Printer, Radio, ReceiptText, Search, ShoppingBag, Sun, Trash2,
   Unlink, Utensils, Users, X,
 } from 'lucide-react';
 import {
@@ -106,7 +106,7 @@ function Home() {
   const [kioskStep, setKioskStep] = useState<'welcome' | 'pin' | 'role' | 'floor'>(() =>
     getRememberedDemoRole() ? 'pin' : 'welcome',
   );
-  const [pinPurpose, setPinPurpose] = useState<'clock-in' | 'unlock' | 'manager-approval'>(() =>
+  const [pinPurpose, setPinPurpose] = useState<'clock-in' | 'unlock' | 'manager-approval' | 'clock-out'>(() =>
     getRememberedDemoRole() ? 'unlock' : 'clock-in',
   );
   const [isRoleChange, setIsRoleChange] = useState(false);
@@ -260,14 +260,19 @@ function Home() {
   };
   const loginDemo = (credential: string) => {
     const normalized = credential.trim().toUpperCase();
-    const managerApproval = pinPurpose === 'manager-approval';
+    const managerApproval = pinPurpose === 'manager-approval' || pinPurpose === 'clock-out';
     const validCredential = managerApproval
       ? normalized === '2468' || normalized === 'MGR-2468'
       : normalized === '1008' || normalized === 'CARD-1008';
     if (!validCredential) {
+      setPin('');
       setLoginError(managerApproval
         ? 'Manager demo PIN or card was not recognized.'
         : 'That demo PIN or card token was not recognized.');
+      return;
+    }
+    if (pinPurpose === 'clock-out') {
+      signOutDemo();
       return;
     }
     if (managerApproval) {
@@ -373,6 +378,23 @@ function Home() {
     setPinPurpose('manager-approval');
     setKioskStep('pin');
   };
+  const beginClockOut = () => {
+    cancelTableSelection();
+    setPin('');
+    setLoginError('');
+    setNotice('');
+    setFloorNotice('');
+    cardWedgeBuffer.current = '';
+    setPinPurpose('clock-out');
+    setKioskStep('pin');
+  };
+  const cancelClockOut = () => {
+    setPin('');
+    setLoginError('');
+    cardWedgeBuffer.current = '';
+    setPinPurpose('unlock');
+    setKioskStep('floor');
+  };
   const beginRoleChange = () => {
     setPendingRole(activeRole);
     setIsRoleChange(true);
@@ -407,11 +429,12 @@ function Home() {
         else setPin((current) => (current.length < 4 ? current + event.key : current));
       } else if (/^[a-z-]$/i.test(event.key)) {
         const next = `${cardWedgeBuffer.current}${event.key}`.toUpperCase();
-        const acceptedCard = pinPurpose === 'manager-approval' ? 'MGR-2468' : 'CARD-1008';
+        const acceptedCard = pinPurpose === 'manager-approval' || pinPurpose === 'clock-out' ? 'MGR-2468' : 'CARD-1008';
         if (acceptedCard.startsWith(next)) cardWedgeBuffer.current = next;
       } else if (event.key === 'Escape') {
         if (pinPurpose === 'clock-in') setKioskStep('welcome');
         else if (pinPurpose === 'manager-approval') setKioskStep('role');
+        else if (pinPurpose === 'clock-out') { cancelClockOut(); return; }
         setPin('');
         setLoginError('');
         cardWedgeBuffer.current = '';
@@ -655,16 +678,16 @@ function Home() {
       </section>}
 
       {kioskStep === 'pin' && <section className="kiosk-screen pin-screen" data-testid="screen-pin">
-        {pinPurpose !== 'unlock' && <button className="kiosk-back" data-testid="button-pin-back" onClick={() => { setPin(''); setLoginError(''); cardWedgeBuffer.current = ''; setKioskStep(pinPurpose === 'manager-approval' ? 'role' : 'welcome'); }}><ArrowLeft size={18} /> {pinPurpose === 'manager-approval' ? 'Back to roles' : 'Back'}</button>}
+        {pinPurpose !== 'unlock' && <button className="kiosk-back" data-testid="button-pin-back" onClick={() => { if (pinPurpose === 'clock-out') { cancelClockOut(); return; } setPin(''); setLoginError(''); cardWedgeBuffer.current = ''; setKioskStep(pinPurpose === 'manager-approval' ? 'role' : 'welcome'); }}><ArrowLeft size={18} /> {pinPurpose === 'clock-out' ? 'Back to floor' : pinPurpose === 'manager-approval' ? 'Back to roles' : 'Back'}</button>}
         <div className="pin-card">
           <div className="pin-brand"><img src={brandLogo} alt="Bell" /></div>
-          <div className="eyebrow">{pinPurpose === 'manager-approval' ? 'MANAGER APPROVAL' : pinPurpose === 'unlock' ? 'TERMINAL LOCKED' : 'STAFF SIGN IN'}</div><h1>{pinPurpose === 'manager-approval' ? 'Authorize role change.' : pinPurpose === 'unlock' ? 'Welcome back.' : 'Clock in.'}</h1>
-          <p className="pin-instruction">{pinPurpose === 'manager-approval' ? `Manager approval is required to change ${activeRole} to ${pendingRole}.` : pinPurpose === 'unlock' ? `Enter your PIN to return to the floor as ${demoStaff?.name} · ${activeRole}.` : 'Enter your staff PIN or swipe your card to continue.'}</p>
+          <div className="eyebrow">{pinPurpose === 'manager-approval' || pinPurpose === 'clock-out' ? 'MANAGER APPROVAL' : pinPurpose === 'unlock' ? 'TERMINAL LOCKED' : 'STAFF SIGN IN'}</div><h1>{pinPurpose === 'clock-out' ? 'Authorize clock out.' : pinPurpose === 'manager-approval' ? 'Authorize role change.' : pinPurpose === 'unlock' ? 'Welcome back.' : 'Clock in.'}</h1>
+          <p className="pin-instruction">{pinPurpose === 'clock-out' ? `Manager approval is required to clock out ${demoStaff?.name} and end the shift.` : pinPurpose === 'manager-approval' ? `Manager approval is required to change ${activeRole} to ${pendingRole}.` : pinPurpose === 'unlock' ? `Enter your PIN to return to the floor as ${demoStaff?.name} · ${activeRole}.` : 'Enter your staff PIN or swipe your card to continue.'}</p>
           <div className="pin-dots" aria-label={`${pin.length} PIN digits entered`} data-testid="pin-progress">{Array.from({ length: 4 }, (_, index) => <i key={index} className={index < pin.length ? 'filled' : ''} />)}</div>
           <div className="pin-keypad">{['1','2','3','4','5','6','7','8','9','clear','0','enter'].map((key) => <button key={key} className={`pin-key ${key === 'enter' ? 'pin-enter' : ''} ${key === 'clear' ? 'pin-clear' : ''}`} data-testid={`pin-key-${key}`} onClick={() => key === 'clear' ? (setPin(''), cardWedgeBuffer.current = '') : key === 'enter' ? loginDemo(pin) : setPin((current) => current.length < 4 ? current + key : current)}>{key === 'clear' ? 'Clear' : key === 'enter' ? 'Enter' : key}</button>)}</div>
           <div className="swipe-hint"><Radio size={17} /><span>Keyboard wedge or card swipe ready</span></div>
           {loginError && <div className="pin-error" role="alert" data-testid="status-login-error">{loginError}</div>}
-          <div className="demo-disclosure"><strong>{pinPurpose === 'manager-approval' ? 'Local demo approval only' : pinPurpose === 'unlock' ? 'Checked-in demo session' : 'Local demo sign-in only'}</strong><span>{pinPurpose === 'manager-approval' ? 'Manager PIN 2468 or card token MGR-2468' : pinPurpose === 'unlock' ? `Jackie · ${activeRole} · PIN 1008 or card token CARD-1008` : 'PIN 1008 or card token CARD-1008 · Jackie'}</span><small>{pinPurpose === 'manager-approval' ? 'This only simulates consent. Production manager approval must be verified by the server.' : 'This is not secure production authentication. A checked-in demo role lasts for this browser tab session.'}</small></div>
+          <div className="demo-disclosure"><strong>{pinPurpose === 'manager-approval' || pinPurpose === 'clock-out' ? 'Local demo approval only' : pinPurpose === 'unlock' ? 'Checked-in demo session' : 'Local demo sign-in only'}</strong><span>{pinPurpose === 'manager-approval' || pinPurpose === 'clock-out' ? 'Manager PIN 2468 or card token MGR-2468' : pinPurpose === 'unlock' ? `Jackie · ${activeRole} · PIN 1008 or card token CARD-1008` : 'PIN 1008 or card token CARD-1008 · Jackie'}</span><small>{pinPurpose === 'manager-approval' || pinPurpose === 'clock-out' ? 'This only simulates consent. Production manager approval must be verified by the server.' : 'This is not secure production authentication. A checked-in demo role lasts for this browser tab session.'}</small></div>
         </div>
       </section>}
 
@@ -785,6 +808,7 @@ function Home() {
             <button className="floor-quick-action" data-testid="button-loyalty-lookup" onClick={() => { setNotice(''); setFloorNotice('Loyalty lookup is not connected yet.'); }}><Heart size={19} /><span>Loyalty<br />lookup</span></button>
             <button className="floor-quick-action" data-testid="button-table-transfer" onClick={openTransfer}><ArrowRightLeft size={19} /><span>Table<br />transfer</span></button>
             <button className="floor-quick-action" data-testid="button-change-role" onClick={beginRoleChange}><Users size={19} /><span>Change<br />role</span></button>
+            <button className="floor-quick-action" data-testid="button-clock-out" onClick={beginClockOut}><LogOut size={19} /><span>Clock<br />out</span></button>
             <button className="floor-quick-action danger" data-testid="button-lock-exit-rail" onClick={lockTerminal}><LockKeyhole size={19} /><span>Lock /<br />exit</span></button>
           </aside>
 
