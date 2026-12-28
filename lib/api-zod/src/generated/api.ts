@@ -1443,7 +1443,7 @@ export const ListPosActivityResponse = zod.array(ListPosActivityResponseItem)
  * @summary officeSignIn
  */
 export const officeSignInBodyCodeMin = 8;
-export const officeSignInBodyCodeMax = 12;
+export const officeSignInBodyCodeMax = 32;
 
 
 

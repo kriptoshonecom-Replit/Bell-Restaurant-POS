@@ -8,7 +8,7 @@
 export interface AdminSignInInput {
   /**
      * @minLength 8
-     * @maxLength 12
+     * @maxLength 32
      */
   code: string;
 }

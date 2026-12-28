@@ -22,7 +22,7 @@ export function createToken(staffId: string): string {
 const ADMIN_MS = 2 * 60 * 60 * 1000;
 const adminPin = () => {
   const pin = process.env.BELL_ADMIN_PIN?.trim();
-  return pin && /^[0-9]{8,12}$/.test(pin) ? pin : null;
+  return pin && /^[0-9]{8,32}$/.test(pin) ? pin : null;
 };
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 // The password is part of the signature, so changing it ends every admin session.
@@ -31,7 +31,7 @@ const adminSignature = (expires: string, pin: string) => sign(`admin:${expires}:
 const adminMisses = new Map<string, { count: number; until: number }>();
 export function adminSignIn(req: Request, code: string): string {
   const pin = adminPin();
-  if (!pin) throw new Refusal("The administrator password is not set up. Add BELL_ADMIN_PIN (8 to 12 digits) in Secrets.");
+  if (!pin) throw new Refusal("The administrator password is not set up. Add BELL_ADMIN_PIN (8 to 32 digits) in Secrets.");
   const key = req.ip ?? "unknown";
   const entry = adminMisses.get(key);
   if (entry && Date.now() >= entry.until) adminMisses.delete(key);

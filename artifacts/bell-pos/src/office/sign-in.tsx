@@ -15,7 +15,7 @@ export function AdminSignIn({ onSignIn }: { onSignIn: (token: string) => void })
   const press = (key: string) => {
     if (signIn.isPending) return;
     if (key === 'clear') { setCode(''); signIn.reset(); return; }
-    if (key !== 'enter') { setCode((current) => current.length < 12 ? current + key : current); return; }
+    if (key !== 'enter') { setCode((current) => current.length < 32 ? current + key : current); return; }
     if (code.length < 8) return;
     signIn.mutate({ data: { code } }, { onSuccess: (session) => onSignIn(session.token), onSettled: () => setCode('') });
   };
@@ -38,7 +38,7 @@ export function AdminSignIn({ onSignIn }: { onSignIn: (token: string) => void })
         <div className="eyebrow">BELL ADMINISTRATOR</div>
         <h1>Back office.</h1>
         <p className="pin-instruction">Enter your administrator password.</p>
-        <div className="pin-dots" aria-label={`${code.length} digits entered`}>{Array.from({ length: Math.max(8, code.length) }, (_, index) => <i key={index} className={index < code.length ? 'filled' : ''} />)}</div>
+        <div className="pin-dots" style={{ flexWrap: 'wrap' }} aria-label={`${code.length} digits entered`}>{Array.from({ length: Math.max(8, code.length) }, (_, index) => <i key={index} className={index < code.length ? 'filled' : ''} />)}</div>
         <div className="pin-keypad">{KEYS.map((key) => <button type="button" key={key} className={`pin-key ${key === 'enter' ? 'pin-enter' : ''} ${key === 'clear' ? 'pin-clear' : ''}`} data-testid={`admin-key-${key}`} disabled={key === 'enter' && (code.length < 8 || signIn.isPending)} onClick={() => press(key)}>{key === 'clear' ? 'Clear' : key === 'enter' ? 'Enter' : key}</button>)}</div>
         {signIn.isError && <div className="pin-error" role="alert">{errorText(signIn.error)}</div>}
       </div>

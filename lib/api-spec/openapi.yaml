@@ -1294,7 +1294,7 @@ components:
     AdminSignInInput:
       type: object
       properties:
-        code: { type: string, minLength: 8, maxLength: 12 }
+        code: { type: string, minLength: 8, maxLength: 32 }
       required: [code]
     AdminSession:
       type: object
