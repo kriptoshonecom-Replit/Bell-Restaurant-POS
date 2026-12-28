@@ -7,12 +7,14 @@
  */
 import type { PaymentTransactionProvider } from './paymentTransactionProvider';
 import type { PaymentTransactionStatus } from './paymentTransactionStatus';
+import type { PaymentTransactionTenderType } from './paymentTransactionTenderType';
 
 export interface PaymentTransaction {
   id: string;
   orderId: string;
   provider: PaymentTransactionProvider;
   status: PaymentTransactionStatus;
+  tenderType: PaymentTransactionTenderType;
   amountCents: number;
   tipCents: number;
   createdAt: Date;

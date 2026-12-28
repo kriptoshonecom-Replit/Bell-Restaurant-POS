@@ -20,6 +20,11 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary Get POS home data
  */
+export const GetPosBootstrapQueryParams = zod.object({
+  "shiftId": zod.coerce.string().optional(),
+  "staffId": zod.coerce.string().optional()
+})
+
 export const getPosBootstrapResponseTablesItemXMin = 0;
 export const getPosBootstrapResponseTablesItemXMax = 100;
 
@@ -70,6 +75,12 @@ export const GetPosBootstrapResponse = zod.object({
   "covers": zod.int(),
   "sentTickets": zod.int(),
   "netSalesCents": zod.int()
+}),
+  "shiftSummary": zod.object({
+  "cashCents": zod.int(),
+  "cardCents": zod.int(),
+  "tipCents": zod.int(),
+  "approvedCount": zod.int()
 }),
   "recentActivity": zod.array(zod.object({
   "id": zod.string(),
@@ -279,11 +290,18 @@ export const simulatePosPaymentBodyAmountCentsMin = 1;
 
 export const simulatePosPaymentBodyTipCentsMin = 0;
 
+export const simulatePosPaymentBodyShiftIdMin = 1;
+
+export const simulatePosPaymentBodyStaffIdMin = 1;
+
 
 
 export const SimulatePosPaymentBody = zod.object({
   "amountCents": zod.int().min(simulatePosPaymentBodyAmountCentsMin),
   "tipCents": zod.int().min(simulatePosPaymentBodyTipCentsMin),
+  "tenderType": zod.enum(['cash', 'card']),
+  "shiftId": zod.string().min(simulatePosPaymentBodyShiftIdMin),
+  "staffId": zod.string().min(simulatePosPaymentBodyStaffIdMin),
   "outcome": zod.enum(['approved', 'declined'])
 })
 
@@ -292,6 +310,7 @@ export const SimulatePosPaymentResponse = zod.object({
   "orderId": zod.string(),
   "provider": zod.enum(['simulator']),
   "status": zod.enum(['approved', 'declined']),
+  "tenderType": zod.enum(['cash', 'card']),
   "amountCents": zod.int(),
   "tipCents": zod.int(),
   "createdAt": zod.coerce.date(),

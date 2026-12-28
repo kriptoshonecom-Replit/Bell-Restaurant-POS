@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import {
-  ArrowLeft, BadgeCheck, Check, ChefHat, ChevronDown, Clock3, CreditCard, LockKeyhole, Minus, Moon,
+  ArrowLeft, BadgeCheck, Banknote, Check, ChefHat, ChevronDown, Clock3, CreditCard, LockKeyhole, Minus, Moon,
   Plus, Printer, ReceiptText, Search, ShoppingBag, Sun, Trash2, Utensils, Users, X, Radio,
 } from 'lucide-react';
 import {
@@ -37,11 +37,23 @@ type ReceiptSnapshot = {
   items: PosOrderItem[];
   amountCents: number;
   tipCents: number;
+  tenderType: 'cash' | 'card';
   transactionId: string;
   createdAt: string;
 };
 
 const demoRoles = ['Server', 'Bartender', 'Cashier', 'Floor lead'] as const;
+const DEMO_STAFF_ID = 'demo-jackie';
+const DEMO_SHIFT_STORAGE_KEY = 'bell-demo-current-shift-id';
+const TERMINAL_ID = '01';
+const TERMINAL_NAME = 'Service floor';
+const getRememberedDemoShiftId = () => {
+  try {
+    return sessionStorage.getItem(DEMO_SHIFT_STORAGE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+};
 const getRememberedDemoRole = () => {
   try {
     const role = sessionStorage.getItem('bell-demo-active-role');
@@ -54,8 +66,8 @@ const getRememberedDemoRole = () => {
 function Home() {
   const qc = useQueryClient();
   const [activeRole, setActiveRole] = useState<string>(getRememberedDemoRole);
-  const [demoStaff, setDemoStaff] = useState<{ name: string; roles: string[] } | null>(() =>
-    getRememberedDemoRole() ? { name: 'Jackie', roles: [...demoRoles] } : null,
+  const [demoStaff, setDemoStaff] = useState<{ id: string; name: string; roles: string[] } | null>(() =>
+    getRememberedDemoRole() ? { id: DEMO_STAFF_ID, name: 'Jackie', roles: [...demoRoles] } : null,
   );
   const [kioskStep, setKioskStep] = useState<'welcome' | 'pin' | 'role' | 'floor'>(() =>
     getRememberedDemoRole() ? 'pin' : 'welcome',
@@ -65,8 +77,12 @@ function Home() {
   );
   const [isRoleChange, setIsRoleChange] = useState(false);
   const [pendingRole, setPendingRole] = useState('');
-  const bootstrap = useGetPosBootstrap({
-    query: { enabled: kioskStep === 'floor', queryKey: getGetPosBootstrapQueryKey() },
+  const [currentShiftId, setCurrentShiftId] = useState(getRememberedDemoShiftId);
+  const bootstrapParams = currentShiftId && demoStaff
+    ? { shiftId: currentShiftId, staffId: demoStaff.id }
+    : undefined;
+  const bootstrap = useGetPosBootstrap(bootstrapParams, {
+    query: { enabled: kioskStep === 'floor' && Boolean(bootstrapParams), queryKey: getGetPosBootstrapQueryKey(bootstrapParams) },
   });
   const openTableMutation = useOpenPosTable();
   const createQuickMutation = useCreateQuickOrder();
@@ -76,6 +92,8 @@ function Home() {
   const paymentMutation = useSimulatePosPayment();
 
   const [isDark, setIsDark] = useState(() => localStorage.getItem('bell-theme') !== 'light');
+  const [tenderType, setTenderType] = useState<'cash' | 'card'>('card');
+  const [floorClock, setFloorClock] = useState(() => new Date());
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
   const [quickOrder, setQuickOrder] = useState<PosOrder | null>(null);
   const [quickItems, setQuickItems] = useState<PosOrderItem[]>([]);
@@ -105,6 +123,11 @@ function Home() {
     localStorage.setItem('bell-theme', isDark ? 'dark' : 'light');
   }, [isDark]);
 
+  useEffect(() => {
+    const timer = window.setInterval(() => setFloorClock(new Date()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const data = bootstrap.data;
   const tables = data?.tables ?? [];
   const selectedTable = tables.find((table) => table.id === selectedTableId) ?? null;
@@ -128,9 +151,21 @@ function Home() {
   const loadError = bootstrap.isError;
   const busy = openTableMutation.isPending || createQuickMutation.isPending || addItemMutation.isPending || sendMutation.isPending || paymentMutation.isPending;
   const brandLogo = isDark ? '/bell-logo.png' : '/bell-logo-light.png';
+  const floorDateTime = `${floorClock.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${floorClock.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
 
   const refreshPos = () => {
-    void qc.invalidateQueries({ queryKey: getGetPosBootstrapQueryKey() });
+    void qc.invalidateQueries({ queryKey: getGetPosBootstrapQueryKey(bootstrapParams) });
+  };
+  const ensureCurrentShift = () => {
+    if (currentShiftId) return currentShiftId;
+    const nextShiftId = `shift-${crypto.randomUUID()}`;
+    setCurrentShiftId(nextShiftId);
+    try {
+      sessionStorage.setItem(DEMO_SHIFT_STORAGE_KEY, nextShiftId);
+    } catch {
+      // The demo shift remains in memory for this page if storage is unavailable.
+    }
+    return nextShiftId;
   };
   const loginDemo = (credential: string) => {
     const normalized = credential.trim().toUpperCase();
@@ -165,13 +200,14 @@ function Home() {
       return;
     }
     if (pinPurpose === 'unlock' && demoStaff && activeRole) {
+      ensureCurrentShift();
       setPin('');
       setLoginError('');
       setScreen('floor');
       setKioskStep('floor');
       return;
     }
-    setDemoStaff({ name: 'Jackie', roles: [...demoRoles] });
+    setDemoStaff({ id: DEMO_STAFF_ID, name: 'Jackie', roles: [...demoRoles] });
     setPin('');
     setLoginError('');
     setKioskStep('role');
@@ -179,10 +215,12 @@ function Home() {
   const signOutDemo = () => {
     try {
       sessionStorage.removeItem('bell-demo-active-role');
+      sessionStorage.removeItem(DEMO_SHIFT_STORAGE_KEY);
     } catch {
       // The demo flow can still run when browser storage is unavailable.
     }
     setDemoStaff(null);
+    setCurrentShiftId('');
     setActiveRole('');
     setPendingRole('');
     setIsRoleChange(false);
@@ -223,6 +261,7 @@ function Home() {
   };
   const clockInDemo = () => {
     if (!demoStaff || !activeRole) return;
+    ensureCurrentShift();
     try {
       sessionStorage.setItem('bell-demo-active-role', activeRole);
     } catch {
@@ -408,13 +447,23 @@ function Home() {
     });
   };
   const runPayment = (outcome: 'approved' | 'declined') => {
-    if (!currentOrder) return;
+    if (!currentOrder || !demoStaff) return;
+    const shiftId = ensureCurrentShift();
     paymentMutation.mutate({
       orderId: currentOrder.id,
-      data: { amountCents: grandTotal, tipCents: Math.round(grandTotal * tipPct / 100), outcome },
+      data: {
+        amountCents: grandTotal,
+        tipCents: Math.round(grandTotal * tipPct / 100),
+        tenderType,
+        shiftId,
+        staffId: demoStaff.id,
+        outcome,
+      },
     }, {
       onSuccess: (result) => {
-        setNotice(result.status === 'approved' ? 'Simulator approved. Order paid.' : 'Simulator declined. No card was charged.');
+        setNotice(result.status === 'approved'
+          ? `Simulated ${result.tenderType} approval. Order paid; no real payment was processed.`
+          : `Simulated ${result.tenderType} payment declined.`);
         if (selectedTableId) void qc.invalidateQueries({ queryKey: getGetTableOrderQueryKey(selectedTableId) });
         refreshPos();
         if (result.status === 'approved') {
@@ -423,6 +472,7 @@ function Home() {
             items: [...orderItems],
             amountCents: result.amountCents,
             tipCents: result.tipCents,
+            tenderType: result.tenderType,
             transactionId: result.id,
             createdAt: result.createdAt,
           });
@@ -453,7 +503,6 @@ function Home() {
           <div className="eyebrow">{pinPurpose === 'manager-approval' ? 'MANAGER APPROVAL' : pinPurpose === 'unlock' ? 'TERMINAL LOCKED' : 'STAFF SIGN IN'}</div><h1>{pinPurpose === 'manager-approval' ? 'Authorize role change.' : pinPurpose === 'unlock' ? 'Welcome back.' : 'Clock in.'}</h1>
           <p className="pin-instruction">{pinPurpose === 'manager-approval' ? `Manager approval is required to change ${activeRole} to ${pendingRole}.` : pinPurpose === 'unlock' ? `Enter your PIN to return to the floor as ${demoStaff?.name} · ${activeRole}.` : 'Enter your staff PIN or swipe your card to continue.'}</p>
           <div className="pin-dots" aria-label={`${pin.length} PIN digits entered`} data-testid="pin-progress">{Array.from({ length: 4 }, (_, index) => <i key={index} className={index < pin.length ? 'filled' : ''} />)}</div>
-          <div className="pin-display" aria-label="PIN entry">{pin ? '•'.repeat(Math.min(pin.length, 4)) : <span>Enter PIN</span>}</div>
           <div className="pin-keypad">{['1','2','3','4','5','6','7','8','9','clear','0','enter'].map((key) => <button key={key} className={`pin-key ${key === 'enter' ? 'pin-enter' : ''} ${key === 'clear' ? 'pin-clear' : ''}`} data-testid={`pin-key-${key}`} onClick={() => key === 'clear' ? (setPin(''), cardWedgeBuffer.current = '') : key === 'enter' ? loginDemo(pin) : setPin((current) => current.length < 4 ? current + key : current)}>{key === 'clear' ? 'Clear' : key === 'enter' ? 'Enter' : key}</button>)}</div>
           <div className="swipe-hint"><Radio size={17} /><span>Keyboard wedge or card swipe ready</span></div>
           {loginError && <div className="pin-error" role="alert" data-testid="status-login-error">{loginError}</div>}
@@ -494,7 +543,16 @@ function Home() {
 
         {screen === 'floor' && <>
         <header className="service-floor-header">
-          <div className="floor-header-brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /><div className="floor-terminal-ident"><span>TERMINAL 01</span><i /> <span>{demoStaff?.name} · {activeRole}</span></div></div>
+          <div className="floor-header-brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /><div className="floor-terminal-ident"><span>TERMINAL {TERMINAL_ID}</span><i /><span>{TERMINAL_NAME.toUpperCase()}</span><i /><span>{demoStaff?.name} · {activeRole}</span></div></div>
+          <div className="floor-header-summary" data-testid="shift-summary" aria-label={`Simulated current shift totals for ${demoStaff?.name ?? 'employee'}`}>
+            <span className="floor-header-date"><Clock3 size={13} />{floorDateTime}</span>
+            <div className="floor-shift-totals">
+              <span className="floor-shift-sim">SHIFT · SIM</span>
+              <span className="floor-shift-total" data-testid="shift-cash-total"><b>Cash</b>{money(data?.shiftSummary.cashCents ?? 0)}</span>
+              <span className="floor-shift-total" data-testid="shift-card-total"><b>Card</b>{money(data?.shiftSummary.cardCents ?? 0)}</span>
+              <span className="floor-shift-total tip" data-testid="shift-tip-total"><b>Tip</b>{money(data?.shiftSummary.tipCents ?? 0)}</span>
+            </div>
+          </div>
           <div className="floor-header-actions"><button className="theme-toggle" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-floor">{isDark ? <Sun size={17} /> : <Moon size={17} />}</button></div>
         </header>
 
@@ -503,9 +561,12 @@ function Home() {
 
         <section className="kiosk-floor-layout">
           <div className="panel floor-panel">
-            <div className="floor-map-titlebar"><strong>FLOOR PLAN · {section}</strong><div className="legend"><span><i /> Available</span><span><i className="occupied-dot" /> Seated</span><span><i className="reserved-dot" /> Reserved</span></div></div>
+            <div className="floor-map-titlebar"><strong>FLOOR PLAN · {section}</strong></div>
             <div className="panel-body">
-              <div className="section-tabs">{sections.map((name) => <button key={name} className={`section-tab ${section === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}</div>
+              <div className="floor-section-toolbar">
+                <div className="section-tabs" role="group" aria-label="Floor plan sections">{sections.map((name) => <button key={name} className={`section-tab ${section === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}</div>
+                <div className="legend floor-section-legend" aria-label="Table status legend"><span><i /> Available</span><span><i className="occupied-dot" /> Seated</span><span><i className="reserved-dot" /> Reserved</span></div>
+              </div>
               {waiting ? <div className="floor-plan" aria-label="Loading floor plan"><div className="skeleton" /></div> : visibleTables.length === 0 ? <div className="order-empty">No tables in this section yet.</div> : <div className="floor-plan" data-testid="floor-plan" aria-label={`${section} visual floor plan`}><span className="floor-zone zone-upper">Window side</span><span className="floor-zone zone-lower">Main room</span>{visibleTables.map((table) => <button key={table.id} className={`floor-table ${table.shape} ${table.status} ${table.id === selectedTableId ? 'selected' : ''}`} style={{ left: `${table.x}%`, top: `${table.y}%` }} data-testid={`table-${table.id}`} aria-label={`${table.label}, ${table.status}, ${table.seats} seats`} onClick={() => chooseTable(table)}><span className="floor-table-label">{table.label}</span>{table.status === 'occupied' && <span className="floor-table-total">{table.totalCents ? money(table.totalCents) : ''}</span>}<span className="floor-table-meta">{table.status === 'occupied' ? `${table.guests ?? 0} guests · ${since(table.openSince)}` : `${table.seats} seats`}</span></button>)}</div>}
             </div>
           </div>
@@ -618,9 +679,49 @@ function Home() {
 
       {modifierItem && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModifierItem(null); }}><section className="dialog modifier-dialog" role="dialog" aria-modal="true" aria-labelledby="modifier-title"><div className="dialog-head"><div><div className="eyebrow" style={{ marginBottom: 6 }}>Customize item</div><h2 id="modifier-title">{modifierItem.name}</h2><div className="dialog-copy">{money(modifierItem.priceCents)} base · assigned to Seat {activeSeat}</div></div><button className="close-button" data-testid="button-close-modifiers" onClick={() => setModifierItem(null)} aria-label="Close modifiers"><X size={18} /></button></div><div className="modifier-body">{modifierItem.modifierGroups.map((group) => <section className="modifier-group" key={group.id} data-testid={`modifier-group-${group.id}`}><div className="modifier-group-head"><div><div className="modifier-group-title">{group.name}</div><div className="modifier-group-hint">{group.selectionMode === 'single' ? 'Choose one' : 'Choose any that apply'} · {group.required ? 'Required' : 'Optional'}</div></div>{group.required && <span className="required-tag">Required</span>}</div>{group.options.map((option) => { const chosen = (modifierSelections[group.id] ?? []).includes(option.id); return <button key={option.id} className={`modifier-option ${group.selectionMode === 'multiple' ? 'multiple' : ''} ${chosen ? 'selected' : ''}`} type="button" aria-pressed={chosen} data-testid={`modifier-option-${option.id}`} onClick={() => toggleModifierOption(group.id, option.id, group.selectionMode)}><span className="option-indicator">{chosen && <Check size={13} />}</span><span className="option-name">{option.name}</span><span className="option-price">{option.priceCents ? `+${money(option.priceCents)}` : 'Included'}</span></button>; })}</section>)}</div><div className="modifier-footer"><div className="modifier-total"><span>Item total</span><strong>{money(modifierItem.priceCents + modifierExtra)}</strong></div><div className="dialog-actions"><button className="button" data-testid="button-cancel-modifiers" onClick={() => setModifierItem(null)}>Cancel</button><button className="button primary" data-testid="button-add-customized-item" onClick={confirmModifiers} disabled={!requiredModifiersComplete || busy || currentOrder?.status === 'paid'}>Add to seat · {money(modifierItem.priceCents + modifierExtra)} <Plus size={16} /></button></div></div></section></div>}
 
-      {terminalOpen && currentOrder && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTerminalOpen(false); }}><section className="dialog wide" role="dialog" aria-modal="true" aria-labelledby="terminal-title"><div className="dialog-head"><div><div className="eyebrow" style={{ marginBottom: 6 }}>Bell virtual terminal</div><h2 id="terminal-title">Review & close out</h2><div className="dialog-copy">{currentOrder.label} · {orderItems.length} line items</div></div><button className="close-button" data-testid="button-close-terminal" onClick={() => setTerminalOpen(false)} aria-label="Close terminal"><X size={15} /></button></div><div className="terminal-amount"><span>Balance due</span><strong data-testid="value-terminal-total">{money(grandTotal)}</strong></div><div className="total-row"><span>Subtotal</span><strong>{money(subtotal)}</strong></div><div className="dialog-copy" style={{ marginTop: 7 }}>Demo tax is not configured for this store.</div><label className="field-label">Add a tip</label><div className="tip-choices">{[0, 15, 18, 20].map((tip) => <button className={`tip-choice ${tipPct === tip ? 'active' : ''}`} key={tip} data-testid={`tip-${tip}`} onClick={() => setTipPct(tip)}>{tip}%</button>)}</div><div className="simulator-note"><strong>Simulator only — no real card charge.</strong><br />This virtual terminal records a simulated result. Bell is not connected to a payment processor.</div><div className="dialog-actions"><button className="button" data-testid="button-simulate-decline" onClick={() => runPayment('declined')} disabled={paymentMutation.isPending}>{paymentMutation.isPending ? 'Running…' : 'Simulate decline'}</button><button className="button primary" data-testid="button-simulate-approve" onClick={() => runPayment('approved')} disabled={paymentMutation.isPending}>{paymentMutation.isPending ? 'Running…' : 'Simulate approval'} <Check size={14} /></button></div>{notice.includes('declined') && <div className="error-banner" role="status" data-testid="status-payment-declined">{notice}</div>}</section></div>}
+      {terminalOpen && currentOrder && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTerminalOpen(false); }}>
+        <section className="dialog wide" role="dialog" aria-modal="true" aria-labelledby="terminal-title">
+          <div className="dialog-head">
+            <div><div className="eyebrow" style={{ marginBottom: 6 }}>Bell virtual terminal</div><h2 id="terminal-title">Review & close out</h2><div className="dialog-copy">{currentOrder.label} · {orderItems.length} line items</div></div>
+            <button className="close-button" data-testid="button-close-terminal" onClick={() => setTerminalOpen(false)} aria-label="Close terminal"><X size={15} /></button>
+          </div>
+          <div className="terminal-amount"><span>Balance due</span><strong data-testid="value-terminal-total">{money(grandTotal)}</strong></div>
+          <div className="total-row"><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
+          <div className="dialog-copy" style={{ marginTop: 7 }}>Demo tax is not configured for this store.</div>
+          <label className="field-label">Add a tip</label>
+          <div className="tip-choices">{[0, 15, 18, 20].map((tip) => <button className={`tip-choice ${tipPct === tip ? 'active' : ''}`} key={tip} data-testid={`tip-${tip}`} onClick={() => setTipPct(tip)}>{tip}%</button>)}</div>
+          <label className="field-label">Simulated tender type</label>
+          <div className="tender-choice-group" role="group" aria-label="Choose simulated cash or card">
+            <button type="button" className={`tender-choice ${tenderType === 'cash' ? 'active' : ''}`} aria-pressed={tenderType === 'cash'} data-testid="tender-cash" onClick={() => setTenderType('cash')} disabled={paymentMutation.isPending}><Banknote size={16} /> Cash</button>
+            <button type="button" className={`tender-choice ${tenderType === 'card' ? 'active' : ''}`} aria-pressed={tenderType === 'card'} data-testid="tender-card" onClick={() => setTenderType('card')} disabled={paymentMutation.isPending}><CreditCard size={16} /> Card</button>
+          </div>
+          <div className="simulator-note"><strong>Simulator only — no cash is collected and no card is charged.</strong><br />This tender type is for shift totals only. Bell is not connected to a payment processor.</div>
+          <div className="dialog-actions">
+            <button className="button" data-testid="button-simulate-decline" onClick={() => runPayment('declined')} disabled={paymentMutation.isPending}>{paymentMutation.isPending ? 'Running…' : 'Simulate decline'}</button>
+            <button className="button primary" data-testid="button-simulate-approve" onClick={() => runPayment('approved')} disabled={paymentMutation.isPending}>{paymentMutation.isPending ? 'Running…' : 'Simulate approval'} <Check size={14} /></button>
+          </div>
+          {notice.includes('declined') && <div className="error-banner" role="status" data-testid="status-payment-declined">{notice}</div>}
+        </section>
+      </div>}
 
-      {receipt && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReceipt(null); }}><section className="dialog receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="receipt-title"><div className="dialog-head"><div><div className="eyebrow" style={{ marginBottom: 6 }}>Virtual printer · simulation</div><h2 id="receipt-title">Receipt preview</h2><div className="dialog-copy">{receipt.orderLabel} · {new Date(receipt.createdAt).toLocaleString()}</div></div><button className="close-button" data-testid="button-close-receipt" onClick={() => setReceipt(null)} aria-label="Close receipt"><X size={15} /></button></div><div className="receipt-paper" data-testid="receipt-preview"><div className="receipt-brand">bell</div><div className="receipt-tagline">Ready. Set. Ring.</div><div className="receipt-rule" /><div className="receipt-lines">{receipt.items.map((item) => <div className="receipt-item" key={item.id}><div className="receipt-line"><span>S{item.seatNumber} · {item.quantity} × {item.name}</span><strong>{money((item.unitPriceCents + item.modifierPriceCents) * item.quantity)}</strong></div>{item.modifierSelections.map((modifier) => <div className="receipt-modifier" key={modifier.optionId}>{modifier.optionName}{modifier.priceCents > 0 ? ` · +${money(modifier.priceCents * item.quantity)}` : ' · included'}</div>)}</div>)}</div><div className="receipt-rule" /><div className="receipt-line"><span>Subtotal</span><strong>{money(receipt.amountCents)}</strong></div>{receipt.tipCents > 0 && <div className="receipt-line"><span>Tip</span><strong>{money(receipt.tipCents)}</strong></div>}<div className="receipt-line receipt-total"><span>Paid · simulated</span><strong>{money(receipt.amountCents + receipt.tipCents)}</strong></div><div className="receipt-footer">No real payment was processed.<br />Transaction {receipt.transactionId.slice(-8).toUpperCase()}</div></div>{receiptPrintMessage && <div className="status-message" role="status" data-testid="status-virtual-print">{receiptPrintMessage}</div>}<div className="dialog-actions"><button className="button" data-testid="button-done-receipt" onClick={() => setReceipt(null)}>Done</button><button className="button primary" data-testid="button-simulate-print" onClick={() => setReceiptPrintMessage('Receipt sent to the virtual printer preview. No physical printer is connected.')}><Printer size={14} /> Simulate print</button></div></section></div>}
+      {receipt && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReceipt(null); }}>
+        <section className="dialog receipt-dialog" role="dialog" aria-modal="true" aria-labelledby="receipt-title">
+          <div className="dialog-head">
+            <div><div className="eyebrow" style={{ marginBottom: 6 }}>Virtual printer · simulation</div><h2 id="receipt-title">Receipt preview</h2><div className="dialog-copy">{receipt.orderLabel} · {new Date(receipt.createdAt).toLocaleString()}</div></div>
+            <button className="close-button" data-testid="button-close-receipt" onClick={() => setReceipt(null)} aria-label="Close receipt"><X size={15} /></button>
+          </div>
+          <div className="receipt-paper" data-testid="receipt-preview">
+            <div className="receipt-brand">bell</div><div className="receipt-tagline">Ready. Set. Ring.</div><div className="receipt-rule" />
+            <div className="receipt-lines">{receipt.items.map((item) => <div className="receipt-item" key={item.id}><div className="receipt-line"><span>S{item.seatNumber} · {item.quantity} × {item.name}</span><strong>{money((item.unitPriceCents + item.modifierPriceCents) * item.quantity)}</strong></div>{item.modifierSelections.map((modifier) => <div className="receipt-modifier" key={modifier.optionId}>{modifier.optionName}{modifier.priceCents > 0 ? ` · +${money(modifier.priceCents * item.quantity)}` : ' · included'}</div>)}</div>)}</div>
+            <div className="receipt-rule" /><div className="receipt-line"><span>Subtotal</span><strong>{money(receipt.amountCents)}</strong></div>
+            {receipt.tipCents > 0 && <div className="receipt-line"><span>Tip</span><strong>{money(receipt.tipCents)}</strong></div>}
+            <div className="receipt-line receipt-total"><span>Paid · simulated {receipt.tenderType}</span><strong>{money(receipt.amountCents + receipt.tipCents)}</strong></div>
+            <div className="receipt-footer">No real payment was processed.<br />Transaction {receipt.transactionId.slice(-8).toUpperCase()}</div>
+          </div>
+          {receiptPrintMessage && <div className="status-message" role="status" data-testid="status-virtual-print">{receiptPrintMessage}</div>}
+          <div className="dialog-actions"><button className="button" data-testid="button-done-receipt" onClick={() => setReceipt(null)}>Done</button><button className="button primary" data-testid="button-simulate-print" onClick={() => setReceiptPrintMessage('Receipt sent to the virtual printer preview. No physical printer is connected.')}><Printer size={14} /> Simulate print</button></div>
+        </section>
+      </div>}
     </div>
   );
 }

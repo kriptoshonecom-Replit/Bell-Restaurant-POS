@@ -147,8 +147,11 @@ export const posPayments = pgTable(
       .references(() => posOrders.id, { onDelete: "cascade" }),
     provider: text("provider").notNull(),
     status: text("status").notNull(),
+    tenderType: text("tender_type"),
     amountCents: integer("amount_cents").notNull(),
     tipCents: integer("tip_cents").notNull().default(0),
+    shiftId: text("shift_id"),
+    staffId: text("staff_id"),
     message: text("message").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -157,6 +160,7 @@ export const posPayments = pgTable(
   (table) => [
     index("pos_payments_order_id_idx").on(table.orderId),
     index("pos_payments_created_at_idx").on(table.createdAt),
+    index("pos_payments_shift_staff_idx").on(table.shiftId, table.staffId, table.status),
   ],
 );
 

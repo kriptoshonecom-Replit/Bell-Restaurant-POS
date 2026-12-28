@@ -26,6 +26,7 @@ import type {
 
 import type {
   ApiError,
+  GetPosBootstrapParams,
   HealthStatus,
   OpenTableInput,
   OrderItemInput,
@@ -200,20 +201,27 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
 
 
-export const getGetPosBootstrapUrl = () => {
+export const getGetPosBootstrapUrl = (params?: GetPosBootstrapParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/pos/bootstrap`
+  return stringifiedParams.length > 0 ? `/api/pos/bootstrap?${stringifiedParams}` : `/api/pos/bootstrap`
 }
 
 /**
  * @summary Get POS home data
  */
-export const getPosBootstrap = async ( options?: Parameters<typeof customFetch>[1]): Promise<PosBootstrap> => {
+export const getPosBootstrap = async (params?: GetPosBootstrapParams, options?: Parameters<typeof customFetch>[1]): Promise<PosBootstrap> => {
 
-  return customFetch<PosBootstrap>(getGetPosBootstrapUrl(),
+  return customFetch<PosBootstrap>(getGetPosBootstrapUrl(params),
   {
     ...options,
     method: 'GET'
@@ -226,23 +234,23 @@ export const getPosBootstrap = async ( options?: Parameters<typeof customFetch>[
 
 
 
-export const getGetPosBootstrapQueryKey = () => {
+export const getGetPosBootstrapQueryKey = (params?: GetPosBootstrapParams,) => {
     return [
-    `/api/pos/bootstrap`
+    `/api/pos/bootstrap`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetPosBootstrapQueryOptions = <TData = Awaited<ReturnType<typeof getPosBootstrap>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosBootstrap>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetPosBootstrapQueryOptions = <TData = Awaited<ReturnType<typeof getPosBootstrap>>, TError = ErrorType<unknown>>(params?: GetPosBootstrapParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosBootstrap>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetPosBootstrapQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetPosBootstrapQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPosBootstrap>>> = ({ signal }) => getPosBootstrap({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPosBootstrap>>> = ({ signal }) => getPosBootstrap(params, { signal, ...requestOptions });
 
 
 
@@ -257,7 +265,7 @@ export type GetPosBootstrapQueryError = ErrorType<unknown>
 
 /** @summary Get POS home data */
 export function useGetPosBootstrap<TData = Awaited<ReturnType<typeof getPosBootstrap>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosBootstrap>>, TError, TData>> & Pick<
+ params: undefined |  GetPosBootstrapParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosBootstrap>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getPosBootstrap>>,
           TError,
@@ -268,7 +276,7 @@ export function useGetPosBootstrap<TData = Awaited<ReturnType<typeof getPosBoots
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /** @summary Get POS home data */
 export function useGetPosBootstrap<TData = Awaited<ReturnType<typeof getPosBootstrap>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosBootstrap>>, TError, TData>> & Pick<
+ params?: GetPosBootstrapParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosBootstrap>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getPosBootstrap>>,
           TError,
@@ -279,16 +287,16 @@ export function useGetPosBootstrap<TData = Awaited<ReturnType<typeof getPosBoots
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /** @summary Get POS home data */
 export function useGetPosBootstrap<TData = Awaited<ReturnType<typeof getPosBootstrap>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosBootstrap>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: GetPosBootstrapParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosBootstrap>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /** @summary Get POS home data */
 export function useGetPosBootstrap<TData = Awaited<ReturnType<typeof getPosBootstrap>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosBootstrap>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: GetPosBootstrapParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosBootstrap>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetPosBootstrapQueryOptions(options)
+  const queryOptions = getGetPosBootstrapQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

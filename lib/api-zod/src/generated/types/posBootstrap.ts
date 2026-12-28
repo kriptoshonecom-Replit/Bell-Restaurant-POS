@@ -10,12 +10,14 @@ import type { PosActivity } from './posActivity';
 import type { PosOrder } from './posOrder';
 import type { PosSummary } from './posSummary';
 import type { PosTable } from './posTable';
+import type { ShiftSalesSummary } from './shiftSalesSummary';
 
 export interface PosBootstrap {
   tables: PosTable[];
   categories: string[];
   menuItems: MenuItem[];
   summary: PosSummary;
+  shiftSummary: ShiftSalesSummary;
   recentActivity: PosActivity[];
   quickOrders: PosOrder[];
 }

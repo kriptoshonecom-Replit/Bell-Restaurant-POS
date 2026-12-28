@@ -7,6 +7,7 @@
  */
 
 export * from './apiError';
+export * from './getPosBootstrapParams';
 export * from './healthStatus';
 export * from './menuItem';
 export * from './menuModifierGroup';
@@ -17,9 +18,11 @@ export * from './openTableInput';
 export * from './orderItemInput';
 export * from './paymentSimulationInput';
 export * from './paymentSimulationInputOutcome';
+export * from './paymentSimulationInputTenderType';
 export * from './paymentTransaction';
 export * from './paymentTransactionProvider';
 export * from './paymentTransactionStatus';
+export * from './paymentTransactionTenderType';
 export * from './posActivity';
 export * from './posActivityKind';
 export * from './posBootstrap';
@@ -34,4 +37,5 @@ export * from './posTableShape';
 export * from './posTableStatus';
 export * from './quickOrderInput';
 export * from './quickOrderInputMode';
+export * from './shiftSalesSummary';
 export * from './tableOrderSnapshot';

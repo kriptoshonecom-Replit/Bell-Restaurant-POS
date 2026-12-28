@@ -31,6 +31,17 @@ paths:
       operationId: getPosBootstrap
       tags: [pos]
       summary: Get POS home data
+      parameters:
+        - in: query
+          name: shiftId
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: staffId
+          required: false
+          schema:
+            type: string
       responses:
         "200":
           description: Floor, menu, service summary, and recent activity
@@ -294,6 +305,8 @@ components:
             $ref: "#/components/schemas/MenuItem"
         summary:
           $ref: "#/components/schemas/PosSummary"
+        shiftSummary:
+          $ref: "#/components/schemas/ShiftSalesSummary"
         recentActivity:
           type: array
           items:
@@ -302,7 +315,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PosOrder"
-      required: [tables, categories, menuItems, summary, recentActivity, quickOrders]
+      required: [tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders]
     PosTable:
       type: object
       properties:
@@ -412,6 +425,18 @@ components:
         netSalesCents:
           type: integer
       required: [openTables, covers, sentTickets, netSalesCents]
+    ShiftSalesSummary:
+      type: object
+      properties:
+        cashCents:
+          type: integer
+        cardCents:
+          type: integer
+        tipCents:
+          type: integer
+        approvedCount:
+          type: integer
+      required: [cashCents, cardCents, tipCents, approvedCount]
     PosActivity:
       type: object
       properties:
@@ -508,6 +533,9 @@ components:
         status:
           type: string
           enum: [approved, declined]
+        tenderType:
+          type: string
+          enum: [cash, card]
         amountCents:
           type: integer
         tipCents:
@@ -517,7 +545,7 @@ components:
           format: date-time
         message:
           type: string
-      required: [id, orderId, provider, status, amountCents, tipCents, createdAt, message]
+      required: [id, orderId, provider, status, tenderType, amountCents, tipCents, createdAt, message]
     OpenTableInput:
       type: object
       properties:
@@ -568,8 +596,17 @@ components:
         tipCents:
           type: integer
           minimum: 0
+        tenderType:
+          type: string
+          enum: [cash, card]
+        shiftId:
+          type: string
+          minLength: 1
+        staffId:
+          type: string
+          minLength: 1
         outcome:
           type: string
           enum: [approved, declined]
-      required: [amountCents, tipCents, outcome]
+      required: [amountCents, tipCents, tenderType, shiftId, staffId, outcome]
 

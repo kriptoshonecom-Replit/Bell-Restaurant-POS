@@ -33,6 +33,7 @@ Restaurant point of sale for table and quick service, starting with a seat-based
 - Tables carry floor-plan coordinates and shape; menu items carry required/optional modifier groups with single/multiple choice rules.
 - Selected modifier labels and their added prices are saved with each order line so order totals and receipts use the same choice snapshot.
 - Simulated approvals are explicitly marked as simulator results and never represent real card processing.
+- Demo cash/card/tip totals are attributed to a browser-session shift and demo employee; they are not a trustworthy payroll record or settlement report.
 - Demo floor and menu rows are inserted idempotently by the POS API; they are sample data, not a live restaurant configuration.
 - Payment provider details stay outside the POS workflow so a real provider can be added behind the same payment boundary.
 
@@ -49,7 +50,8 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 - Kiosk flow: Bell welcome screen → staff PIN/card sign-in → choose the role assigned for today → floor plan. Selecting a table or starting a quick order opens the dedicated full-screen order view.
 - Locking/exiting from the floor or order screen preserves the checked-in staff member and role for the browser session. Unlock requires only the PIN/card credential and returns directly to the floor; it must not repeat clock-in or role selection.
 - Employees may choose an assigned role at clock-in. Changing roles after clock-in requires manager authorization; the local demo accepts manager PIN `2468` or card token `MGR-2468` only as a simulation, and production must verify the manager server-side.
-- Keep the floor screen focused on the map, sections, and working service actions. Do not add dashboard metrics, revenue summaries, recent activity, or admin navigation there.
+- Keep the floor screen focused on the map, sections, and working service actions. Do not add dashboard panels, recent activity, or admin navigation. A compact top-bar tape for the signed-in employee's current shift is allowed, including date/time, terminal identity, and simulated cash/card/tip totals.
+- Floor section buttons, the table-status legend, and floor quick-action labels should use 12px text; align the legend beside the section buttons.
 - Keep order entry separate from the floor plan: ticket and seat sheet on the left, menu taking roughly the right two-thirds, categories above the menu grid. Do not embed ticket entry in the floor view.
 - Until a staff-authentication and daily-role API exists, label any local PIN/card sign-in as demonstration-only; it is not production authentication.
 - Keep payments provider-agnostic; Stripe is the intended first processor, with NCR/Verifone as a possible later adapter.

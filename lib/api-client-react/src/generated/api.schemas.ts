@@ -95,6 +95,13 @@ export interface PosSummary {
   netSalesCents: number;
 }
 
+export interface ShiftSalesSummary {
+  cashCents: number;
+  cardCents: number;
+  tipCents: number;
+  approvedCount: number;
+}
+
 export type PosActivityKind = typeof PosActivityKind[keyof typeof PosActivityKind];
 
 
@@ -149,6 +156,7 @@ export interface PosBootstrap {
   categories: string[];
   menuItems: MenuItem[];
   summary: PosSummary;
+  shiftSummary: ShiftSalesSummary;
   recentActivity: PosActivity[];
   quickOrders: PosOrder[];
 }
@@ -203,11 +211,20 @@ export const PaymentTransactionStatus = {
   declined: 'declined',
 } as const;
 
+export type PaymentTransactionTenderType = typeof PaymentTransactionTenderType[keyof typeof PaymentTransactionTenderType];
+
+
+export const PaymentTransactionTenderType = {
+  cash: 'cash',
+  card: 'card',
+} as const;
+
 export interface PaymentTransaction {
   id: string;
   orderId: string;
   provider: PaymentTransactionProvider;
   status: PaymentTransactionStatus;
+  tenderType: PaymentTransactionTenderType;
   amountCents: number;
   tipCents: number;
   createdAt: string;
@@ -257,6 +274,14 @@ export interface OrderItemInput {
   modifierOptionIds?: string[];
 }
 
+export type PaymentSimulationInputTenderType = typeof PaymentSimulationInputTenderType[keyof typeof PaymentSimulationInputTenderType];
+
+
+export const PaymentSimulationInputTenderType = {
+  cash: 'cash',
+  card: 'card',
+} as const;
+
 export type PaymentSimulationInputOutcome = typeof PaymentSimulationInputOutcome[keyof typeof PaymentSimulationInputOutcome];
 
 
@@ -270,6 +295,16 @@ export interface PaymentSimulationInput {
   amountCents: number;
   /** @minimum 0 */
   tipCents: number;
+  tenderType: PaymentSimulationInputTenderType;
+  /** @minLength 1 */
+  shiftId: string;
+  /** @minLength 1 */
+  staffId: string;
   outcome: PaymentSimulationInputOutcome;
 }
+
+export type GetPosBootstrapParams = {
+  shiftId?: string;
+  staffId?: string;
+};
 

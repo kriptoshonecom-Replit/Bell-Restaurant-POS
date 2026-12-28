@@ -7,6 +7,7 @@ import {
   AddPosOrderItemResponse,
   CreateQuickOrderBody,
   CreateQuickOrderResponse,
+  GetPosBootstrapQueryParams,
   GetPosBootstrapResponse,
   GetTableOrderParams,
   GetTableOrderResponse,
@@ -513,8 +514,14 @@ async function recentActivities() {
     .slice(0, 8);
 }
 
-router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
+router.get("/pos/bootstrap", async (req, res): Promise<void> => {
   await ensureDemoData();
+  const query = GetPosBootstrapQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
+  const { shiftId, staffId } = query.data;
   const [tables, menu, orders, payments, activity] = await Promise.all([
     db.select().from(posTables).orderBy(posTables.id),
     db
@@ -550,6 +557,9 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
       .filter((order) => order.tableId)
       .map((order) => [order.tableId as string, order]),
   );
+  const shiftPayments = shiftId && staffId
+    ? payments.filter((payment) => payment.shiftId === shiftId && payment.staffId === staffId)
+    : [];
 
   const response = {
     tables: tables.map((table) => {
@@ -593,6 +603,18 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
         (sum, payment) => sum + payment.amountCents,
         0,
       ),
+    },
+    shiftSummary: {
+      cashCents: shiftPayments.reduce(
+        (sum, payment) => sum + (payment.tenderType === "cash" ? payment.amountCents : 0),
+        0,
+      ),
+      cardCents: shiftPayments.reduce(
+        (sum, payment) => sum + (payment.tenderType === "card" ? payment.amountCents : 0),
+        0,
+      ),
+      tipCents: shiftPayments.reduce((sum, payment) => sum + payment.tipCents, 0),
+      approvedCount: shiftPayments.length,
     },
     recentActivity: activity,
     quickOrders: orders
@@ -950,8 +972,8 @@ router.post(
 
     const message =
       body.data.outcome === "approved"
-        ? "Simulator approved. No card was charged."
-        : "Simulator declined. No card was charged.";
+        ? `Simulator approved as ${body.data.tenderType}. No real payment was processed.`
+        : `Simulator declined as ${body.data.tenderType}. No real payment was processed.`;
     const [payment] = await db
       .insert(posPayments)
       .values({
@@ -959,8 +981,11 @@ router.post(
         orderId: snapshot.order.id,
         provider: "simulator",
         status: body.data.outcome,
+        tenderType: body.data.tenderType,
         amountCents: body.data.amountCents,
         tipCents: body.data.tipCents,
+        shiftId: body.data.shiftId,
+        staffId: body.data.staffId,
         message,
       })
       .returning();
@@ -984,6 +1009,7 @@ router.post(
         orderId: payment.orderId,
         provider: "simulator",
         status: payment.status,
+        tenderType: body.data.tenderType,
         amountCents: payment.amountCents,
         tipCents: payment.tipCents,
         createdAt: payment.createdAt.toISOString(),

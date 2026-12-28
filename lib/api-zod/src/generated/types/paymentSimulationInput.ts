@@ -6,11 +6,17 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { PaymentSimulationInputOutcome } from './paymentSimulationInputOutcome';
+import type { PaymentSimulationInputTenderType } from './paymentSimulationInputTenderType';
 
 export interface PaymentSimulationInput {
   /** @minimum 1 */
   amountCents: number;
   /** @minimum 0 */
   tipCents: number;
+  tenderType: PaymentSimulationInputTenderType;
+  /** @minLength 1 */
+  shiftId: string;
+  /** @minLength 1 */
+  staffId: string;
   outcome: PaymentSimulationInputOutcome;
 }
