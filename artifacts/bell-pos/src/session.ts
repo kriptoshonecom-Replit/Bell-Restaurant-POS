@@ -25,6 +25,7 @@ export const setToken = (next: string | null) => { token = next; write('token', 
 export const errorText = (error: unknown, fallback = 'That did not work. Try again.') => {
   const { data, status } = (error ?? {}) as { data?: { error?: string }; status?: number };
   if (data?.error) return data.error;
+  console.warn('Request failed', status ?? 'no response', String(error));
   // No answer at all, or only a gateway page: the request never got through to Bell.
   return !status || status >= 500 ? 'Can’t reach the server. Reload the page, then try again.' : fallback;
 };

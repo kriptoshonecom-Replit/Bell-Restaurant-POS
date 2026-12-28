@@ -86,6 +86,7 @@ function Home() {
   const transferMutation = useTransferTables();
   const groupMutation = useUpdateTableGroups();
   const releaseMutation = useReleaseOrder();
+  const [terminalOpen, setTerminalOpen] = useState(false);
   const bootstrap = useGetPosBootstrap({
     query: { enabled: kioskStep === 'floor', queryKey: getGetPosBootstrapQueryKey(), refetchInterval: 15_000 },
   });
@@ -126,7 +127,6 @@ function Home() {
   const [openDialog, setOpenDialog] = useState(false);
   const [quickDialog, setQuickDialog] = useState(false);
   const [quickMode, setQuickMode] = useState<'quick_service' | 'takeaway'>('quick_service');
-  const [terminalOpen, setTerminalOpen] = useState(false);
   // Asked only at checkout, when someone is signed in.
   const terminalStatus = useGetTerminalStatus({ query: { enabled: terminalOpen, queryKey: getGetTerminalStatusQueryKey() } }).data;
   const stripeTerminal = terminalStatus?.configured ?? false;
@@ -159,10 +159,10 @@ function Home() {
   const tables = data?.tables ?? [];
   const selectedTable = tables.find((table) => table.id === selectedTableId) ?? null;
   const tableOrderQuery = useGetTableOrder(selectedTableId ?? '', {
-    query: { enabled: kioskStep === 'floor' && Boolean(selectedTableId) && selectedTable?.status === 'occupied', queryKey: getGetTableOrderQueryKey(selectedTableId ?? '') },
+    query: { enabled: kioskStep === 'floor' && Boolean(selectedTableId) && selectedTable?.status === 'occupied', queryKey: getGetTableOrderQueryKey(selectedTableId ?? ''), refetchInterval: terminalOpen ? false : 5_000 },
   });
   const quickOrderQuery = useGetOrder(quickOrderId ?? '', {
-    query: { enabled: kioskStep === 'floor' && Boolean(quickOrderId), queryKey: getGetOrderQueryKey(quickOrderId ?? '') },
+    query: { enabled: kioskStep === 'floor' && Boolean(quickOrderId), queryKey: getGetOrderQueryKey(quickOrderId ?? ''), refetchInterval: terminalOpen ? false : 5_000 },
   });
   const snapshot = quickOrderId ? quickOrderQuery.data : tableOrderQuery.data;
   const currentOrder = snapshot?.order ?? null;
@@ -587,8 +587,8 @@ function Home() {
       orderId: currentOrder.id,
       data: { menuItemId: item.id, seatNumber: activeSeat, quantity: 1 },
     }, {
+      onSettled: refreshOrder,
       onSuccess: () => {
-        refreshOrder();
         setNotice(`${item.name} added to ${activeSeat ? `seat ${activeSeat}` : 'the table'}.`);
       },
       onError: (error) => setNotice(errorText(error, `Couldn't add ${item.name}. Please retry.`)),
@@ -596,8 +596,8 @@ function Home() {
   };
   const duplicateItem = (item: PosOrderItem) => {
     duplicateMutation.mutate({ orderId: item.orderId, itemId: item.id }, {
+      onSettled: refreshOrder,
       onSuccess: () => {
-        refreshOrder();
         setNotice(`${item.name} duplicated.`);
       },
       onError: (error) => setNotice(errorText(error, 'This item could not be duplicated.')),
@@ -606,15 +606,15 @@ function Home() {
   const openLine = orderItems.find((item) => item.id === openLineId) ?? null;
   const removeItem = (item: PosOrderItem) => {
     removeMutation.mutate({ orderId: item.orderId, itemId: item.id }, {
-      onSuccess: refreshOrder,
+      onSettled: refreshOrder,
       onError: (error) => setNotice(errorText(error, 'This item could not be removed.')),
     });
   };
   const sendOrder = () => {
     if (!currentOrder) return;
     sendMutation.mutate({ orderId: currentOrder.id }, {
+      onSettled: refreshOrder,
       onSuccess: () => {
-        refreshOrder();
         setNotice('Order sent.');
       },
       onError: (error) => setNotice(errorText(error, 'The order failed to send. Try again.')),
@@ -622,9 +622,9 @@ function Home() {
   };
   const holdItem = (item: PosOrderItem, held: boolean) => {
     holdMutation.mutate({ orderId: item.orderId, itemId: item.id, data: { held } }, {
+      onSettled: refreshOrder,
       onSuccess: () => {
         setOpenLineId(null);
-        refreshOrder();
         setNotice(held ? `${item.name} is on hold.` : `${item.name} released to the kitchen.`);
       },
       onError: (error) => setNotice(errorText(error, 'That did not work. Try again.')),
