@@ -57,6 +57,7 @@ type ReceiptSnapshot = {
   paidWith: string;
   transactionId: string;
   createdAt: string;
+  quick: boolean;
 };
 
 const staffRoles = ['Server', 'Bartender', 'Cashier', 'Floor lead'] as const;
@@ -71,9 +72,11 @@ const readTerminalIdentity = (): TerminalIdentity => {
     id = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).replace(/[^a-z0-9]/gi, '').slice(-6).toUpperCase();
     localStorage.setItem('bell-terminal-id', id);
   }
-  return { id, name: localStorage.getItem('bell-terminal-name') || `Terminal ${id}` };
+  return { id, name: localStorage.getItem('bell-terminal-name') || 'Service floor' };
 };
-const seatName = (seat: number) => (seat === 0 ? 'Table' : `Seat ${seat}`);
+// Quick orders are split by party; table orders by seat, with seat 0 shared by the table.
+const seatName = (seat: number, quick = false) => (quick ? (seat === 0 ? 'Shared' : `Party ${seat}`) : (seat === 0 ? 'Table' : `Seat ${seat}`));
+const QUICK_TAB = 'quick-orders-tab';
 
 type FloorTableView = 'name' | 'amount' | 'server' | 'time';
 type TableSelectionMode = 'attach' | 'detach';
@@ -249,6 +252,10 @@ function Home() {
   const liveItems = orderItems.filter((item) => item.status !== 'voided');
   const hasNewItems = orderItems.some((item) => item.status === 'new' && !item.held);
   const heldCount = orderItems.filter((item) => item.held).reduce((sum, item) => sum + item.quantity, 0);
+  const isQuick = currentOrder ? currentOrder.mode !== 'table' : Boolean(quickOrderId);
+  const quickTab = section === QUICK_TAB;
+  const quickOrders = data?.quickOrders ?? [];
+  const quickHeld = quickOrders.reduce((sum, order) => sum + order.heldCount, 0);
   const guests = Math.max(1, currentOrder?.guestCount ?? 1);
   const seats = Array.from({ length: guests }, (_, index) => index + 1);
   const bill = { totalCents: grandTotal, balanceCents: balance, guestCount: guests, equalPaid: currentOrder?.equalPaid ?? 0, paidSeats: currentOrder?.paidSeats ?? [], paidItemIds: currentOrder?.paidItemIds ?? [] };
@@ -520,6 +527,7 @@ function Home() {
       setFloorNotice('No tables are attached yet. Use Attach tables first.');
       return;
     }
+    if (quickTab) setSection('All sections');
     setTableSelectionMode(mode);
     setSelectedGroupTableIds([]);
     setFloorNotice('');
@@ -575,6 +583,13 @@ function Home() {
       onError: (error) => setNotice(errorText(error, 'Could not open this table. Try again.')),
     });
   };
+  const openQuickOrder = (orderId: string) => {
+    setSelectedTableId(null);
+    setQuickOrderId(orderId);
+    setActiveSeat(1);
+    setNotice('');
+    setScreen('order');
+  };
   const startQuickOrder = () => {
     createQuickMutation.mutate({ data: { mode: quickMode, guestCount: Math.max(1, guestCount) } }, {
       onSuccess: (order) => {
@@ -598,7 +613,7 @@ function Home() {
     }, {
       onSettled: refreshOrder,
       onSuccess: () => {
-        setNotice(`${item.name} added to ${activeSeat ? `seat ${activeSeat}` : 'the table'}.`);
+        setNotice(`${item.name} added to ${isQuick ? `party ${activeSeat}` : activeSeat ? `seat ${activeSeat}` : 'the table'}.`);
       },
       onError: (error) => setNotice(errorText(error, `Couldn't add ${item.name}. Please retry.`)),
     });
@@ -691,6 +706,7 @@ function Home() {
       paidWith: currentOrder.paidCents > 0 ? 'split payment' : result.provider === 'stripe' ? 'Stripe test card' : `simulated ${result.tenderType}`,
       transactionId: result.id,
       createdAt: result.createdAt,
+      quick: isQuick,
     });
     setReceiptPrintMessage('');
     setTerminalOpen(false);
@@ -788,11 +804,11 @@ function Home() {
 
         <section className="kiosk-floor-layout">
           <div className="panel floor-panel">
-            <div className="floor-map-titlebar"><strong>FLOOR PLAN · {section}</strong></div>
+            <div className="floor-map-titlebar"><strong>FLOOR PLAN &amp; QUICK ORDERS · {quickTab ? 'Quick orders' : section}</strong></div>
             <div className="panel-body">
               <div className="floor-section-toolbar">
-                <div className="section-tabs" role="group" aria-label="Floor plan sections">{sections.map((name) => <button key={name} className={`section-tab ${section === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}</div>
-                <div className="legend floor-section-legend" aria-label="Table status legend"><span><i /> Available</span>{(data?.servers ?? []).map((server) => <span key={server.color} data-testid="legend-server"><i style={{ background: serverColor(server.color) }} /> {server.name}</span>)}<span><i className="reserved-dot" /> Reserved</span></div>
+                <div className="section-tabs" role="group" aria-label="Floor plan sections">{sections.map((name) => <button key={name} className={`section-tab ${section === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}<button className={`section-tab quick-tab ${quickTab ? 'active' : ''}`} data-testid="filter-quick-orders" onClick={() => { cancelTableSelection(); setSection(QUICK_TAB); }}>{quickHeld > 0 && <HeldAlert count={quickHeld} />} Quick orders{quickOrders.length > 0 && ` · ${quickOrders.length}`}</button></div>
+                {!quickTab && <div className="legend floor-section-legend" aria-label="Table status legend"><span><i /> Available</span>{(data?.servers ?? []).map((server) => <span key={server.color} data-testid="legend-server"><i style={{ background: serverColor(server.color) }} /> {server.name}</span>)}<span><i className="reserved-dot" /> Reserved</span></div>}
               </div>
               {tableSelectionMode && <div className="floor-table-selection-bar" data-testid="table-selection-banner">
                 <div className="floor-table-selection-copy">
@@ -805,13 +821,20 @@ function Home() {
                   <button className="floor-selection-cancel" data-testid="button-cancel-table-selection" onClick={() => { cancelTableSelection(); setFloorNotice(''); }}>Cancel</button>
                 </div>
               </div>}
-              {(data?.quickOrders.length ?? 0) > 0 && <div className="held-quick" data-testid="quick-order-reopen-list">
-                <strong>Open quick orders</strong>
-                {data!.quickOrders.map((order) => <button key={order.id} className="button small" data-testid={`quick-order-${order.id}`} aria-label={`Reopen ${order.mode === 'takeaway' ? 'takeaway' : 'quick-service'} order ${order.label}`} onClick={() => { setSelectedTableId(null); setQuickOrderId(order.id); setActiveSeat(1); setNotice(''); setScreen('order'); }}>
-                  {order.heldCount > 0 && <HeldAlert count={order.heldCount} />} {order.label} #{order.id.slice(-4)} · {order.mode === 'takeaway' ? 'takeaway' : 'quick service'} · {money(order.balanceCents)} due
-                </button>)}
-              </div>}
-              {waiting ? <div className="floor-plan" aria-label="Loading floor plan"><div className="skeleton" /></div> : visibleTables.length === 0 ? <div className="order-empty">No tables in this section yet.</div> : <div className="floor-plan" data-testid="floor-plan" aria-label={`${section} visual floor plan`}>
+              {quickTab ? <div className="quick-list" data-testid="quick-order-list">
+                {quickOrders.length === 0 ? <div className="order-empty">{waiting ? 'Loading orders…' : 'No open quick orders.'}</div> : <table>
+                  <thead><tr><th>Order</th><th>Type</th><th>People</th><th>Items</th><th>Open</th><th>Status</th><th className="quick-due">Due</th></tr></thead>
+                  <tbody>{quickOrders.map((order) => <tr key={order.id} data-testid={`quick-order-${order.id}`} onClick={() => openQuickOrder(order.id)}>
+                    <td><button type="button" aria-label={`Open order ${order.id.slice(-4)}`}>#{order.id.slice(-4).toUpperCase()}</button></td>
+                    <td>{order.mode === 'takeaway' ? 'Takeaway' : 'Quick service'}</td>
+                    <td>{order.guestCount}</td>
+                    <td>{order.itemCount}</td>
+                    <td>{since(order.openedAt)}</td>
+                    <td>{order.heldCount > 0 ? <span className="quick-held"><HeldAlert count={order.heldCount} /> On hold</span> : order.paidCents > 0 ? 'Part paid' : order.status === 'sent' ? 'Sent' : 'Not sent'}</td>
+                    <td className="quick-due">{money(order.balanceCents)}</td>
+                  </tr>)}</tbody>
+                </table>}
+              </div> : waiting ? <div className="floor-plan" aria-label="Loading floor plan"><div className="skeleton" /></div> : visibleTables.length === 0 ? <div className="order-empty">No tables in this section yet.</div> : <div className="floor-plan" data-testid="floor-plan" aria-label={`${section} visual floor plan`}>
                 <span className="floor-zone zone-upper">Window side</span>
                 <span className="floor-zone zone-lower">Main room</span>
                 {visibleTables.map((table) => {
@@ -870,7 +893,7 @@ function Home() {
               <div className="order-context-kicker"><img src={brandLogo} alt="Bell" /><span>{currentOrder.mode === 'table' ? 'TABLE SERVICE' : 'COUNTER SERVICE'}</span></div>
               <h1>{currentOrder.label || 'Quick order'}</h1>
               <div className="order-context-meta">
-                <span>{currentOrder.guestCount} {currentOrder.guestCount === 1 ? 'guest' : 'guests'}</span>
+                <span>{currentOrder.guestCount} {isQuick ? (currentOrder.guestCount === 1 ? 'person' : 'people') : currentOrder.guestCount === 1 ? 'guest' : 'guests'}</span>
                 <span className="context-divider" />
                 <span>{currentOrder.mode === 'table' ? selectedTable?.section ?? 'Dining room' : currentOrder.mode === 'takeaway' ? 'Takeaway' : 'Quick service'}</span>
                 <span className={`order-state ${currentOrder.status}`}>{currentOrder.status === 'paid' ? 'Paid' : partPaid ? 'Part paid' : currentOrder.status === 'sent' ? 'Sent' : 'In progress'}</span>
@@ -888,16 +911,16 @@ function Home() {
                 <span className="ticket-count">{liveItems.reduce((sum, item) => sum + item.quantity, 0)} {liveItems.length === 1 ? 'item' : 'items'}</span>
               </div>
               <div className="seat-assignment">
-                <div className="ticket-section-label">Assign to seat or table</div>
-                <div className="seat-strip" aria-label="Assign order items by seat">{[0, ...seats].map((seat) => <button key={seat} className={`seat-button ${activeSeat === seat ? 'active' : ''}`} data-testid={`seat-${seat}`} aria-pressed={activeSeat === seat} title={seat === 0 ? 'Shared by the whole table' : undefined} onClick={() => setActiveSeat(seat)}>{seatName(seat)}</button>)}</div>
+                <div className="ticket-section-label">{isQuick ? 'Assign to party number' : 'Assign to seat or table'}</div>
+                <div className="seat-strip" aria-label={`Assign order items by ${isQuick ? 'party' : 'seat'}`}>{(isQuick ? seats : [0, ...seats]).map((seat) => <button key={seat} className={`seat-button ${activeSeat === seat ? 'active' : ''}`} data-testid={`seat-${seat}`} aria-pressed={activeSeat === seat} title={seat === 0 ? 'Shared by the whole table' : undefined} onClick={() => setActiveSeat(seat)}>{seatName(seat, isQuick)}</button>)}</div>
               </div>
               <div className="ticket-items" data-testid="order-items">
-                {orderItems.length === 0 ? <div className="ticket-empty"><ShoppingBag size={23} /><strong>Your ticket is ready</strong><span>Tap a menu item to add it to {seatName(activeSeat)}.</span></div> :
+                {orderItems.length === 0 ? <div className="ticket-empty"><ShoppingBag size={23} /><strong>Your ticket is ready</strong><span>Tap a menu item to add it to {seatName(activeSeat, isQuick)}.</span></div> :
                   [0, ...seats].map((seat) => {
                     const seatItems = orderItems.filter((item) => item.seatNumber === seat);
                     if (!seatItems.length) return null;
                     return <section className="ticket-seat-group" key={seat} data-testid={`ticket-seat-${seat}`}>
-                      <div className="ticket-seat-heading"><span className="seat-marker" />{seat === 0 ? 'Table · shared' : `Seat ${seat}`}<span>{seatItems.reduce((sum, item) => sum + (item.status === 'voided' ? 0 : item.quantity), 0)}</span></div>
+                      <div className="ticket-seat-heading"><span className="seat-marker" />{seat === 0 && !isQuick ? 'Table · shared' : seatName(seat, isQuick)}<span>{seatItems.reduce((sum, item) => sum + (item.status === 'voided' ? 0 : item.quantity), 0)}</span></div>
                       <TicketLines items={seatItems} locked={partPaid} paidIds={paidIds} onOpen={(item) => setOpenLineId(item.id)} onDuplicate={duplicateItem} onHold={holdItem} />
                     </section>;
                   })}
@@ -922,7 +945,7 @@ function Home() {
 
             <section className="menu-station" aria-label="Menu">
               <div className="menu-station-head">
-                <div><div className="eyebrow">SERVICE MENU</div><h2>Choose items</h2><p>{menuItems.length} available in this view · Tap to add to {seatName(activeSeat)}</p></div>
+                <div><div className="eyebrow">SERVICE MENU</div><h2>Choose items</h2><p>{menuItems.length} available in this view · Tap to add to {seatName(activeSeat, isQuick)}</p></div>
                 <label className="menu-search-wrap"><Search size={18} /><input className="menu-search" type="search" placeholder="Search dishes, drinks…" aria-label="Search menu" data-testid="input-menu-search" value={menuSearch} onChange={(event) => setMenuSearch(event.target.value)} /></label>
               </div>
               <div className="category-scroll menu-categories" aria-label="Menu categories">{categories.map((name) => <button key={name} className={`category-chip ${category === name ? 'active' : ''}`} data-testid={`filter-category-${name.toLowerCase().replace(/\W+/g, '-')}`} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}</div>
@@ -981,9 +1004,9 @@ function Home() {
 
       {openDialog && selectedTable && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpenDialog(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="seat-modal-title"><div className="dialog-head"><div><h2 id="seat-modal-title">Seat {selectedTable.label}</h2><div className="dialog-copy">How many guests are joining this table?</div></div><button className="close-button" data-testid="button-close-seat-dialog" onClick={() => setOpenDialog(false)} aria-label="Close"><X size={15} /></button></div><div className="guest-stepper"><button className="step-button" data-testid="button-guests-decrement" onClick={() => setGuestCount((count) => Math.max(1, count - 1))} aria-label="Remove a guest"><Minus size={14} /></button><div><div className="guest-number" data-testid="value-guest-count">{guestCount}</div><div className="eyebrow" style={{ textAlign: 'center' }}>Guests</div></div><button className="step-button" data-testid="button-guests-increment" onClick={() => setGuestCount((count) => Math.min(selectedTable.seats, count + 1))} aria-label="Add a guest"><Plus size={14} /></button></div><div className="dialog-copy">This table seats up to {selectedTable.seats}. Seats will be ready for individual ordering.</div><div className="dialog-actions"><button className="button" data-testid="button-cancel-open-table" onClick={() => setOpenDialog(false)}>Not now</button><button className="button primary" data-testid="button-confirm-open-table" onClick={openTable} disabled={openTableMutation.isPending}>{openTableMutation.isPending ? 'Opening…' : 'Seat guests'} <Check size={14} /></button></div></section></div>}
 
-      {quickDialog && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuickDialog(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="quick-modal-title"><div className="dialog-head"><div><h2 id="quick-modal-title">Start a quick order</h2><div className="dialog-copy">Counter service or packed to go — choose the flow.</div></div><button className="close-button" data-testid="button-close-quick-dialog" onClick={() => setQuickDialog(false)} aria-label="Close"><X size={15} /></button></div><label className="field-label" htmlFor="quick-mode">Order type</label><select id="quick-mode" className="field-select" data-testid="select-quick-mode" value={quickMode} onChange={(event) => setQuickMode(event.target.value as 'quick_service' | 'takeaway')}><option value="quick_service">Quick service · dine in</option><option value="takeaway">Takeaway · to go</option></select><label className="field-label" htmlFor="quick-guests">Guest count</label><input id="quick-guests" className="field-input" type="number" min={1} max={20} data-testid="input-quick-guests" value={guestCount} onChange={(event) => setGuestCount(Math.max(1, Math.min(20, Number(event.target.value) || 1)))} /><div className="dialog-actions"><button className="button" data-testid="button-cancel-quick-order" onClick={() => setQuickDialog(false)}>Cancel</button><button className="button primary" data-testid="button-create-quick-order" onClick={startQuickOrder} disabled={createQuickMutation.isPending}>{createQuickMutation.isPending ? 'Starting…' : 'Start order'} <Plus size={14} /></button></div></section></div>}
+      {quickDialog && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuickDialog(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="quick-modal-title"><div className="dialog-head"><div><h2 id="quick-modal-title">Start a quick order</h2><div className="dialog-copy">Counter service or packed to go — choose the flow.</div></div><button className="close-button" data-testid="button-close-quick-dialog" onClick={() => setQuickDialog(false)} aria-label="Close"><X size={15} /></button></div><label className="field-label" htmlFor="quick-mode">Order type</label><select id="quick-mode" className="field-select" data-testid="select-quick-mode" value={quickMode} onChange={(event) => setQuickMode(event.target.value as 'quick_service' | 'takeaway')}><option value="quick_service">Quick service · dine in</option><option value="takeaway">Takeaway · to go</option></select><div className="guest-stepper"><button className="step-button" data-testid="button-party-decrement" onClick={() => setGuestCount((count) => Math.max(1, count - 1))} aria-label="Remove a person"><Minus size={14} /></button><div><div className="guest-number" data-testid="value-party-count">{guestCount}</div><div className="eyebrow" style={{ textAlign: 'center' }}>People</div></div><button className="step-button" data-testid="button-party-increment" onClick={() => setGuestCount((count) => Math.min(20, count + 1))} aria-label="Add a person"><Plus size={14} /></button></div><div className="dialog-copy">How many people should this order be prepared for? Each gets a party number.</div><div className="dialog-actions"><button className="button" data-testid="button-cancel-quick-order" onClick={() => setQuickDialog(false)}>Cancel</button><button className="button primary" data-testid="button-create-quick-order" onClick={startQuickOrder} disabled={createQuickMutation.isPending}>{createQuickMutation.isPending ? 'Starting…' : 'Start order'} <Plus size={14} /></button></div></section></div>}
 
-      {openLine && <LineDialog key={openLine.id} item={openLine} menuItem={data?.menuItems.find((item) => item.id === openLine.menuItemId)} seatLabel={seatName(openLine.seatNumber)} locked={partPaid} paid={paidIds.has(openLine.id)}
+      {openLine && <LineDialog key={openLine.id} item={openLine} menuItem={data?.menuItems.find((item) => item.id === openLine.menuItemId)} seatLabel={seatName(openLine.seatNumber, isQuick)} locked={partPaid} paid={paidIds.has(openLine.id)}
         onClose={() => setOpenLineId(null)}
         onSaved={() => { setOpenLineId(null); setNotice(`${openLine.name} updated.`); refreshOrder(); }}
         onDuplicate={() => { setOpenLineId(null); duplicateItem(openLine); }}
@@ -1001,17 +1024,17 @@ function Home() {
           {partPaid && <div className="total-row"><span>Left to pay</span><strong data-testid="value-balance">{money(balance)}</strong></div>}
           <label className="field-label">Split bill</label>
           <div className="tip-choices">
-            {([['full', partPaid ? 'Pay the rest' : 'Full'], ['equal', `Equally · ${guests}`], ['seat', 'By seat'], ['items', 'By items']] as const)
+            {([['full', partPaid ? 'Pay the rest' : 'Full'], ['equal', `Equally · ${guests}`], ['seat', isQuick ? 'By party' : 'By seat'], ['items', 'By items']] as const)
               .filter(([value]) => value === 'full' || value === 'items' || guests > 1)
               .map(([value, label]) => <button key={value} className={`tip-choice ${split === value ? 'active' : ''}`} data-testid={`split-${value}`} disabled={cardPending || (value !== 'full' && currentOrder.splitKind !== null && currentOrder.splitKind !== value)} onClick={() => setSplit(value)}>{label}</button>)}
           </div>
-          {split === 'equal' && <div className="dialog-copy">{guests} guests · {guests - bill.equalPaid} {guests - bill.equalPaid === 1 ? 'check' : 'checks'} left to pay.</div>}
-          {split === 'seat' && <div className="tip-choices">{unpaidSeats.map((seat) => <button key={seat} className={`tip-choice ${activePaySeat === seat ? 'active' : ''}`} data-testid={`pay-seat-${seat}`} disabled={cardPending} onClick={() => setPaySeat(seat)}>Seat {seat}</button>)}</div>}
+          {split === 'equal' && <div className="dialog-copy">{guests} {isQuick ? 'people' : 'guests'} · {guests - bill.equalPaid} {guests - bill.equalPaid === 1 ? 'check' : 'checks'} left to pay.</div>}
+          {split === 'seat' && <div className="tip-choices">{unpaidSeats.map((seat) => <button key={seat} className={`tip-choice ${activePaySeat === seat ? 'active' : ''}`} data-testid={`pay-seat-${seat}`} disabled={cardPending} onClick={() => setPaySeat(seat)}>{seatName(seat, isQuick)}</button>)}</div>}
           {split === 'items' && <>
             <div className="dialog-copy">Pick the items for this check.</div>
             <div className="pay-items">{liveItems.map((item) => { const paid = bill.paidItemIds.includes(item.id); const on = selectedPayIds.includes(item.id); return <button type="button" key={item.id} className={`modifier-option multiple ${on ? 'selected' : ''}`} data-testid={`pay-item-${item.id}`} aria-pressed={on} disabled={paid || cardPending} onClick={() => setPayItemIds(on ? selectedPayIds.filter((id) => id !== item.id) : [...selectedPayIds, item.id])}>
               <span className="option-indicator">{(on || paid) && <Check size={13} />}</span>
-              <span className="option-name">{item.quantity} × {item.name} <small>{seatName(item.seatNumber)}{paid && ' · Paid'}</small></span>
+              <span className="option-name">{item.quantity} × {item.name} <small>{seatName(item.seatNumber, isQuick)}{paid && ' · Paid'}</small></span>
               <span className="option-price">{money((item.unitPriceCents + item.modifierPriceCents) * item.quantity)}</span>
             </button>; })}</div>
           </>}
@@ -1042,7 +1065,7 @@ function Home() {
           </div>
           <div className="receipt-paper" data-testid="receipt-preview">
             <div className="receipt-brand">bell</div><div className="receipt-tagline">Service, answered.</div><div className="receipt-rule" />
-            <div className="receipt-lines">{receipt.items.map((item) => <div className="receipt-item" key={item.id}><div className="receipt-line"><span>{item.seatNumber ? `S${item.seatNumber}` : 'Table'} · {item.quantity} × {item.name}</span><strong>{money((item.unitPriceCents + item.modifierPriceCents) * item.quantity)}</strong></div>{item.modifierSelections.map((modifier) => <div className="receipt-modifier" key={modifier.optionId}>{modifier.optionName}{modifier.priceCents > 0 ? ` · +${money(modifier.priceCents * item.quantity)}` : ' · included'}</div>)}</div>)}</div>
+            <div className="receipt-lines">{receipt.items.map((item) => <div className="receipt-item" key={item.id}><div className="receipt-line"><span>{item.seatNumber ? `${receipt.quick ? 'P' : 'S'}${item.seatNumber}` : receipt.quick ? 'Shared' : 'Table'} · {item.quantity} × {item.name}</span><strong>{money((item.unitPriceCents + item.modifierPriceCents) * item.quantity)}</strong></div>{item.modifierSelections.map((modifier) => <div className="receipt-modifier" key={modifier.optionId}>{modifier.optionName}{modifier.priceCents > 0 ? ` · +${money(modifier.priceCents * item.quantity)}` : ' · included'}</div>)}</div>)}</div>
             <div className="receipt-rule" /><div className="receipt-line"><span>Subtotal</span><strong>{money(receipt.subtotalCents)}</strong></div>
             {receipt.discountCents > 0 && <div className="receipt-line"><span>Discount</span><strong>−{money(receipt.discountCents)}</strong></div>}
             <div className="receipt-line"><span>Tax</span><strong>{money(receipt.taxCents)}</strong></div>

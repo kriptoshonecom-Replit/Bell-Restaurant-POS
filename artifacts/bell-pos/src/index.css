@@ -711,6 +711,9 @@ button { cursor: pointer; }
 .floor-header-brand { display:flex;align-items:center;gap:18px;min-width:0;flex:0 1 auto; }
 .floor-header-brand .bell-wordmark { display:block;width:82px;height:auto; }
 .floor-terminal-ident { display:flex; align-items:center; gap:10px; color:hsl(var(--muted-foreground)); font:13px var(--app-font-mono); letter-spacing:.1em; }
+.floor-terminal-ident { flex-wrap:wrap; row-gap:3px; min-width:0; }
+.floor-terminal-ident span { white-space:nowrap; }
+.service-floor-header .floor-header-summary { flex-wrap:wrap; row-gap:4px; }
 .floor-terminal-ident span:first-child { color:hsl(var(--foreground)); font-weight:700; }
 .floor-terminal-ident i { width:1px; height:17px; background:hsl(var(--border)); }
 .floor-header-summary { display:flex;align-items:center;justify-content:flex-end;gap:clamp(12px,2vw,26px);flex:1;min-width:0; }
@@ -924,9 +927,16 @@ button { cursor: pointer; }
 .floor-table .held-alert { position:absolute; bottom:calc(100% + 5px); left:50%; transform:translateX(-50%); padding:3px 7px; border-radius:99px; background:hsl(var(--card)); border:1px solid #e5484d; color:hsl(var(--foreground)); white-space:nowrap; }
 .held-dot { width:8px; height:8px; border-radius:50%; background:#e5484d; animation:held-blink 1s ease-in-out infinite; }
 .held-bell { color:#eba937; transform-origin:50% 0; animation:held-swing 1.4s ease-in-out infinite; }
-.held-quick { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px; }
-.held-quick strong { flex-basis:100%; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:hsl(var(--muted-foreground)); }
-.held-quick button { display:flex; align-items:center; gap:6px; }
+.section-tab.quick-tab { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.quick-list { flex:1; min-height:360px; overflow:auto; border:1px solid hsl(var(--border)); border-radius:10px; background:hsl(var(--card)); }
+.quick-list table { width:100%; border-collapse:collapse; font-size:13px; }
+.quick-list th { position:sticky; top:0; background:hsl(var(--card)); text-align:left; font:500 11px var(--app-font-mono); letter-spacing:.1em; text-transform:uppercase; color:hsl(var(--muted-foreground)); }
+.quick-list th,.quick-list td { padding:12px 14px; border-bottom:1px solid hsl(var(--border)); white-space:nowrap; }
+.quick-list tbody tr { cursor:pointer; }
+.quick-list tbody tr:hover { background:hsl(var(--accent)); }
+.quick-list td button { min-height:32px; border:0; padding:0; background:transparent; color:inherit; font-weight:800; }
+.quick-list .quick-due { text-align:right; font-weight:700; }
+.quick-held { display:inline-flex; align-items:center; gap:6px; }
 @keyframes held-blink { 50% { opacity:.15; } }
 @keyframes held-swing { 0%,60%,100% { transform:rotate(0); } 10% { transform:rotate(22deg); } 20% { transform:rotate(-18deg); } 30% { transform:rotate(13deg); } 40% { transform:rotate(-8deg); } 50% { transform:rotate(4deg); } }
 @media (prefers-reduced-motion:reduce) { .held-dot,.held-bell { animation:none; } }

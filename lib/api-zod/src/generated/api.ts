@@ -112,7 +112,8 @@ export const GetPosBootstrapResponse = zod.object({
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
-  "heldCount": zod.int()
+  "heldCount": zod.int(),
+  "itemCount": zod.int()
 })),
   "servers": zod.array(zod.object({
   "name": zod.string(),
@@ -155,7 +156,8 @@ export const CreateQuickOrderResponse = zod.object({
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
-  "heldCount": zod.int()
+  "heldCount": zod.int(),
+  "itemCount": zod.int()
 })
 
 
@@ -188,7 +190,8 @@ export const GetTableOrderResponse = zod.object({
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
-  "heldCount": zod.int()
+  "heldCount": zod.int(),
+  "itemCount": zod.int()
 }),zod.null()]),
   "items": zod.array(zod.object({
   "id": zod.string(),
@@ -250,7 +253,8 @@ export const OpenPosTableResponse = zod.object({
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
-  "heldCount": zod.int()
+  "heldCount": zod.int(),
+  "itemCount": zod.int()
 })
 
 
@@ -283,7 +287,8 @@ export const GetOrderResponse = zod.object({
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
-  "heldCount": zod.int()
+  "heldCount": zod.int(),
+  "itemCount": zod.int()
 }),zod.null()]),
   "items": zod.array(zod.object({
   "id": zod.string(),
@@ -430,7 +435,8 @@ export const SendPosOrderResponse = zod.object({
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
-  "heldCount": zod.int()
+  "heldCount": zod.int(),
+  "itemCount": zod.int()
 })
 
 
@@ -865,7 +871,8 @@ export const SetOrderDiscountResponse = zod.object({
   "equalPaid": zod.int(),
   "paidSeats": zod.array(zod.int()),
   "paidItemIds": zod.array(zod.string()),
-  "heldCount": zod.int()
+  "heldCount": zod.int(),
+  "itemCount": zod.int()
 })
 
 
@@ -887,6 +894,7 @@ export const ReleaseOrderResponse = zod.object({
 export const ListKitchenTicketsResponseItem = zod.object({
   "id": zod.string(),
   "label": zod.string(),
+  "quick": zod.boolean(),
   "sentAt": zod.coerce.date(),
   "items": zod.array(zod.object({
   "id": zod.string(),

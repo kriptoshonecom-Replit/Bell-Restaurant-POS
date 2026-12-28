@@ -43,7 +43,7 @@ export default function Kitchen() {
       <h2>{ticket.label}<span>{Math.max(0, Math.floor((Date.now() - new Date(ticket.sentAt).getTime()) / 60000))} min</span></h2>
       {ticket.items.map((item) => <div className={`kitchen-item ${item.voided ? 'voided' : ''}`} key={item.id}>
         <strong>{item.voided && 'VOID · '}{item.quantity} × {item.name}</strong>
-        <span>{item.seatNumber ? `Seat ${item.seatNumber}` : 'Table'} · {item.station}{item.details && ` · ${item.details}`}</span>
+        <span>{item.seatNumber ? `${ticket.quick ? 'Party' : 'Seat'} ${item.seatNumber}` : ticket.quick ? 'Shared' : 'Table'} · {item.station}{item.details && ` · ${item.details}`}</span>
       </div>)}
       <button className="button primary" data-testid="button-bump" disabled={bump.isPending} onClick={() => bump.mutate({ data: { itemIds: ticket.items.map((item) => item.id) } }, { onSuccess: () => void tickets.refetch() })}>Done</button>
     </article>)}</div>

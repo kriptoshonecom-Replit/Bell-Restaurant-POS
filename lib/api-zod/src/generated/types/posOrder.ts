@@ -35,4 +35,5 @@ export interface PosOrder {
   paidSeats: number[];
   paidItemIds: string[];
   heldCount: number;
+  itemCount: number;
 }

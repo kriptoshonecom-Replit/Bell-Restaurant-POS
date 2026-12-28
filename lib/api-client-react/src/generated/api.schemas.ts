@@ -186,6 +186,7 @@ export interface PosOrder {
   paidSeats: number[];
   paidItemIds: string[];
   heldCount: number;
+  itemCount: number;
 }
 
 export interface ActiveServer {
@@ -630,6 +631,7 @@ export interface KitchenItem {
 export interface KitchenTicket {
   id: string;
   label: string;
+  quick: boolean;
   sentAt: string;
   items: KitchenItem[];
 }

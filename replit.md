@@ -42,7 +42,7 @@ Restaurant point of sale for table and quick service, starting with a seat-based
 
 ## Product
 
-The POS supports a manager-editable visual floor plan and menu, table and seat assignment, categorized menu search, free and priced modifier choices, kitchen-send workflow, an open quick-service/takeaway order list, and simulated checkout/receipt preview.
+The POS supports a manager-editable visual floor plan and menu, table and seat assignment, categorized menu search, free and priced modifier choices, kitchen-send workflow, a Quick orders tab (always last on the floor) listing open quick-service and takeaway orders, which are split by party number instead of table/seat, and simulated checkout/receipt preview.
 
 ## User preferences
 

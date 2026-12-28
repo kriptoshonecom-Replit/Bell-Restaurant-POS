@@ -1304,7 +1304,9 @@ components:
         paidItemIds: { type: array, items: { type: string } }
         heldCount:
           type: integer
-      required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName, splitKind, equalPaid, paidSeats, paidItemIds, heldCount]
+        itemCount:
+          type: integer
+      required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName, splitKind, equalPaid, paidSeats, paidItemIds, heldCount, itemCount]
     TipInput:
       type: object
       properties:
@@ -1616,9 +1618,10 @@ components:
       properties:
         id: { type: string }
         label: { type: string }
+        quick: { type: boolean }
         sentAt: { type: string, format: date-time }
         items: { type: array, items: { $ref: "#/components/schemas/KitchenItem" } }
-      required: [id, label, sentAt, items]
+      required: [id, label, quick, sentAt, items]
     BumpInput:
       type: object
       properties:

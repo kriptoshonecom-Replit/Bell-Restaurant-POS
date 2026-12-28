@@ -383,7 +383,7 @@ async function fire(order: Order, itemId?: string): Promise<Item[]> {
   for (const station of new Set(sent.map((item) => item.station))) {
     const lines = sent
       .filter((item) => item.station === station)
-      .map((item) => `${item.quantity} x ${item.name} (${item.seatNumber ? `seat ${item.seatNumber}` : "table"}) ${item.modifierSelections.map((m) => m.optionName).join(", ")}`);
+      .map((item) => `${item.quantity} x ${item.name} (${item.seatNumber ? `${order.mode === "table" ? "seat" : "party"} ${item.seatNumber}` : order.mode === "table" ? "table" : "shared"}) ${item.modifierSelections.map((m) => m.optionName).join(", ")}`);
     await queuePrint("kitchen_printer", station, `${station} ticket ${order.label}`, lines.join("\n"));
   }
   return sent;

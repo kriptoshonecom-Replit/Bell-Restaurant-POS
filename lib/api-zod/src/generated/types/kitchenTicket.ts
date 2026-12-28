@@ -10,6 +10,7 @@ import type { KitchenItem } from './kitchenItem';
 export interface KitchenTicket {
   id: string;
   label: string;
+  quick: boolean;
   sentAt: Date;
   items: KitchenItem[];
 }

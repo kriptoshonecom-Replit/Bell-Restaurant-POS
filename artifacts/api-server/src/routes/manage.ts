@@ -56,16 +56,16 @@ const checkedModifierGroups = (groups: PosMenuModifierGroup[]) => {
 
 router.get("/pos/kitchen", requireStaff, async (_req, res): Promise<void> => {
   const rows = await db
-    .select({ item: posOrderItems, label: posOrders.label })
+    .select({ item: posOrderItems, label: posOrders.label, mode: posOrders.mode })
     .from(posOrderItems)
     .innerJoin(posOrders, eq(posOrders.id, posOrderItems.orderId))
     .where(and(inArray(posOrderItems.status, ["sent", "voided"]), isNull(posOrderItems.bumpedAt), isNotNull(posOrderItems.sentAt)))
     .orderBy(asc(posOrderItems.sentAt));
-  const tickets = new Map<string, { id: string; label: string; sentAt: string; items: object[] }>();
-  for (const { item, label } of rows) {
+  const tickets = new Map<string, { id: string; label: string; quick: boolean; sentAt: string; items: object[] }>();
+  for (const { item, label, mode } of rows) {
     const sentAt = item.sentAt!.toISOString();
     const id = `${item.orderId}@${sentAt}`;
-    const ticket = tickets.get(id) ?? { id, label, sentAt, items: [] };
+    const ticket = tickets.get(id) ?? { id, label, quick: mode !== "table", sentAt, items: [] };
     ticket.items.push({
       id: item.id,
       name: item.name,
