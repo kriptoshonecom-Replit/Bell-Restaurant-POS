@@ -136,6 +136,8 @@ export const posOrderItems = pgTable(
       .default([]),
     notes: text("notes").notNull().default(""),
     status: text("status").notNull().default("new"),
+    /** An unsent item kept back: Send skips it until it is released. */
+    held: boolean("held").notNull().default(false),
     station: text("station").notNull().default("Kitchen"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     bumpedAt: timestamp("bumped_at", { withTimezone: true }),

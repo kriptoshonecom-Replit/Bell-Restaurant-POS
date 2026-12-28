@@ -13,7 +13,7 @@ import {
   getGetPosBootstrapQueryKey, getGetTableOrderQueryKey,
   useAddPosOrderItem, useCreateQuickOrder, useGetPosBootstrap, useGetTableOrder,
   getGetOrderQueryKey, useGetOrder, useChangeRole, useClockIn, useClockOut, useReleaseOrder, useSignIn, useTakeOverTable, useTransferTables, useUpdateTableGroups,
-  useOpenPosTable, useRemovePosOrderItem, useSendPosOrder,
+  useOpenPosTable, useRemovePosOrderItem, useSendPosOrder, useSetOrderItemHold,
   useDuplicateOrderItem, useSimulatePosPayment, useGetTerminalStatus, getGetTerminalStatusQueryKey,
 } from '@workspace/api-client-react';
 import type { MenuItem, PaymentTransaction, PosOrder, PosOrderItem, PosTable } from '@workspace/api-client-react';
@@ -94,6 +94,7 @@ function Home() {
   const addItemMutation = useAddPosOrderItem();
   const removeMutation = useRemovePosOrderItem();
   const sendMutation = useSendPosOrder();
+  const holdMutation = useSetOrderItemHold();
   const paymentMutation = useSimulatePosPayment();
   const [cardPending, setCardPending] = useState(false);
 
@@ -237,7 +238,8 @@ function Home() {
   const balance = currentOrder?.balanceCents ?? 0;
   const partPaid = (currentOrder?.paidCents ?? 0) > 0;
   const liveItems = orderItems.filter((item) => item.status !== 'voided');
-  const hasNewItems = orderItems.some((item) => item.status === 'new');
+  const hasNewItems = orderItems.some((item) => item.status === 'new' && !item.held);
+  const heldCount = orderItems.filter((item) => item.held).reduce((sum, item) => sum + item.quantity, 0);
   const guests = Math.max(1, currentOrder?.guestCount ?? 1);
   const seats = Array.from({ length: guests }, (_, index) => index + 1);
   const bill = { totalCents: grandTotal, balanceCents: balance, guestCount: guests, equalPaid: currentOrder?.equalPaid ?? 0, paidSeats: currentOrder?.paidSeats ?? [], paidItemIds: currentOrder?.paidItemIds ?? [] };
@@ -618,6 +620,16 @@ function Home() {
       onError: (error) => setNotice(errorText(error, 'The order failed to send. Try again.')),
     });
   };
+  const holdItem = (item: PosOrderItem, held: boolean) => {
+    holdMutation.mutate({ orderId: item.orderId, itemId: item.id, data: { held } }, {
+      onSuccess: () => {
+        setOpenLineId(null);
+        refreshOrder();
+        setNotice(held ? `${item.name} is on hold.` : `${item.name} released to the kitchen.`);
+      },
+      onError: (error) => setNotice(errorText(error, 'That did not work. Try again.')),
+    });
+  };
   const releaseOrder = () => {
     if (!currentOrder) return;
     releaseMutation.mutate({ orderId: currentOrder.id }, {
@@ -870,7 +882,7 @@ function Home() {
                     if (!seatItems.length) return null;
                     return <section className="ticket-seat-group" key={seat} data-testid={`ticket-seat-${seat}`}>
                       <div className="ticket-seat-heading"><span className="seat-marker" />{seat === 0 ? 'Table · shared' : `Seat ${seat}`}<span>{seatItems.reduce((sum, item) => sum + (item.status === 'voided' ? 0 : item.quantity), 0)}</span></div>
-                      <TicketLines items={seatItems} locked={partPaid} paidIds={paidIds} onOpen={(item) => setOpenLineId(item.id)} onDuplicate={duplicateItem} />
+                      <TicketLines items={seatItems} locked={partPaid} paidIds={paidIds} onOpen={(item) => setOpenLineId(item.id)} onDuplicate={duplicateItem} onHold={holdItem} />
                     </section>;
                   })}
               </div>
@@ -883,10 +895,11 @@ function Home() {
               </div>
               <div className="ticket-actions">
                 {liveItems.length > 0 && !partPaid && <button className="ticket-link" data-testid="button-discount" onClick={() => setApproval({ kind: 'discount' })}>Discount</button>}
+                {heldCount > 0 && <div className="held-note" data-testid="held-note">{heldCount} on hold. Release or remove before checkout.</div>}
                 <button className="button kitchen-action" data-testid="button-send-kitchen" onClick={sendOrder} disabled={!hasNewItems || busy}><ChefHat size={18} /> {sendMutation.isPending ? 'Sending…' : 'Send'}</button>
-                {!hasNewItems && grandTotal === 0
+                {!hasNewItems && !heldCount && grandTotal === 0
                   ? <button className="button primary checkout-action" data-testid="button-release" onClick={releaseOrder} disabled={releaseMutation.isPending}>{currentOrder.tableId ? 'Release table' : 'Close order'}</button>
-                  : <button className="button primary checkout-action" data-testid="button-checkout" onClick={openCheckout} disabled={hasNewItems || balance <= 0}><CreditCard size={18} /> Checkout <span>{money(balance)}</span></button>}
+                  : <button className="button primary checkout-action" data-testid="button-checkout" onClick={openCheckout} disabled={hasNewItems || heldCount > 0 || balance <= 0}><CreditCard size={18} /> Checkout <span>{money(balance)}</span></button>}
                 <button className="ticket-clear" data-testid="button-clear-order" onClick={() => setScreen('floor')}><ChevronDown size={15} /> Back to floor · keep ticket</button>
               </div>
             </aside>
@@ -950,7 +963,7 @@ function Home() {
         onSaved={() => { setOpenLineId(null); setNotice(`${openLine.name} updated.`); refreshOrder(); }}
         onDuplicate={() => { setOpenLineId(null); duplicateItem(openLine); }}
         onRemove={() => { setOpenLineId(null); removeItem(openLine); }}
-        onVoid={() => { setOpenLineId(null); setApproval({ kind: 'void', item: openLine }); }} />}
+        onHold={(held) => holdItem(openLine, held)} onVoid={() => { setOpenLineId(null); setApproval({ kind: 'void', item: openLine }); }} />}
 
       {terminalOpen && currentOrder && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !cardPending) setTerminalOpen(false); }}>
         <section className="dialog wide" role="dialog" aria-modal="true" aria-labelledby="terminal-title">

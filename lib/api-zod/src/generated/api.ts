@@ -202,7 +202,8 @@ export const GetTableOrderResponse = zod.object({
   "priceCents": zod.int()
 })),
   "notes": zod.string(),
-  "status": zod.enum(['new', 'sent', 'voided'])
+  "status": zod.enum(['new', 'sent', 'voided']),
+  "held": zod.boolean()
 }))
 })
 
@@ -294,7 +295,8 @@ export const GetOrderResponse = zod.object({
   "priceCents": zod.int()
 })),
   "notes": zod.string(),
-  "status": zod.enum(['new', 'sent', 'voided'])
+  "status": zod.enum(['new', 'sent', 'voided']),
+  "held": zod.boolean()
 }))
 })
 
@@ -343,7 +345,8 @@ export const AddPosOrderItemResponse = zod.object({
   "priceCents": zod.int()
 })),
   "notes": zod.string(),
-  "status": zod.enum(['new', 'sent', 'voided'])
+  "status": zod.enum(['new', 'sent', 'voided']),
+  "held": zod.boolean()
 })
 
 
@@ -356,6 +359,40 @@ export const RemovePosOrderItemParams = zod.object({
 })
 
 export const RemovePosOrderItemResponse = zod.void()
+
+
+/**
+ * @summary Hold an unsent item, or release a held item to the kitchen
+ */
+export const SetOrderItemHoldParams = zod.object({
+  "orderId": zod.coerce.string(),
+  "itemId": zod.coerce.string()
+})
+
+export const SetOrderItemHoldBody = zod.object({
+  "held": zod.boolean()
+})
+
+export const SetOrderItemHoldResponse = zod.object({
+  "id": zod.string(),
+  "orderId": zod.string(),
+  "menuItemId": zod.string(),
+  "name": zod.string(),
+  "seatNumber": zod.int(),
+  "quantity": zod.int(),
+  "unitPriceCents": zod.int(),
+  "modifierPriceCents": zod.int(),
+  "modifierSelections": zod.array(zod.object({
+  "groupId": zod.string(),
+  "groupName": zod.string(),
+  "optionId": zod.string(),
+  "optionName": zod.string(),
+  "priceCents": zod.int()
+})),
+  "notes": zod.string(),
+  "status": zod.enum(['new', 'sent', 'voided']),
+  "held": zod.boolean()
+})
 
 
 /**
@@ -714,7 +751,8 @@ export const ChangeItemModifiersResponse = zod.object({
   "priceCents": zod.int()
 })),
   "notes": zod.string(),
-  "status": zod.enum(['new', 'sent', 'voided'])
+  "status": zod.enum(['new', 'sent', 'voided']),
+  "held": zod.boolean()
 })
 
 
@@ -743,7 +781,8 @@ export const DuplicateOrderItemResponse = zod.object({
   "priceCents": zod.int()
 })),
   "notes": zod.string(),
-  "status": zod.enum(['new', 'sent', 'voided'])
+  "status": zod.enum(['new', 'sent', 'voided']),
+  "held": zod.boolean()
 })
 
 

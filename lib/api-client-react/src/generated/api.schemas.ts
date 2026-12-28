@@ -209,6 +209,10 @@ export interface ModifierSelection {
   priceCents: number;
 }
 
+export interface ItemHoldInput {
+  held: boolean;
+}
+
 export type PosOrderItemStatus = typeof PosOrderItemStatus[keyof typeof PosOrderItemStatus];
 
 
@@ -230,6 +234,7 @@ export interface PosOrderItem {
   modifierSelections: ModifierSelection[];
   notes: string;
   status: PosOrderItemStatus;
+  held: boolean;
 }
 
 export interface TableOrderSnapshot {

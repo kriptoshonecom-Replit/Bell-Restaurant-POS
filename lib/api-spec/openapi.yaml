@@ -195,6 +195,41 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /pos/orders/{orderId}/items/{itemId}/hold:
+    post:
+      operationId: setOrderItemHold
+      tags: [pos]
+      summary: Hold an unsent item, or release a held item to the kitchen
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: itemId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemHoldInput"
+      responses:
+        "200":
+          description: Updated item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PosOrderItem"
+        "409":
+          description: The item cannot be held or released
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /pos/orders/{orderId}/send:
     post:
       operationId: sendPosOrder
@@ -1080,6 +1115,12 @@ components:
         paidSeats: { type: array, items: { type: integer } }
         paidItemIds: { type: array, items: { type: string } }
       required: [id, tableId, mode, label, status, guestCount, openedAt, subtotalCents, sentAt, discountCents, discountReason, taxCents, totalCents, paidCents, balanceCents, ownerName, splitKind, equalPaid, paidSeats, paidItemIds]
+    ItemHoldInput:
+      type: object
+      properties:
+        held:
+          type: boolean
+      required: [held]
     PosOrderItem:
       type: object
       properties:
@@ -1108,7 +1149,9 @@ components:
         status:
           type: string
           enum: [new, sent, voided]
-      required: [id, orderId, menuItemId, name, seatNumber, quantity, unitPriceCents, modifierPriceCents, modifierSelections, notes, status]
+        held:
+          type: boolean
+      required: [id, orderId, menuItemId, name, seatNumber, quantity, unitPriceCents, modifierPriceCents, modifierSelections, notes, status, held]
     TableOrderSnapshot:
       type: object
       properties:

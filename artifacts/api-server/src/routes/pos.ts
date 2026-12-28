@@ -14,6 +14,8 @@ import {
   RemovePosOrderItemParams,
   ReleaseOrderParams,
   SendPosOrderParams,
+  SetOrderItemHoldBody,
+  SetOrderItemHoldParams,
   SetOrderDiscountBody,
   SetOrderDiscountParams,
   SimulatePosPaymentBody,
@@ -29,7 +31,7 @@ import { db, posDevices, posMenuItems, posOrderItems, posOrders, posPayments, po
 import { audit, findByCode, randomUUID, Refusal, requireManagerCode, requireStaff, shiftOf, staffOf } from "../lib/auth";
 import { releasePending } from "../lib/stripe";
 import { ensureDemoData } from "../lib/demo-data";
-import { activeStatuses, activeTableOrder, checkSplit, editableOrder, requireAccess, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item } from "../lib/orders";
+import { activeStatuses, activeTableOrder, checkSplit, editableOrder, requireAccess, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item, type Order } from "../lib/orders";
 
 const router: IRouter = Router();
 
@@ -71,6 +73,7 @@ function itemDto(item: Item) {
     modifierSelections: item.modifierSelections,
     notes: item.notes,
     status: item.status,
+    held: item.held,
   };
 }
 
@@ -309,6 +312,7 @@ router.post("/pos/orders/:orderId/items/:itemId/duplicate", async (req, res): Pr
       modifierPriceCents: source.modifierPriceCents,
       modifierSelections: source.modifierSelections,
       notes: source.notes,
+      held: source.held,
     })
     .returning();
   res.json(itemDto(copy));
@@ -365,23 +369,52 @@ router.post("/pos/orders/:orderId/release", async (req, res): Promise<void> => {
   res.json({ message: `${order.label} is available again.` });
 });
 
-router.post("/pos/orders/:orderId/send", async (req, res): Promise<void> => {
-  const { orderId } = parse(SendPosOrderParams, req.params);
-  const { order, items } = await editableOrder(orderId, staffOf(res));
-  if (!items.some((item) => item.status === "new")) throw new Refusal("There are no new items to send.");
+/** Fires items to the kitchen: all unsent ones that are not held, or one held item. */
+async function fire(order: Order, itemId?: string): Promise<Item[]> {
   const sentAt = new Date();
   const sent = await db
     .update(posOrderItems)
-    .set({ status: "sent", sentAt })
-    .where(and(eq(posOrderItems.orderId, orderId), eq(posOrderItems.status, "new")))
+    .set({ status: "sent", sentAt, held: false })
+    .where(and(eq(posOrderItems.orderId, order.id), eq(posOrderItems.status, "new"), itemId ? eq(posOrderItems.id, itemId) : eq(posOrderItems.held, false)))
     .returning();
-  await db.update(posOrders).set({ status: "sent", sentAt }).where(eq(posOrders.id, orderId));
+  if (!sent.length) return sent;
+  await db.update(posOrders).set({ status: "sent", sentAt }).where(eq(posOrders.id, order.id));
   for (const station of new Set(sent.map((item) => item.station))) {
     const lines = sent
       .filter((item) => item.station === station)
       .map((item) => `${item.quantity} x ${item.name} (${item.seatNumber ? `seat ${item.seatNumber}` : "table"}) ${item.modifierSelections.map((m) => m.optionName).join(", ")}`);
     await queuePrint("kitchen_printer", station, `${station} ticket ${order.label}`, lines.join("\n"));
   }
+  return sent;
+}
+
+router.post("/pos/orders/:orderId/items/:itemId/hold", async (req, res): Promise<void> => {
+  const { orderId, itemId } = parse(SetOrderItemHoldParams, req.params);
+  const { held } = parse(SetOrderItemHoldBody, req.body);
+  const { order, items } = await editableOrder(orderId, staffOf(res));
+  const item = items.find((entry) => entry.id === itemId);
+  if (!item) throw new Refusal("Order item not found.", 404);
+  if (item.status !== "new") throw new Refusal("The kitchen already has this item.");
+  if (held) {
+    const [updated] = await db
+      .update(posOrderItems)
+      .set({ held: true })
+      .where(and(eq(posOrderItems.id, itemId), eq(posOrderItems.status, "new")))
+      .returning();
+    if (!updated) throw new Refusal("This item was just sent.");
+    res.json(itemDto(updated));
+    return;
+  }
+  if (!item.held) throw new Refusal("This item is not on hold.");
+  const [released] = await fire(order, itemId);
+  if (!released) throw new Refusal("This item was just sent.");
+  res.json(itemDto(released));
+});
+
+router.post("/pos/orders/:orderId/send", async (req, res): Promise<void> => {
+  const { orderId } = parse(SendPosOrderParams, req.params);
+  const { order } = await editableOrder(orderId, staffOf(res));
+  if (!(await fire(order)).length) throw new Refusal("There are no new items to send.");
   res.json((await loadOrder(orderId)).dto);
 });
 
@@ -390,7 +423,7 @@ router.post("/pos/orders/:orderId/payments", async (req, res): Promise<void> => 
   const body = parse(SimulatePosPaymentBody, req.body);
   const shift = await shiftOf(res);
   const { order, items, taxBps } = await editableOrder(orderId, staffOf(res), { allowPartPaid: true });
-  if (items.some((item) => item.status === "new")) throw new Refusal("Send new items before checkout.");
+  if (items.some((item) => item.status === "new")) throw new Refusal("Send or release all items before checkout.");
   const message = `Simulator ${body.outcome} as ${body.tenderType}. No real payment was processed.`;
 
   // Lock the order row so two terminals cannot both pay the same balance.

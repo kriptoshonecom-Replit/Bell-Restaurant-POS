@@ -32,6 +32,7 @@ import type {
   DeviceInput,
   DiscountInput,
   HealthStatus,
+  ItemHoldInput,
   KitchenTicket,
   LoginInput,
   ManagerInput,
@@ -820,6 +821,81 @@ export const useRemovePosOrderItem = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getRemovePosOrderItemMutationOptions(options), queryClient);
+    }
+
+export const getSetOrderItemHoldUrl = (orderId: string,
+    itemId: string,) => {
+
+
+
+
+  return `/api/pos/orders/${orderId}/items/${itemId}/hold`
+}
+
+/**
+ * @summary Hold an unsent item, or release a held item to the kitchen
+ */
+export const setOrderItemHold = async (orderId: string,
+    itemId: string,
+    itemHoldInput: ItemHoldInput, options?: Parameters<typeof customFetch>[1]): Promise<PosOrderItem> => {
+
+  return customFetch<PosOrderItem>(getSetOrderItemHoldUrl(orderId,itemId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(itemHoldInput)
+  }
+);}
+
+
+
+
+
+export const getSetOrderItemHoldMutationKey = () => ['setOrderItemHold'] as const;
+
+export const getSetOrderItemHoldMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderItemHold>>, TError,SetOrderItemHoldMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setOrderItemHold>>, TError,SetOrderItemHoldMutationVariables, TContext> => {
+
+const mutationKey = getSetOrderItemHoldMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setOrderItemHold>>, SetOrderItemHoldMutationVariables> = (props) => {
+          const {orderId,itemId,data} = props ?? {};
+
+          return  setOrderItemHold(orderId,itemId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetOrderItemHoldMutationResult = NonNullable<Awaited<ReturnType<typeof setOrderItemHold>>>
+    export type SetOrderItemHoldMutationBody = BodyType<ItemHoldInput>
+    export type SetOrderItemHoldMutationError = ErrorType<ApiError>
+    export type SetOrderItemHoldMutationVariables = {orderId: string;itemId: string;data: BodyType<ItemHoldInput>}
+
+    /** @summary Hold an unsent item, or release a held item to the kitchen */
+export const useSetOrderItemHold = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderItemHold>>, TError,SetOrderItemHoldMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setOrderItemHold>>,
+        TError,
+        SetOrderItemHoldMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetOrderItemHoldMutationOptions(options), queryClient);
     }
 
 export const getSendPosOrderUrl = (orderId: string,) => {

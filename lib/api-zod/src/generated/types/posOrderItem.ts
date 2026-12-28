@@ -20,4 +20,5 @@ export interface PosOrderItem {
   modifierSelections: ModifierSelection[];
   notes: string;
   status: PosOrderItemStatus;
+  held: boolean;
 }

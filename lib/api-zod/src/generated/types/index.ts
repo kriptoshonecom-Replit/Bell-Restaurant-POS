@@ -18,6 +18,7 @@ export * from './deviceKind';
 export * from './discountInput';
 export * from './discountInputKind';
 export * from './healthStatus';
+export * from './itemHoldInput';
 export * from './kitchenItem';
 export * from './kitchenTicket';
 export * from './loginInput';
