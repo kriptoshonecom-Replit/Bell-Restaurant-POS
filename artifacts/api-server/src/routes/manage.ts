@@ -11,9 +11,9 @@ import {
   SetStaffActiveBody,
   UpdateSettingsBody,
 } from "@workspace/api-zod";
-import { db, posDevices, posOrderItems, posOrders, posPrintJobs, posReports, posSettings, posStaff, posTables } from "@workspace/db";
+import { db, posDevices, posOrderItems, posOrders, posPrintJobs, posReports, posSettings, posShifts, posStaff, posTables } from "@workspace/db";
 import { audit, credentialHash, randomUUID, Refusal, requireManagerCode, requireStaff, staffOf } from "../lib/auth";
-import { buildReport, lastSettlement, saveReport } from "../lib/reports";
+import { buildReport, closeShift, lastSettlement, saveReport } from "../lib/reports";
 import { releasePending } from "../lib/stripe";
 import { activeStatuses, loadOrder, settle, storeTaxBps } from "../lib/orders";
 import { failure, testStripe } from "../lib/stripe";
@@ -71,7 +71,8 @@ router.post("/admin/reports/preview", async (req, res): Promise<void> => {
   const to = body.to ? new Date(body.to) : new Date();
   if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) throw new Refusal("Choose a valid date.", 400);
   const data = await buildReport({ from, to, staffId: body.staffId || undefined, generatedBy: staffOf(res).name });
-  res.json({ name: "Sales report", data });
+  const onShift = await db.select({ name: posStaff.name }).from(posShifts).innerJoin(posStaff, eq(posStaff.id, posShifts.staffId)).where(isNull(posShifts.closedAt));
+  res.json({ name: "Sales report", data: { ...data, onShift: onShift.map((row) => row.name) } });
 });
 
 router.get("/admin/reports", async (_req, res): Promise<void> => {
@@ -85,7 +86,7 @@ router.get("/admin/reports/:reportId", async (req, res): Promise<void> => {
   res.json({ name: report.name, data: report.data });
 });
 
-// Settles the business day: takes the report, then closes every open order.
+// Settles the business day: takes the report, clocks everyone out and closes every open order.
 router.post("/admin/end-of-day", async (req, res): Promise<void> => {
   const { managerCode } = valid(RunEndOfDayBody.safeParse(req.body));
   const manager = await requireManagerCode(req, managerCode);
@@ -102,6 +103,10 @@ router.post("/admin/end-of-day", async (req, res): Promise<void> => {
   const from = await lastSettlement();
   const to = new Date();
   const data = await buildReport({ from, to, generatedBy: manager.name });
+  // Statements are built while tables are still open, so each shows what was left unpaid.
+  const shifts = await db.select().from(posShifts).where(isNull(posShifts.closedAt));
+  const clockedOut: string[] = [];
+  for (const shift of shifts) clockedOut.push((await closeShift(shift, manager.name)).data.staffName!);
   const closed = await db.update(posOrders).set({ status: "closed", closedAt: to }).where(inArray(posOrders.status, activeStatuses)).returning();
   if (closed.length) {
     await db.update(posOrderItems).set({ bumpedAt: to }).where(inArray(posOrderItems.orderId, closed.map((order) => order.id)));
@@ -109,6 +114,7 @@ router.post("/admin/end-of-day", async (req, res): Promise<void> => {
     if (tableIds.length) await db.update(posTables).set({ status: "available", groupId: null }).where(inArray(posTables.id, tableIds));
   }
   const date = to.toISOString().slice(0, 10);
+  data.notes.unshift(`Clocked out: ${clockedOut.join(", ") || "nobody was on shift"}.`);
   data.notes.unshift(`${closed.length} open ${closed.length === 1 ? "order was" : "orders were"} closed. Unpaid amounts are listed separately and are not sales.`);
   await audit(manager.id, "end-of-day", date, `${closed.length} orders closed`);
   res.json(await saveReport(`report-${randomUUID()}`, `EOD ${date}`, data));

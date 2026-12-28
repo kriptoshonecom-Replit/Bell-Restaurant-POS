@@ -1,5 +1,5 @@
-import { and, desc, eq, gte, inArray, like, lte } from "drizzle-orm";
-import { db, posAudit, posOrderItems, posOrders, posPayments, posReports, posStaff } from "@workspace/db";
+import { and, desc, eq, gte, inArray, isNull, like, lte } from "drizzle-orm";
+import { db, posAudit, posOrderItems, posOrders, posPayments, posReports, posShifts, posStaff } from "@workspace/db";
 import type { Money, ReportData } from "@workspace/db/report";
 import { activeStatuses, lineTotal, orderDto, storeTaxBps } from "./orders";
 
@@ -95,4 +95,13 @@ export async function buildReport({ from, to, generatedBy, staffId, shiftId }: O
 export async function saveReport(id: string, name: string, data: ReportData) {
   await db.insert(posReports).values({ id, name, data });
   return { name, data };
+}
+
+/** Freezes a person's shift statement, then clocks them out. */
+export async function closeShift(shift: typeof posShifts.$inferSelect, approvedBy: string) {
+  const to = new Date();
+  const data = await buildReport({ from: shift.openedAt, to, staffId: shift.staffId, shiftId: shift.id, generatedBy: approvedBy });
+  data.notes.unshift(`Shift as ${shift.role}: ${Math.floor((to.getTime() - shift.openedAt.getTime()) / 60_000)} minutes.`);
+  await db.update(posShifts).set({ closedAt: to }).where(and(eq(posShifts.id, shift.id), isNull(posShifts.closedAt)));
+  return saveReport(`report-${shift.id}`, `Shift ${data.staffName} ${to.toISOString().slice(0, 10)}`, data);
 }

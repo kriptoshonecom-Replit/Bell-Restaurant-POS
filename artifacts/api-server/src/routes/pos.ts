@@ -52,7 +52,11 @@ function chooseModifiers(groups: PosMenuModifierGroup[], ids: string[], useDefau
   return selections;
 }
 const priceOf = (selections: PosModifierSelection[]) => selections.reduce((sum, selection) => sum + selection.priceCents, 0);
-router.use("/pos", requireStaff);
+// Every table and payment action needs an open shift.
+router.use("/pos", requireStaff, async (_req, res, next) => {
+  await shiftOf(res);
+  next();
+});
 
 function itemDto(item: Item) {
   return {

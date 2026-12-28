@@ -15,4 +15,6 @@ export type ReportData = {
   /** Open tables at the time of the report, or closed unpaid by end of day. */
   unpaid: { label: string; staff: string; cents: number }[];
   notes: string[];
+  /** Who is clocked in, so end of day can say who it will clock out. */
+  onShift?: string[];
 };

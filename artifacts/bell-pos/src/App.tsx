@@ -355,9 +355,9 @@ function Home() {
     setPinPurpose('unlock');
     setKioskStep('pin');
   };
-  // An expired or switched-off session returns to the lock screen.
+  // An expired session, or a shift closed by end of day, returns to the welcome screen.
   useEffect(() => {
-    if (kioskStep === 'floor' && (bootstrap.error as { status?: number } | null)?.status === 401) lockTerminal();
+    if (kioskStep === 'floor' && (bootstrap.error as { status?: number } | null)?.status === 401) signOut();
   }, [bootstrap.error, kioskStep]);
   // If an open table is taken over from another terminal, leave it at once.
   useEffect(() => {
@@ -904,10 +904,10 @@ function Home() {
       </section></div>}
 
       {approval && currentOrder && <ApprovalDialog approval={approval} order={currentOrder} onClose={() => setApproval(null)} onDone={(message) => { setApproval(null); setNotice(message); refreshOrder(); }} />}
-      {managerOpen && staff?.isManager && <ManagerScreen onClose={() => { setManagerOpen(false); refreshOrder(); }} />}
+      {managerOpen && staff?.isManager && <ManagerScreen onClose={() => { setManagerOpen(false); refreshOrder(); }} onDayClosed={(report) => { signOut(); setStatement(report); }} />}
 
       {statement && <div className="shade" role="presentation"><section className="dialog manager-dialog" role="dialog" aria-modal="true" aria-labelledby="statement-title" data-testid="dialog-statement">
-        <div className="dialog-head"><div><h2 id="statement-title">{statement.data.staffName}’s shift statement</h2><div className="dialog-copy">{statement.data.notes[0]}</div></div></div>
+        <div className="dialog-head"><div><h2 id="statement-title">{statement.data.staffName ? `${statement.data.staffName}’s shift statement` : `${statement.name} · day closed`}</h2><div className="dialog-copy">{statement.data.notes.slice(0, statement.data.staffName ? 1 : 2).join(' ')}</div></div></div>
         <ReportSummaryView data={statement.data} />
         <div className="dialog-actions"><button className="button" data-testid="button-statement-done" onClick={() => setStatement(null)}>Done</button><button className="button primary" data-testid="button-statement-pdf" onClick={() => downloadReport(statement.name, statement.data)}>Download PDF</button></div>
       </section></div>}

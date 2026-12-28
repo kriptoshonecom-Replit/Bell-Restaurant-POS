@@ -4,6 +4,7 @@ import {
   useCreateDevice, useCreateStaff, useGetAdminOverview, useSetDeviceActive, useSetStaffActive, useTestDevice, useUpdateSettings,
 } from '@workspace/api-client-react';
 import type { DeviceInputKind } from '@workspace/api-client-react';
+import type { ReportData } from '@workspace/db/report';
 import { ReportsPanel } from '@/reports';
 import { errorText } from '@/session';
 
@@ -11,7 +12,7 @@ const kinds: Record<DeviceInputKind, string> = {
   receipt_printer: 'Receipt printer', kitchen_printer: 'Kitchen / bar printer', cash_drawer: 'Cash drawer', pin_pad: 'PIN pad', kitchen_display: 'Kitchen display',
 };
 
-export function ManagerScreen({ onClose }: { onClose: () => void }) {
+export function ManagerScreen({ onClose, onDayClosed }: { onClose: () => void; onDayClosed: (report: { name: string; data: ReportData }) => void }) {
   const overview = useGetAdminOverview();
   const createStaff = useCreateStaff();
   const staffActive = useSetStaffActive();
@@ -49,7 +50,7 @@ export function ManagerScreen({ onClose }: { onClose: () => void }) {
       {message && <div className="status-message" role="status" data-testid="manager-message">{message}</div>}
       {overview.isError && <div className="error-banner" role="alert">{errorText(overview.error)}</div>}
 
-      {data && tab === 'reports' && <ReportsPanel staff={data.staff} onDayClosed={() => void overview.refetch()} />}
+      {data && tab === 'reports' && <ReportsPanel staff={data.staff} onDayClosed={onDayClosed} />}
 
       {data && tab === 'devices' && <>
         {data.devices.map((item) => <div className="manager-row" key={item.id}>

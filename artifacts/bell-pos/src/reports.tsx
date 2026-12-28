@@ -7,7 +7,7 @@ import { errorText, money } from '@/session';
 
 type Shown = { name: string; data: ReportData };
 
-export function ReportsPanel({ staff, onDayClosed }: { staff: { id: string; name: string }[]; onDayClosed: () => void }) {
+export function ReportsPanel({ staff, onDayClosed }: { staff: { id: string; name: string }[]; onDayClosed: (report: Shown) => void }) {
   const preview = usePreviewReport();
   const endOfDay = useRunEndOfDay();
   const saved = useListReports();
@@ -41,12 +41,8 @@ export function ReportsPanel({ staff, onDayClosed }: { staff: { id: string; name
       onSuccess: (result) => {
         const report = result as unknown as Shown;
         setCode('');
-        setConfirming(null);
-        setSavedId('');
-        setBuilt(report);
         downloadReport(report.name, report.data);
-        void saved.refetch();
-        onDayClosed();
+        onDayClosed(report);
       },
       onError: fail,
     });
@@ -76,7 +72,8 @@ export function ReportsPanel({ staff, onDayClosed }: { staff: { id: string; name
       ? <button className="button" data-testid="button-end-of-day" onClick={review} disabled={preview.isPending}>Run end of day…</button>
       : <form className="manager-form" onSubmit={settle} data-testid="end-of-day-confirm">
           <div className="simulator-note">
-            <strong>This closes every open table and order.</strong> It cannot be undone.
+            <strong>This closes every open table and clocks out everyone, including you.</strong> It cannot be undone.
+            <div>On shift: {confirming.data.onShift?.join(', ') || 'nobody'}.</div>
             {confirming.data.unpaid.length === 0
               ? <div>No unpaid tables.</div>
               : <><div>These will be closed without payment:</div>{confirming.data.unpaid.map((row, index) => <div key={index}>{row.label} · {row.staff} · {money(row.cents)}</div>)}</>}

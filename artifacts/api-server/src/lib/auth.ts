@@ -81,7 +81,8 @@ export const staffOf = (res: Response) => res.locals.staff as Staff;
 
 export async function shiftOf(res: Response): Promise<Shift> {
   const shift = await openShift(staffOf(res).id);
-  if (!shift) throw new Refusal("Clock in first.");
+  // 401 sends the terminal back to sign-in, for example after end of day.
+  if (!shift) throw new Refusal("You are clocked out. Sign in again.", 401);
   return shift;
 }
 
