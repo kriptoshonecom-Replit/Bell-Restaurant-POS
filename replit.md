@@ -51,7 +51,9 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 - Locking/exiting from the floor or order screen preserves the checked-in staff member and role for the browser session. Unlock requires only the PIN/card credential and returns directly to the floor; it must not repeat clock-in or role selection.
 - Employees may choose an assigned role at clock-in. Changing roles after clock-in requires manager authorization; the local demo accepts manager PIN `2468` or card token `MGR-2468` only as a simulation, and production must verify the manager server-side.
 - Keep the floor screen focused on the map, sections, and working service actions. Do not add dashboard panels, recent activity, or admin navigation. A compact top-bar tape for the signed-in employee's current shift is allowed, including date/time, terminal identity, and simulated cash/card/tip totals.
-- Floor section buttons, the table-status legend, and floor quick-action labels should use 12px text; align the legend beside the section buttons.
+- Floor section buttons, the table-status legend, and floor quick-action labels should use 12px text; align the legend beside the section buttons, flush with their bottom edge.
+- Floor quick actions: quick order, table view (name/amount/server, `N/A` when no server), attach, detach, gift card lookup, loyalty lookup (both placeholders until integrated), table transfer, change role, lock/exit.
+- Table transfer moves all the current server's open tables to another server after their PIN/card. Demo receiver: Mark, `1009` / `CARD-1009`. Ownership and table groups are browser-session only.
 - Keep order entry separate from the floor plan: ticket and seat sheet on the left, menu taking roughly the right two-thirds, categories above the menu grid. Do not embed ticket entry in the floor view.
 - Until a staff-authentication and daily-role API exists, label any local PIN/card sign-in as demonstration-only; it is not production authentication.
 - Keep payments provider-agnostic; Stripe is the intended first processor, with NCR/Verifone as a possible later adapter.

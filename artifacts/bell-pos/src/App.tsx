@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import {
-  ArrowLeft, BadgeCheck, Banknote, Check, ChefHat, ChevronDown, Clock3, CreditCard, Eye, Link2,
+  ArrowLeft, BadgeCheck, Banknote, Check, ChefHat, ChevronDown, Clock3, CreditCard, ArrowRightLeft, Eye, Gift, Heart, Link2,
   LockKeyhole, Minus, Moon, Plus, Printer, Radio, ReceiptText, Search, ShoppingBag, Sun, Trash2,
   Unlink, Utensils, Users, X,
 } from 'lucide-react';
@@ -49,6 +49,17 @@ const DEMO_SHIFT_STORAGE_KEY = 'bell-demo-current-shift-id';
 const TERMINAL_ID = '01';
 const TERMINAL_NAME = 'Service floor';
 const TABLE_GROUPS_SESSION_KEY = 'bell-demo-table-groups';
+
+const TABLE_OWNERS_SESSION_KEY = 'bell-demo-table-owners';
+// Demo-only second server who can take over tables.
+const DEMO_RECEIVING_SERVERS: Record<string, string> = { '1009': 'Mark', 'CARD-1009': 'Mark' };
+const getRememberedTableOwners = (): Record<string, string> => {
+  try {
+    return JSON.parse(sessionStorage.getItem(TABLE_OWNERS_SESSION_KEY) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+};
 
 type FloorTableView = 'name' | 'amount' | 'server';
 type TableSelectionMode = 'attach' | 'detach';
@@ -122,6 +133,10 @@ function Home() {
   const [tableSelectionMode, setTableSelectionMode] = useState<TableSelectionMode | null>(null);
   const [selectedGroupTableIds, setSelectedGroupTableIds] = useState<string[]>([]);
   const [tableGroups, setTableGroups] = useState<FloorTableGroup[]>(getRememberedTableGroups);
+  const [tableOwners, setTableOwners] = useState<Record<string, string>>(getRememberedTableOwners);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferCode, setTransferCode] = useState('');
+  const [transferError, setTransferError] = useState('');
   const [quickOrder, setQuickOrder] = useState<PosOrder | null>(null);
   const [quickItems, setQuickItems] = useState<PosOrderItem[]>([]);
   const [activeSeat, setActiveSeat] = useState(1);
@@ -182,6 +197,39 @@ function Home() {
     name: 'Names',
     amount: 'Amounts',
     server: 'Servers',
+  };
+  const ownerOf = (table: PosTable) => table.status === 'occupied' ? tableOwners[table.id] ?? demoStaff?.name : undefined;
+  const transferableTables = tables.filter((table) => table.status === 'occupied' && ownerOf(table) === demoStaff?.name);
+  const rememberTableOwners = (next: Record<string, string>) => {
+    setTableOwners(next);
+    try {
+      sessionStorage.setItem(TABLE_OWNERS_SESSION_KEY, JSON.stringify(next));
+    } catch {
+      // Ownership remains in memory if session storage is unavailable.
+    }
+  };
+  const openTransfer = () => {
+    cancelTableSelection();
+    setNotice('');
+    if (transferableTables.length === 0) {
+      setFloorNotice('You have no open tables to transfer.');
+      return;
+    }
+    setFloorNotice('');
+    setTransferCode('');
+    setTransferError('');
+    setTransferOpen(true);
+  };
+  const confirmTransfer = () => {
+    const newOwner = DEMO_RECEIVING_SERVERS[transferCode.trim().toUpperCase()];
+    if (!newOwner) {
+      setTransferCode('');
+      setTransferError('Enter the PIN or swipe the card of a different server.');
+      return;
+    }
+    rememberTableOwners({ ...tableOwners, ...Object.fromEntries(transferableTables.map((table) => [table.id, newOwner])) });
+    setTransferOpen(false);
+    setFloorNotice(`Transferred ${transferableTables.length} open ${transferableTables.length === 1 ? 'table' : 'tables'} to ${newOwner}.`);
   };
   const selectedRole = isRoleChange ? pendingRole : activeRole;
   const menuItems = (data?.menuItems ?? []).filter((item) =>
@@ -290,6 +338,7 @@ function Home() {
       return;
     }
     setPinPurpose('unlock');
+    setTransferOpen(false);
     setPin('');
     setLoginError('');
     setNotice('');
@@ -461,6 +510,7 @@ function Home() {
     if (!selectedTable) return;
     openTableMutation.mutate({ tableId: selectedTable.id, data: { guestCount } }, {
       onSuccess: (order) => {
+        if (demoStaff) rememberTableOwners({ ...tableOwners, [selectedTable.id]: demoStaff.name });
         setOpenDialog(false);
         setNotice(`${selectedTable.label} is open for ${guestCount} guests.`);
         qc.setQueryData(getGetTableOrderQueryKey(selectedTable.id), { order, items: [] });
@@ -695,9 +745,7 @@ function Home() {
                     ? table.label
                     : floorTableView === 'amount'
                       ? money(table.totalCents)
-                      : table.status === 'occupied'
-                        ? demoStaff?.name ?? 'Unassigned'
-                        : 'Unassigned';
+                      : ownerOf(table) ?? 'N/A';
                   const displayMeta = floorTableView === 'name'
                     ? table.status === 'occupied'
                       ? `${table.guests ?? 0} guests · ${since(table.openSince)}`
@@ -731,6 +779,9 @@ function Home() {
             <button className="floor-quick-action table-view-action" data-testid="button-cycle-table-view" aria-label={`Table view: ${tableViewModeLabels[floorTableView]}. Cycle display mode.`} title="Cycle table names, amounts, and server owners" onClick={cycleFloorTableView}><Eye size={19} /><span>Table view<br /><small>{tableViewModeLabels[floorTableView]}</small></span></button>
             <button className={`floor-quick-action selection-action ${tableSelectionMode === 'attach' ? 'active' : ''}`} data-testid="button-attach-tables" aria-pressed={tableSelectionMode === 'attach'} onClick={() => toggleTableSelectionMode('attach')}><Link2 size={19} /><span>{tableSelectionMode === 'attach' ? <>Cancel<br />attach</> : <>Attach<br />tables</>}</span></button>
             <button className={`floor-quick-action selection-action ${tableSelectionMode === 'detach' ? 'active' : ''}`} data-testid="button-detach-tables" aria-pressed={tableSelectionMode === 'detach'} onClick={() => toggleTableSelectionMode('detach')}><Unlink size={19} /><span>{tableSelectionMode === 'detach' ? <>Cancel<br />detach</> : <>Detach<br />tables</>}</span></button>
+            <button className="floor-quick-action" data-testid="button-gift-card-lookup" onClick={() => { setNotice(''); setFloorNotice('Gift card lookup is not connected yet.'); }}><Gift size={19} /><span>Gift card<br />lookup</span></button>
+            <button className="floor-quick-action" data-testid="button-loyalty-lookup" onClick={() => { setNotice(''); setFloorNotice('Loyalty lookup is not connected yet.'); }}><Heart size={19} /><span>Loyalty<br />lookup</span></button>
+            <button className="floor-quick-action" data-testid="button-table-transfer" onClick={openTransfer}><ArrowRightLeft size={19} /><span>Table<br />transfer</span></button>
             <button className="floor-quick-action" data-testid="button-change-role" onClick={beginRoleChange}><Users size={19} /><span>Change<br />role</span></button>
             <button className="floor-quick-action danger" data-testid="button-lock-exit-rail" onClick={lockTerminal}><LockKeyhole size={19} /><span>Lock /<br />exit</span></button>
           </aside>
@@ -829,6 +880,14 @@ function Home() {
         {screen === 'order' && !currentOrder && <section className="order-loading-state" data-testid="order-loading">{tableOrderQuery.isError ? <><strong>Could not load this ticket.</strong><button className="button" data-testid="button-retry-order" onClick={() => void tableOrderQuery.refetch()}>Retry</button></> : <><div className="skeleton" /><span>Opening your ticket…</span></>}<button className="button" data-testid="button-back-loading-order" onClick={() => setScreen('floor')}>Back to floor</button></section>}
       </main>
       </>}
+
+      {transferOpen && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTransferOpen(false); }}><form className="dialog transfer-dialog" role="dialog" aria-modal="true" aria-labelledby="transfer-title" onSubmit={(event) => { event.preventDefault(); confirmTransfer(); }} onKeyDown={(event) => { if (event.key === 'Escape') setTransferOpen(false); }}>
+        <div className="dialog-head"><div><h2 id="transfer-title">Table transfer</h2><div className="dialog-copy">New server: enter your PIN or swipe your card to take over {transferableTables.map((table) => table.label).join(', ')}.</div></div><button type="button" className="close-button" data-testid="button-close-transfer" onClick={() => setTransferOpen(false)} aria-label="Close"><X size={15} /></button></div>
+        <input className="transfer-input" type="password" autoFocus autoComplete="off" aria-label="New server PIN or card" data-testid="input-transfer-code" value={transferCode} onChange={(event) => { setTransferCode(event.target.value); setTransferError(''); }} />
+        <div className="pin-keypad">{['1','2','3','4','5','6','7','8','9','clear','0','enter'].map((key) => <button key={key} type={key === 'enter' ? 'submit' : 'button'} className={`pin-key ${key === 'enter' ? 'pin-enter' : ''} ${key === 'clear' ? 'pin-clear' : ''}`} data-testid={`transfer-key-${key}`} onClick={key === 'enter' ? undefined : () => { setTransferError(''); setTransferCode((current) => key === 'clear' ? '' : current.length < 4 ? current + key : current); }}>{key === 'clear' ? 'Clear' : key === 'enter' ? 'Enter' : key}</button>)}</div>
+        {transferError && <div className="pin-error" role="alert">{transferError}</div>}
+        <div className="dialog-copy">Demo only: Mark, PIN 1009 or card CARD-1009.</div>
+      </form></div>}
 
       {openDialog && selectedTable && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpenDialog(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="seat-modal-title"><div className="dialog-head"><div><h2 id="seat-modal-title">Seat {selectedTable.label}</h2><div className="dialog-copy">How many guests are joining this table?</div></div><button className="close-button" data-testid="button-close-seat-dialog" onClick={() => setOpenDialog(false)} aria-label="Close"><X size={15} /></button></div><div className="guest-stepper"><button className="step-button" data-testid="button-guests-decrement" onClick={() => setGuestCount((count) => Math.max(1, count - 1))} aria-label="Remove a guest"><Minus size={14} /></button><div><div className="guest-number" data-testid="value-guest-count">{guestCount}</div><div className="eyebrow" style={{ textAlign: 'center' }}>Guests</div></div><button className="step-button" data-testid="button-guests-increment" onClick={() => setGuestCount((count) => Math.min(selectedTable.seats, count + 1))} aria-label="Add a guest"><Plus size={14} /></button></div><div className="dialog-copy">This table seats up to {selectedTable.seats}. Seats will be ready for individual ordering.</div><div className="dialog-actions"><button className="button" data-testid="button-cancel-open-table" onClick={() => setOpenDialog(false)}>Not now</button><button className="button primary" data-testid="button-confirm-open-table" onClick={openTable} disabled={openTableMutation.isPending}>{openTableMutation.isPending ? 'Opening…' : 'Seat guests'} <Check size={14} /></button></div></section></div>}
 
