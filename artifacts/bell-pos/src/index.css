@@ -872,9 +872,7 @@ button { cursor: pointer; }
 
 /* Each server's tables carry their color */
 .floor-plan .floor-table.server-colored { background:var(--server); border-color:var(--server); color:#211d1a; }
-.floor-plan .floor-table.server-colored .floor-table-meta { color:#4a433d; }
 .floor-plan .floor-table.server-colored.multi-selected { border-color:#3b82f6; }
-.floor-plan .floor-table.server-colored .floor-table-meta { white-space:pre-line; line-height:1.35; text-align:center; }
 
 /* Already paid: dimmed, with a pill that stays readable */
 .ticket-row.paid .ticket-row-name,.ticket-row.paid .ticket-row-price,.ticket-row.paid .ticket-row-detail,

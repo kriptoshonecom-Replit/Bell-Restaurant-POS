@@ -767,26 +767,18 @@ function Home() {
                 {visibleTables.map((table) => {
                   const groupNumber = tableGroupNumbers.get(table.id);
                   const isGroupSelected = selectedGroupTableIdSet.has(table.id);
-                  const displayLabel = floorTableView === 'name'
+                  // One fact per tile; an empty table always shows its name.
+                  const displayLabel = floorTableView === 'name' || table.status !== 'occupied'
                     ? table.label
                     : floorTableView === 'amount'
                       ? table.locked ? '—' : money(table.totalCents)
                       : ownerOf(table) ?? 'N/A';
-                  const displayMeta = floorTableView === 'name'
-                    ? table.status === 'occupied'
-                      ? `${table.ownerName ?? 'Unassigned'}\n${table.guests ?? 0} guests · ${since(table.openSince)}`
-                      : `${table.seats} seats`
-                    : floorTableView === 'amount'
-                      ? table.status === 'occupied'
-                        ? `${table.label} · ${table.guests ?? 0} guests`
-                        : `${table.label} · ${table.seats} seats`
-                      : table.label;
                   return <button
                     key={table.id}
                     className={`floor-table ${table.shape} ${table.status} view-${floorTableView} ${tableSelectionMode === 'detach' && !groupNumber ? 'unselectable' : ''} ${table.id === selectedTableId ? 'selected' : ''} ${isGroupSelected ? 'multi-selected' : ''} ${groupNumber ? 'grouped' : ''} ${table.ownerColor !== null ? 'server-colored' : ''}`}
                     style={{ left: `${table.x}%`, top: `${table.y}%`, ...(table.ownerColor !== null ? { '--server': serverColor(table.ownerColor) } : {}) } as CSSProperties}
                     data-testid={`table-${table.id}`}
-                    aria-label={`${table.label}, ${table.status}${table.ownerName ? `, server ${table.ownerName}` : ''}${table.locked ? ', locked' : ''}, ${displayLabel}${groupNumber ? `, attached group ${groupNumber}` : ''}`}
+                    aria-label={`${table.label}, ${table.status}${displayLabel === table.label ? '' : `, ${displayLabel}`}${table.ownerName ? `, server ${table.ownerName}` : ''}${table.locked ? ', locked' : ''}${groupNumber ? `, attached group ${groupNumber}` : ''}`}
                     aria-pressed={tableSelectionMode ? isGroupSelected : undefined}
                     title={tableSelectionMode ? `Select ${table.label} for ${tableSelectionMode === 'attach' ? 'attachment' : 'detachment'}` : groupNumber ? `Attached group ${groupNumber}` : undefined}
                     onClick={() => handleFloorTableClick(table)}
@@ -794,7 +786,6 @@ function Home() {
                     <span className="floor-table-label">{table.locked && <LockKeyhole size={11} aria-hidden="true" />} {displayLabel}</span>
                     {isGroupSelected && <span className="floor-table-check" aria-hidden="true"><Check size={15} strokeWidth={3.5} /></span>}
                     {groupNumber && <span className="floor-table-group-badge">G{groupNumber}</span>}
-                    <span className="floor-table-meta">{displayMeta}</span>
                   </button>;
                 })}
               </div>}
