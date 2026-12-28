@@ -54,8 +54,8 @@ type ReceiptSnapshot = {
   createdAt: string;
 };
 
-const demoRoles = ['Server', 'Bartender', 'Cashier', 'Floor lead'] as const;
-type Role = typeof demoRoles[number];
+const staffRoles = ['Server', 'Bartender', 'Cashier', 'Floor lead'] as const;
+type Role = typeof staffRoles[number] | 'Manager';
 const TERMINAL_ID = '01';
 const TERMINAL_NAME = 'Service floor';
 const seatName = (seat: number) => (seat === 0 ? 'Table' : `Seat ${seat}`);
@@ -628,7 +628,7 @@ function Home() {
       {kioskStep === 'welcome' && <section className="kiosk-screen welcome-screen" data-testid="screen-welcome">
         <div className="welcome-orbit orbit-one" /><div className="welcome-orbit orbit-two" />
         <div className="welcome-brand"><img src={brandLogo} alt="Bell" /></div>
-        <div className="welcome-copy"><div className="eyebrow">SERVICE TERMINAL&nbsp; / &nbsp;01</div><h1>Ready.<br /><em>Set. Ring.</em></h1><p>Your shift starts here.</p></div>
+        <div className="welcome-copy"><div className="eyebrow">SERVICE TERMINAL&nbsp; / &nbsp;01</div><h1>Service,<br /><em>answered.</em></h1><p>Your shift starts here.</p></div>
         <button className="welcome-start" data-testid="button-begin-shift" onClick={() => { clearCodes(); setPinPurpose('clock-in'); setKioskStep('pin'); }}>Begin shift <ArrowLeft size={19} /></button>
         <div className="welcome-foot"><span><i /> Terminal ready</span><span>Bell POS · Staff station</span></div>
       </section>}
@@ -651,7 +651,7 @@ function Home() {
         <div className="role-topline"><div className="brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /></div><div className="terminal-label">TERMINAL 01 <i /></div></div>
         <div className="role-layout">
           <div className="role-main"><div className="role-identity"><div className="staff-initials">{staff.name.slice(0, 1)}</div><div><div className="eyebrow">SIGNED IN</div><h1>Welcome back, <em>{staff.name}.</em></h1><p>{isRoleChange ? `Currently working as ${activeRole}. Choose another assigned role.` : 'Choose the role you’re working today.'}</p></div></div>
-            <div className="role-picker-label">{isRoleChange ? 'CHANGE TO AN ASSIGNED ROLE' : 'TODAY’S ASSIGNED ROLES'}</div><div className="role-options">{demoRoles.map((role, index) => <button key={role} className={`role-option ${selectedRole === role ? 'selected' : ''}`} data-testid={`role-${role.toLowerCase().replace(/\s+/g, '-')}`} aria-pressed={selectedRole === role} onClick={() => isRoleChange ? setPendingRole(role) : setActiveRole(role)}><span className="role-number">0{index + 1}</span><strong>{role}</strong><span className="role-check">{selectedRole === role && <Check size={17} />}</span></button>)}</div>
+            <div className="role-picker-label">{isRoleChange ? 'CHANGE TO AN ASSIGNED ROLE' : 'TODAY’S ASSIGNED ROLES'}</div><div className="role-options">{(staff.isManager ? ['Manager' as const, ...staffRoles] : staffRoles).map((role, index) => <button key={role} className={`role-option ${selectedRole === role ? 'selected' : ''}`} data-testid={`role-${role.toLowerCase().replace(/\s+/g, '-')}`} aria-pressed={selectedRole === role} onClick={() => isRoleChange ? setPendingRole(role) : setActiveRole(role)}><span className="role-number">0{index + 1}</span><strong>{role}</strong><span className="role-check">{selectedRole === role && <Check size={17} />}</span></button>)}</div>
             <button className="role-continue" data-testid={isRoleChange ? 'button-request-role-approval' : 'button-clock-in'} disabled={!selectedRole || (isRoleChange && selectedRole === activeRole)} onClick={isRoleChange ? beginManagerApproval : clockIn}>{isRoleChange ? 'Request manager approval' : `Clock in as ${activeRole || '—'}`} <ArrowLeft size={18} /></button>
             <div className="demo-inline">{isRoleChange ? 'A manager PIN or card is required to change roles.' : loginError}</div>
           </div>
@@ -926,7 +926,7 @@ function Home() {
             <button className="close-button" data-testid="button-close-receipt" onClick={() => setReceipt(null)} aria-label="Close receipt"><X size={15} /></button>
           </div>
           <div className="receipt-paper" data-testid="receipt-preview">
-            <div className="receipt-brand">bell</div><div className="receipt-tagline">Ready. Set. Ring.</div><div className="receipt-rule" />
+            <div className="receipt-brand">bell</div><div className="receipt-tagline">Service, answered.</div><div className="receipt-rule" />
             <div className="receipt-lines">{receipt.items.map((item) => <div className="receipt-item" key={item.id}><div className="receipt-line"><span>{item.seatNumber ? `S${item.seatNumber}` : 'Table'} · {item.quantity} × {item.name}</span><strong>{money((item.unitPriceCents + item.modifierPriceCents) * item.quantity)}</strong></div>{item.modifierSelections.map((modifier) => <div className="receipt-modifier" key={modifier.optionId}>{modifier.optionName}{modifier.priceCents > 0 ? ` · +${money(modifier.priceCents * item.quantity)}` : ' · included'}</div>)}</div>)}</div>
             <div className="receipt-rule" /><div className="receipt-line"><span>Subtotal</span><strong>{money(receipt.subtotalCents)}</strong></div>
             {receipt.discountCents > 0 && <div className="receipt-line"><span>Discount</span><strong>−{money(receipt.discountCents)}</strong></div>}

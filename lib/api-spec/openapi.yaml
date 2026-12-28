@@ -1197,12 +1197,12 @@ components:
     RoleInput:
       type: object
       properties:
-        role: { type: string, enum: [Server, Bartender, Cashier, Floor lead] }
+        role: { type: string, enum: [Manager, Server, Bartender, Cashier, Floor lead] }
       required: [role]
     RoleChangeInput:
       type: object
       properties:
-        role: { type: string, enum: [Server, Bartender, Cashier, Floor lead] }
+        role: { type: string, enum: [Manager, Server, Bartender, Cashier, Floor lead] }
         managerCode: { type: string, minLength: 4, maxLength: 40 }
       required: [role, managerCode]
     ManagerInput:

@@ -1,5 +1,5 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Response } from "express";
 import { ChangeRoleBody, ClockInBody, ClockOutBody, SignInBody } from "@workspace/api-zod";
 import { db, posOrders, posShifts } from "@workspace/db";
 import { audit, createToken, findByCode, openShift, randomUUID, Refusal, requireManagerCode, requireStaff, shiftOf, staffOf } from "../lib/auth";
@@ -8,6 +8,11 @@ import { activeStatuses } from "../lib/orders";
 
 const router: IRouter = Router();
 const shiftDto = (shift: { id: string; role: string }) => ({ id: shift.id, role: shift.role });
+
+// The Manager role belongs to manager accounts; approval alone does not grant it.
+function requireRoleAllowed(res: Response, role: string): void {
+  if (role === "Manager" && !staffOf(res).isManager) throw new Refusal("Only a manager account can use the Manager role.", 403);
+}
 
 router.post("/auth/login", async (req, res): Promise<void> => {
   await ensureDemoData();
@@ -25,6 +30,7 @@ router.post("/auth/login", async (req, res): Promise<void> => {
 router.post("/shifts/clock-in", requireStaff, async (req, res): Promise<void> => {
   const body = ClockInBody.safeParse(req.body);
   if (!body.success) throw new Refusal("Choose a role.", 400);
+  requireRoleAllowed(res, body.data.role);
   const staffId = staffOf(res).id;
   let shift = await openShift(staffId);
   if (!shift) {
@@ -36,6 +42,7 @@ router.post("/shifts/clock-in", requireStaff, async (req, res): Promise<void> =>
 router.post("/shifts/role", requireStaff, async (req, res): Promise<void> => {
   const body = ChangeRoleBody.safeParse(req.body);
   if (!body.success) throw new Refusal("Choose a role and get manager approval.", 400);
+  requireRoleAllowed(res, body.data.role);
   const manager = await requireManagerCode(req, body.data.managerCode);
   const current = await shiftOf(res);
   const [shift] = await db.update(posShifts).set({ role: body.data.role }).where(eq(posShifts.id, current.id)).returning();

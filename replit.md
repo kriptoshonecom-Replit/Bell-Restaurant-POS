@@ -46,7 +46,7 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 
 ## User preferences
 
-- Brand: Bell. Slogan: “Ready. Set. Ring.” Do not add ™; name clearance has not been completed.
+- Brand: Bell. Slogan: “Service, answered.” Do not add ™; name clearance has not been completed.
 - Use the supplied Bell mark and orange accent over charcoal, with both dark and light themes.
 - Use the supplied Bell wordmark in the interface and Poppins as the application sans-serif font.
 - Keep table-service and quick-service POS in one product.

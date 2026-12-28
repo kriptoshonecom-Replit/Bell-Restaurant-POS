@@ -428,6 +428,7 @@ export type RoleInputRole = typeof RoleInputRole[keyof typeof RoleInputRole];
 
 
 export const RoleInputRole = {
+  Manager: 'Manager',
   Server: 'Server',
   Bartender: 'Bartender',
   Cashier: 'Cashier',
@@ -442,6 +443,7 @@ export type RoleChangeInputRole = typeof RoleChangeInputRole[keyof typeof RoleCh
 
 
 export const RoleChangeInputRole = {
+  Manager: 'Manager',
   Server: 'Server',
   Bartender: 'Bartender',
   Cashier: 'Cashier',
