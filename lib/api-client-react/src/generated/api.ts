@@ -37,7 +37,11 @@ import type {
   PosOrder,
   PosOrderItem,
   QuickOrderInput,
-  TableOrderSnapshot
+  TableOrderSnapshot,
+  TerminalPayment,
+  TerminalPaymentInput,
+  TerminalStatus,
+  TestCardInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -849,6 +853,325 @@ export const useSimulatePosPayment = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getSimulatePosPaymentMutationOptions(options), queryClient);
+    }
+
+export const getGetTerminalStatusUrl = () => {
+
+
+
+
+  return `/api/pos/terminal`
+}
+
+/**
+ * @summary Stripe test PIN pad availability
+ */
+export const getTerminalStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<TerminalStatus> => {
+
+  return customFetch<TerminalStatus>(getGetTerminalStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTerminalStatusQueryKey = () => {
+    return [
+    `/api/pos/terminal`
+    ] as const;
+    }
+
+
+export const getGetTerminalStatusQueryOptions = <TData = Awaited<ReturnType<typeof getTerminalStatus>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTerminalStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTerminalStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTerminalStatus>>> = ({ signal }) => getTerminalStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTerminalStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetTerminalStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getTerminalStatus>>>
+export type GetTerminalStatusQueryError = ErrorType<ApiError>
+
+
+/** @summary Stripe test PIN pad availability */
+export function useGetTerminalStatus<TData = Awaited<ReturnType<typeof getTerminalStatus>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTerminalStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTerminalStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getTerminalStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Stripe test PIN pad availability */
+export function useGetTerminalStatus<TData = Awaited<ReturnType<typeof getTerminalStatus>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTerminalStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTerminalStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getTerminalStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Stripe test PIN pad availability */
+export function useGetTerminalStatus<TData = Awaited<ReturnType<typeof getTerminalStatus>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTerminalStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Stripe test PIN pad availability */
+export function useGetTerminalStatus<TData = Awaited<ReturnType<typeof getTerminalStatus>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTerminalStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetTerminalStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStartTerminalPaymentUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/pos/orders/${orderId}/terminal-payment`
+}
+
+/**
+ * @summary Send an order total to the Stripe test PIN pad
+ */
+export const startTerminalPayment = async (orderId: string,
+    terminalPaymentInput: TerminalPaymentInput, options?: Parameters<typeof customFetch>[1]): Promise<TerminalPayment> => {
+
+  return customFetch<TerminalPayment>(getStartTerminalPaymentUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(terminalPaymentInput)
+  }
+);}
+
+
+
+
+
+export const getStartTerminalPaymentMutationKey = () => ['startTerminalPayment'] as const;
+
+export const getStartTerminalPaymentMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startTerminalPayment>>, TError,StartTerminalPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startTerminalPayment>>, TError,StartTerminalPaymentMutationVariables, TContext> => {
+
+const mutationKey = getStartTerminalPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startTerminalPayment>>, StartTerminalPaymentMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  startTerminalPayment(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartTerminalPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof startTerminalPayment>>>
+    export type StartTerminalPaymentMutationBody = BodyType<TerminalPaymentInput>
+    export type StartTerminalPaymentMutationError = ErrorType<ApiError>
+    export type StartTerminalPaymentMutationVariables = {orderId: string;data: BodyType<TerminalPaymentInput>}
+
+    /** @summary Send an order total to the Stripe test PIN pad */
+export const useStartTerminalPayment = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startTerminalPayment>>, TError,StartTerminalPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startTerminalPayment>>,
+        TError,
+        StartTerminalPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartTerminalPaymentMutationOptions(options), queryClient);
+    }
+
+export const getPresentTestCardUrl = (paymentIntentId: string,) => {
+
+
+
+
+  return `/api/pos/terminal-payments/${paymentIntentId}/present`
+}
+
+/**
+ * @summary Present a test card on the emulated PIN pad
+ */
+export const presentTestCard = async (paymentIntentId: string,
+    testCardInput: TestCardInput, options?: Parameters<typeof customFetch>[1]): Promise<TerminalPayment> => {
+
+  return customFetch<TerminalPayment>(getPresentTestCardUrl(paymentIntentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(testCardInput)
+  }
+);}
+
+
+
+
+
+export const getPresentTestCardMutationKey = () => ['presentTestCard'] as const;
+
+export const getPresentTestCardMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof presentTestCard>>, TError,PresentTestCardMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof presentTestCard>>, TError,PresentTestCardMutationVariables, TContext> => {
+
+const mutationKey = getPresentTestCardMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof presentTestCard>>, PresentTestCardMutationVariables> = (props) => {
+          const {paymentIntentId,data} = props ?? {};
+
+          return  presentTestCard(paymentIntentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PresentTestCardMutationResult = NonNullable<Awaited<ReturnType<typeof presentTestCard>>>
+    export type PresentTestCardMutationBody = BodyType<TestCardInput>
+    export type PresentTestCardMutationError = ErrorType<ApiError>
+    export type PresentTestCardMutationVariables = {paymentIntentId: string;data: BodyType<TestCardInput>}
+
+    /** @summary Present a test card on the emulated PIN pad */
+export const usePresentTestCard = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof presentTestCard>>, TError,PresentTestCardMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof presentTestCard>>,
+        TError,
+        PresentTestCardMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPresentTestCardMutationOptions(options), queryClient);
+    }
+
+export const getCancelTerminalPaymentUrl = (paymentIntentId: string,) => {
+
+
+
+
+  return `/api/pos/terminal-payments/${paymentIntentId}/cancel`
+}
+
+/**
+ * @summary Cancel a pending PIN pad payment
+ */
+export const cancelTerminalPayment = async (paymentIntentId: string, options?: Parameters<typeof customFetch>[1]): Promise<TerminalPayment> => {
+
+  return customFetch<TerminalPayment>(getCancelTerminalPaymentUrl(paymentIntentId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelTerminalPaymentMutationKey = () => ['cancelTerminalPayment'] as const;
+
+export const getCancelTerminalPaymentMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelTerminalPayment>>, TError,CancelTerminalPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelTerminalPayment>>, TError,CancelTerminalPaymentMutationVariables, TContext> => {
+
+const mutationKey = getCancelTerminalPaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelTerminalPayment>>, CancelTerminalPaymentMutationVariables> = (props) => {
+          const {paymentIntentId} = props ?? {};
+
+          return  cancelTerminalPayment(paymentIntentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelTerminalPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof cancelTerminalPayment>>>
+
+    export type CancelTerminalPaymentMutationError = ErrorType<ApiError>
+    export type CancelTerminalPaymentMutationVariables = {paymentIntentId: string}
+
+    /** @summary Cancel a pending PIN pad payment */
+export const useCancelTerminalPayment = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelTerminalPayment>>, TError,CancelTerminalPaymentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelTerminalPayment>>,
+        TError,
+        CancelTerminalPaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelTerminalPaymentMutationOptions(options), queryClient);
     }
 
 export const getListPosActivityUrl = () => {

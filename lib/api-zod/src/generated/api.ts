@@ -308,13 +308,121 @@ export const SimulatePosPaymentBody = zod.object({
 export const SimulatePosPaymentResponse = zod.object({
   "id": zod.string(),
   "orderId": zod.string(),
-  "provider": zod.enum(['simulator']),
+  "provider": zod.enum(['simulator', 'stripe']),
   "status": zod.enum(['approved', 'declined']),
   "tenderType": zod.enum(['cash', 'card']),
   "amountCents": zod.int(),
   "tipCents": zod.int(),
   "createdAt": zod.coerce.date(),
   "message": zod.string()
+})
+
+
+/**
+ * @summary Stripe test PIN pad availability
+ */
+export const GetTerminalStatusResponse = zod.object({
+  "configured": zod.boolean(),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Send an order total to the Stripe test PIN pad
+ */
+export const StartTerminalPaymentParams = zod.object({
+  "orderId": zod.coerce.string()
+})
+
+export const startTerminalPaymentBodyTipCentsMin = 0;
+
+export const startTerminalPaymentBodyShiftIdMin = 1;
+
+export const startTerminalPaymentBodyStaffIdMin = 1;
+
+
+
+export const StartTerminalPaymentBody = zod.object({
+  "tipCents": zod.int().min(startTerminalPaymentBodyTipCentsMin),
+  "shiftId": zod.string().min(startTerminalPaymentBodyShiftIdMin),
+  "staffId": zod.string().min(startTerminalPaymentBodyStaffIdMin)
+})
+
+export const StartTerminalPaymentResponse = zod.object({
+  "paymentIntentId": zod.string(),
+  "status": zod.enum(['waiting', 'approved', 'declined', 'canceled']),
+  "amountCents": zod.int(),
+  "tipCents": zod.int(),
+  "message": zod.string(),
+  "transaction": zod.object({
+  "id": zod.string(),
+  "orderId": zod.string(),
+  "provider": zod.enum(['simulator', 'stripe']),
+  "status": zod.enum(['approved', 'declined']),
+  "tenderType": zod.enum(['cash', 'card']),
+  "amountCents": zod.int(),
+  "tipCents": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "message": zod.string()
+}).optional()
+})
+
+
+/**
+ * @summary Present a test card on the emulated PIN pad
+ */
+export const PresentTestCardParams = zod.object({
+  "paymentIntentId": zod.coerce.string()
+})
+
+export const PresentTestCardBody = zod.object({
+  "card": zod.enum(['approve', 'decline'])
+})
+
+export const PresentTestCardResponse = zod.object({
+  "paymentIntentId": zod.string(),
+  "status": zod.enum(['waiting', 'approved', 'declined', 'canceled']),
+  "amountCents": zod.int(),
+  "tipCents": zod.int(),
+  "message": zod.string(),
+  "transaction": zod.object({
+  "id": zod.string(),
+  "orderId": zod.string(),
+  "provider": zod.enum(['simulator', 'stripe']),
+  "status": zod.enum(['approved', 'declined']),
+  "tenderType": zod.enum(['cash', 'card']),
+  "amountCents": zod.int(),
+  "tipCents": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "message": zod.string()
+}).optional()
+})
+
+
+/**
+ * @summary Cancel a pending PIN pad payment
+ */
+export const CancelTerminalPaymentParams = zod.object({
+  "paymentIntentId": zod.coerce.string()
+})
+
+export const CancelTerminalPaymentResponse = zod.object({
+  "paymentIntentId": zod.string(),
+  "status": zod.enum(['waiting', 'approved', 'declined', 'canceled']),
+  "amountCents": zod.int(),
+  "tipCents": zod.int(),
+  "message": zod.string(),
+  "transaction": zod.object({
+  "id": zod.string(),
+  "orderId": zod.string(),
+  "provider": zod.enum(['simulator', 'stripe']),
+  "status": zod.enum(['approved', 'declined']),
+  "tenderType": zod.enum(['cash', 'card']),
+  "amountCents": zod.int(),
+  "tipCents": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "message": zod.string()
+}).optional()
 })
 
 

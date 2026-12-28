@@ -260,6 +260,108 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /pos/terminal:
+    get:
+      operationId: getTerminalStatus
+      tags: [pos]
+      summary: Stripe test PIN pad availability
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TerminalStatus"
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /pos/orders/{orderId}/terminal-payment:
+    post:
+      operationId: startTerminalPayment
+      tags: [pos]
+      summary: Send an order total to the Stripe test PIN pad
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TerminalPaymentInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TerminalPayment"
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /pos/terminal-payments/{paymentIntentId}/present:
+    post:
+      operationId: presentTestCard
+      tags: [pos]
+      summary: Present a test card on the emulated PIN pad
+      parameters:
+        - in: path
+          name: paymentIntentId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TestCardInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TerminalPayment"
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /pos/terminal-payments/{paymentIntentId}/cancel:
+    post:
+      operationId: cancelTerminalPayment
+      tags: [pos]
+      summary: Cancel a pending PIN pad payment
+      parameters:
+        - in: path
+          name: paymentIntentId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TerminalPayment"
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /pos/activity:
     get:
       operationId: listPosActivity
@@ -520,6 +622,51 @@ components:
           items:
             $ref: "#/components/schemas/PosOrderItem"
       required: [order, items]
+    TerminalStatus:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        message:
+          type: string
+      required: [configured, message]
+    TerminalPaymentInput:
+      type: object
+      properties:
+        tipCents:
+          type: integer
+          minimum: 0
+        shiftId:
+          type: string
+          minLength: 1
+        staffId:
+          type: string
+          minLength: 1
+      required: [tipCents, shiftId, staffId]
+    TestCardInput:
+      type: object
+      properties:
+        card:
+          type: string
+          enum: [approve, decline]
+      required: [card]
+    TerminalPayment:
+      type: object
+      properties:
+        paymentIntentId:
+          type: string
+        status:
+          type: string
+          enum: [waiting, approved, declined, canceled]
+        amountCents:
+          type: integer
+        tipCents:
+          type: integer
+        message:
+          type: string
+        transaction:
+          $ref: "#/components/schemas/PaymentTransaction"
+      required: [paymentIntentId, status, amountCents, tipCents, message]
     PaymentTransaction:
       type: object
       properties:
@@ -529,7 +676,7 @@ components:
           type: string
         provider:
           type: string
-          enum: [simulator]
+          enum: [simulator, stripe]
         status:
           type: string
           enum: [approved, declined]

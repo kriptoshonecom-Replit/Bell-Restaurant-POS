@@ -11,4 +11,5 @@ export type PaymentTransactionProvider = typeof PaymentTransactionProvider[keyof
 
 export const PaymentTransactionProvider = {
   simulator: 'simulator',
+  stripe: 'stripe',
 } as const;

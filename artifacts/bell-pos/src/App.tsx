@@ -13,9 +13,9 @@ import {
   getGetPosBootstrapQueryKey, getGetTableOrderQueryKey,
   useAddPosOrderItem, useCreateQuickOrder, useGetPosBootstrap, useGetTableOrder,
   useOpenPosTable, useRemovePosOrderItem, useSendPosOrder,
-  useSimulatePosPayment,
+  useSimulatePosPayment, useGetTerminalStatus,
 } from '@workspace/api-client-react';
-import type { MenuItem, PosOrder, PosOrderItem, PosTable } from '@workspace/api-client-react';
+import type { MenuItem, PaymentTransaction, PosOrder, PosOrderItem, PosTable } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Route,
@@ -23,6 +23,7 @@ import {
   useLocation,
   Router as WouterRouter,
 } from 'wouter';
+import { CardTerminal } from '@/card-terminal';
 
 const queryClient = new QueryClient();
 
@@ -39,6 +40,7 @@ type ReceiptSnapshot = {
   amountCents: number;
   tipCents: number;
   tenderType: 'cash' | 'card';
+  provider: 'simulator' | 'stripe';
   transactionId: string;
   createdAt: string;
 };
@@ -124,6 +126,9 @@ function Home() {
   const removeMutation = useRemovePosOrderItem();
   const sendMutation = useSendPosOrder();
   const paymentMutation = useSimulatePosPayment();
+  const terminalStatus = useGetTerminalStatus().data;
+  const stripeTerminal = terminalStatus?.configured ?? false;
+  const [cardPending, setCardPending] = useState(false);
 
   const [isDark, setIsDark] = useState(() => localStorage.getItem('bell-theme') !== 'light');
   const [tenderType, setTenderType] = useState<'cash' | 'card'>('card');
@@ -642,6 +647,29 @@ function Home() {
       onError: () => setNotice('Kitchen ticket failed to send. Try again.'),
     });
   };
+  const showReceipt = (result: PaymentTransaction) => {
+    if (!currentOrder) return;
+    setReceipt({
+      orderLabel: currentOrder.label,
+      items: [...orderItems],
+      amountCents: result.amountCents,
+      tipCents: result.tipCents,
+      tenderType: result.tenderType,
+      provider: result.provider,
+      transactionId: result.id,
+      createdAt: result.createdAt,
+    });
+    setReceiptPrintMessage('');
+    setTerminalOpen(false);
+    setQuickOrder((order) => order ? { ...order, status: 'paid' } : order);
+    setScreen('floor');
+  };
+  const cardApproved = (result: PaymentTransaction) => {
+    setNotice('Stripe test payment approved. Order paid; no real money moved.');
+    if (selectedTableId) void qc.invalidateQueries({ queryKey: getGetTableOrderQueryKey(selectedTableId) });
+    refreshPos();
+    showReceipt(result);
+  };
   const runPayment = (outcome: 'approved' | 'declined') => {
     if (!currentOrder || !demoStaff) return;
     const shiftId = ensureCurrentShift();
@@ -662,21 +690,7 @@ function Home() {
           : `Simulated ${result.tenderType} payment declined.`);
         if (selectedTableId) void qc.invalidateQueries({ queryKey: getGetTableOrderQueryKey(selectedTableId) });
         refreshPos();
-        if (result.status === 'approved') {
-          setReceipt({
-            orderLabel: currentOrder.label,
-            items: [...orderItems],
-            amountCents: result.amountCents,
-            tipCents: result.tipCents,
-            tenderType: result.tenderType,
-            transactionId: result.id,
-            createdAt: result.createdAt,
-          });
-          setReceiptPrintMessage('');
-          setTerminalOpen(false);
-          setQuickOrder((order) => order ? { ...order, status: 'paid' } : order);
-           setScreen('floor');
-        }
+        if (result.status === 'approved') showReceipt(result);
       },
       onError: () => setNotice('Simulator request failed. Please try again.'),
     });
@@ -941,27 +955,29 @@ function Home() {
 
       {modifierItem && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModifierItem(null); }}><section className="dialog modifier-dialog" role="dialog" aria-modal="true" aria-labelledby="modifier-title"><div className="dialog-head"><div><div className="eyebrow" style={{ marginBottom: 6 }}>Customize item</div><h2 id="modifier-title">{modifierItem.name}</h2><div className="dialog-copy">{money(modifierItem.priceCents)} base · assigned to Seat {activeSeat}</div></div><button className="close-button" data-testid="button-close-modifiers" onClick={() => setModifierItem(null)} aria-label="Close modifiers"><X size={18} /></button></div><div className="modifier-body">{modifierItem.modifierGroups.map((group) => <section className="modifier-group" key={group.id} data-testid={`modifier-group-${group.id}`}><div className="modifier-group-head"><div><div className="modifier-group-title">{group.name}</div><div className="modifier-group-hint">{group.selectionMode === 'single' ? 'Choose one' : 'Choose any that apply'} · {group.required ? 'Required' : 'Optional'}</div></div>{group.required && <span className="required-tag">Required</span>}</div>{group.options.map((option) => { const chosen = (modifierSelections[group.id] ?? []).includes(option.id); return <button key={option.id} className={`modifier-option ${group.selectionMode === 'multiple' ? 'multiple' : ''} ${chosen ? 'selected' : ''}`} type="button" aria-pressed={chosen} data-testid={`modifier-option-${option.id}`} onClick={() => toggleModifierOption(group.id, option.id, group.selectionMode)}><span className="option-indicator">{chosen && <Check size={13} />}</span><span className="option-name">{option.name}</span><span className="option-price">{option.priceCents ? `+${money(option.priceCents)}` : 'Included'}</span></button>; })}</section>)}</div><div className="modifier-footer"><div className="modifier-total"><span>Item total</span><strong>{money(modifierItem.priceCents + modifierExtra)}</strong></div><div className="dialog-actions"><button className="button" data-testid="button-cancel-modifiers" onClick={() => setModifierItem(null)}>Cancel</button><button className="button primary" data-testid="button-add-customized-item" onClick={confirmModifiers} disabled={!requiredModifiersComplete || busy || currentOrder?.status === 'paid'}>Add to seat · {money(modifierItem.priceCents + modifierExtra)} <Plus size={16} /></button></div></div></section></div>}
 
-      {terminalOpen && currentOrder && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setTerminalOpen(false); }}>
+      {terminalOpen && currentOrder && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !cardPending) setTerminalOpen(false); }}>
         <section className="dialog wide" role="dialog" aria-modal="true" aria-labelledby="terminal-title">
           <div className="dialog-head">
             <div><div className="eyebrow" style={{ marginBottom: 6 }}>Bell virtual terminal</div><h2 id="terminal-title">Review & close out</h2><div className="dialog-copy">{currentOrder.label} · {orderItems.length} line items</div></div>
-            <button className="close-button" data-testid="button-close-terminal" onClick={() => setTerminalOpen(false)} aria-label="Close terminal"><X size={15} /></button>
+            <button className="close-button" data-testid="button-close-terminal" disabled={cardPending} onClick={() => setTerminalOpen(false)} aria-label="Close terminal"><X size={15} /></button>
           </div>
           <div className="terminal-amount"><span>Balance due</span><strong data-testid="value-terminal-total">{money(grandTotal)}</strong></div>
           <div className="total-row"><span>Subtotal</span><strong>{money(subtotal)}</strong></div>
           <div className="dialog-copy" style={{ marginTop: 7 }}>Demo tax is not configured for this store.</div>
           <label className="field-label">Add a tip</label>
           <div className="tip-choices">{[0, 15, 18, 20].map((tip) => <button className={`tip-choice ${tipPct === tip ? 'active' : ''}`} key={tip} data-testid={`tip-${tip}`} onClick={() => setTipPct(tip)}>{tip}%</button>)}</div>
-          <label className="field-label">Simulated tender type</label>
+          <label className="field-label">Tender type</label>
           <div className="tender-choice-group" role="group" aria-label="Choose simulated cash or card">
-            <button type="button" className={`tender-choice ${tenderType === 'cash' ? 'active' : ''}`} aria-pressed={tenderType === 'cash'} data-testid="tender-cash" onClick={() => setTenderType('cash')} disabled={paymentMutation.isPending}><Banknote size={16} /> Cash</button>
+            <button type="button" className={`tender-choice ${tenderType === 'cash' ? 'active' : ''}`} aria-pressed={tenderType === 'cash'} data-testid="tender-cash" onClick={() => setTenderType('cash')} disabled={paymentMutation.isPending || cardPending}><Banknote size={16} /> Cash</button>
             <button type="button" className={`tender-choice ${tenderType === 'card' ? 'active' : ''}`} aria-pressed={tenderType === 'card'} data-testid="tender-card" onClick={() => setTenderType('card')} disabled={paymentMutation.isPending}><CreditCard size={16} /> Card</button>
           </div>
-          <div className="simulator-note"><strong>Simulator only — no cash is collected and no card is charged.</strong><br />This tender type is for shift totals only. Bell is not connected to a payment processor.</div>
+          {stripeTerminal && tenderType === 'card' && demoStaff
+            ? <CardTerminal key={currentOrder.id} orderId={currentOrder.id} totalCents={grandTotal} tipCents={Math.round(grandTotal * tipPct / 100)} getShiftId={ensureCurrentShift} staffId={demoStaff.id} onPendingChange={setCardPending} onApproved={cardApproved} />
+            : <><div className="simulator-note"><strong>Simulator only — no cash is collected and no card is charged.</strong><br />This tender type is for shift totals only. Bell is not connected to a payment processor.{tenderType === 'card' && terminalStatus && !stripeTerminal && <><br />Test PIN pad unavailable: {terminalStatus.message}</>}</div>
           <div className="dialog-actions">
             <button className="button" data-testid="button-simulate-decline" onClick={() => runPayment('declined')} disabled={paymentMutation.isPending}>{paymentMutation.isPending ? 'Running…' : 'Simulate decline'}</button>
             <button className="button primary" data-testid="button-simulate-approve" onClick={() => runPayment('approved')} disabled={paymentMutation.isPending}>{paymentMutation.isPending ? 'Running…' : 'Simulate approval'} <Check size={14} /></button>
-          </div>
+          </div></>}
           {notice.includes('declined') && <div className="error-banner" role="status" data-testid="status-payment-declined">{notice}</div>}
         </section>
       </div>}
@@ -977,7 +993,7 @@ function Home() {
             <div className="receipt-lines">{receipt.items.map((item) => <div className="receipt-item" key={item.id}><div className="receipt-line"><span>S{item.seatNumber} · {item.quantity} × {item.name}</span><strong>{money((item.unitPriceCents + item.modifierPriceCents) * item.quantity)}</strong></div>{item.modifierSelections.map((modifier) => <div className="receipt-modifier" key={modifier.optionId}>{modifier.optionName}{modifier.priceCents > 0 ? ` · +${money(modifier.priceCents * item.quantity)}` : ' · included'}</div>)}</div>)}</div>
             <div className="receipt-rule" /><div className="receipt-line"><span>Subtotal</span><strong>{money(receipt.amountCents)}</strong></div>
             {receipt.tipCents > 0 && <div className="receipt-line"><span>Tip</span><strong>{money(receipt.tipCents)}</strong></div>}
-            <div className="receipt-line receipt-total"><span>Paid · simulated {receipt.tenderType}</span><strong>{money(receipt.amountCents + receipt.tipCents)}</strong></div>
+            <div className="receipt-line receipt-total"><span>Paid · {receipt.provider === 'stripe' ? 'Stripe test card' : `simulated ${receipt.tenderType}`}</span><strong>{money(receipt.amountCents + receipt.tipCents)}</strong></div>
             <div className="receipt-footer">No real payment was processed.<br />Transaction {receipt.transactionId.slice(-8).toUpperCase()}</div>
           </div>
           {receiptPrintMessage && <div className="status-message" role="status" data-testid="status-virtual-print">{receiptPrintMessage}</div>}

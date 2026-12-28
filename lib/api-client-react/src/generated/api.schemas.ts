@@ -196,11 +196,48 @@ export interface TableOrderSnapshot {
   items: PosOrderItem[];
 }
 
+export interface TerminalStatus {
+  configured: boolean;
+  message: string;
+}
+
+export interface TerminalPaymentInput {
+  /** @minimum 0 */
+  tipCents: number;
+  /** @minLength 1 */
+  shiftId: string;
+  /** @minLength 1 */
+  staffId: string;
+}
+
+export type TestCardInputCard = typeof TestCardInputCard[keyof typeof TestCardInputCard];
+
+
+export const TestCardInputCard = {
+  approve: 'approve',
+  decline: 'decline',
+} as const;
+
+export interface TestCardInput {
+  card: TestCardInputCard;
+}
+
+export type TerminalPaymentStatus = typeof TerminalPaymentStatus[keyof typeof TerminalPaymentStatus];
+
+
+export const TerminalPaymentStatus = {
+  waiting: 'waiting',
+  approved: 'approved',
+  declined: 'declined',
+  canceled: 'canceled',
+} as const;
+
 export type PaymentTransactionProvider = typeof PaymentTransactionProvider[keyof typeof PaymentTransactionProvider];
 
 
 export const PaymentTransactionProvider = {
   simulator: 'simulator',
+  stripe: 'stripe',
 } as const;
 
 export type PaymentTransactionStatus = typeof PaymentTransactionStatus[keyof typeof PaymentTransactionStatus];
@@ -229,6 +266,15 @@ export interface PaymentTransaction {
   tipCents: number;
   createdAt: string;
   message: string;
+}
+
+export interface TerminalPayment {
+  paymentIntentId: string;
+  status: TerminalPaymentStatus;
+  amountCents: number;
+  tipCents: number;
+  message: string;
+  transaction?: PaymentTransaction;
 }
 
 export interface OpenTableInput {

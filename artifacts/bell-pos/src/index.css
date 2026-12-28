@@ -823,3 +823,7 @@ button { cursor: pointer; }
 .kiosk-shell .floor-plan .floor-table.multi-selected .floor-table-meta { color:#fff; }
 .kiosk-shell .floor-plan .floor-table.unselectable { opacity:.35; }
 .floor-table-check { position:absolute;top:-10px;left:-8px;display:grid;place-items:center;width:24px;height:24px;border:2px solid #fff;border-radius:50%;background:#1769aa;color:#fff; }
+
+.pin-pad-screen { display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px 0;padding:18px;border:6px solid hsl(var(--border));border-radius:14px;background:hsl(var(--background));text-align:center; }
+.pin-pad-screen strong { font-size:26px; }.pin-pad-screen span { color:hsl(var(--muted-foreground));font-size:13px; }
+.pin-pad .dialog-actions { flex-wrap:wrap; }

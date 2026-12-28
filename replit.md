@@ -59,6 +59,7 @@ The POS supports a visual floor plan, table and seat assignment, categorized men
 - Until a staff-authentication and daily-role API exists, label any local PIN/card sign-in as demonstration-only; it is not production authentication.
 - Keep payments provider-agnostic; Stripe is the intended first processor, with NCR/Verifone as a possible later adapter.
 - The virtual payment terminal is simulation-only until a real payment integration is connected.
+- User decisions (Dec 2026): stay on PostgreSQL if it covers everything; use Stripe now (sandbox, emulated PIN pad via Terminal simulated reader, test key only, stored in the `BELL` secret); NCR access is under review. Devices remain in scope. Cash is still simulator-only.
 
 ## Gotchas
 
