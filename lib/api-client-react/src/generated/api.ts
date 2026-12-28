@@ -31,6 +31,7 @@ import type {
   AdminSession,
   AdminSignInInput,
   ApiError,
+  Brand,
   BumpInput,
   CategoryInput,
   ClosedCheck,
@@ -4151,6 +4152,353 @@ export function useGetOffice<TData = Awaited<ReturnType<typeof getOffice>>, TErr
 
 
 
+
+export const getGetBrandUrl = () => {
+
+
+
+
+  return `/api/brand`
+}
+
+/**
+ * @summary getBrand
+ */
+export const getBrand = async ( options?: Parameters<typeof customFetch>[1]): Promise<Brand> => {
+
+  return customFetch<Brand>(getGetBrandUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBrandQueryKey = () => {
+    return [
+    `/api/brand`
+    ] as const;
+    }
+
+
+export const getGetBrandQueryOptions = <TData = Awaited<ReturnType<typeof getBrand>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBrand>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBrandQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBrand>>> = ({ signal }) => getBrand({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBrand>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBrandQueryResult = NonNullable<Awaited<ReturnType<typeof getBrand>>>
+export type GetBrandQueryError = ErrorType<unknown>
+
+
+/** @summary getBrand */
+export function useGetBrand<TData = Awaited<ReturnType<typeof getBrand>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBrand>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBrand>>,
+          TError,
+          Awaited<ReturnType<typeof getBrand>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getBrand */
+export function useGetBrand<TData = Awaited<ReturnType<typeof getBrand>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBrand>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBrand>>,
+          TError,
+          Awaited<ReturnType<typeof getBrand>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getBrand */
+export function useGetBrand<TData = Awaited<ReturnType<typeof getBrand>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBrand>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getBrand */
+export function useGetBrand<TData = Awaited<ReturnType<typeof getBrand>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBrand>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetBrandQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveBrandUrl = () => {
+
+
+
+
+  return `/api/admin/brand`
+}
+
+/**
+ * @summary saveBrand
+ */
+export const saveBrand = async (brand: Brand, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getSaveBrandUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(brand)
+  }
+);}
+
+
+
+
+
+export const getSaveBrandMutationKey = () => ['saveBrand'] as const;
+
+export const getSaveBrandMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveBrand>>, TError,SaveBrandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveBrand>>, TError,SaveBrandMutationVariables, TContext> => {
+
+const mutationKey = getSaveBrandMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveBrand>>, SaveBrandMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveBrand(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveBrandMutationResult = NonNullable<Awaited<ReturnType<typeof saveBrand>>>
+    export type SaveBrandMutationBody = BodyType<Brand>
+    export type SaveBrandMutationError = ErrorType<ApiError>
+    export type SaveBrandMutationVariables = {data: BodyType<Brand>}
+
+    /** @summary saveBrand */
+export const useSaveBrand = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveBrand>>, TError,SaveBrandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveBrand>>,
+        TError,
+        SaveBrandMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveBrandMutationOptions(options), queryClient);
+    }
+
+export const getGetStoreBrandUrl = (storeId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/brand`
+}
+
+/**
+ * @summary getStoreBrand
+ */
+export const getStoreBrand = async (storeId: string, options?: Parameters<typeof customFetch>[1]): Promise<Brand> => {
+
+  return customFetch<Brand>(getGetStoreBrandUrl(storeId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStoreBrandQueryKey = (storeId: string,) => {
+    return [
+    `/api/office/stores/${storeId}/brand`
+    ] as const;
+    }
+
+
+export const getGetStoreBrandQueryOptions = <TData = Awaited<ReturnType<typeof getStoreBrand>>, TError = ErrorType<unknown>>(storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStoreBrand>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStoreBrandQueryKey(storeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStoreBrand>>> = ({ signal }) => getStoreBrand(storeId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: storeId !== null && storeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStoreBrand>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetStoreBrandQueryResult = NonNullable<Awaited<ReturnType<typeof getStoreBrand>>>
+export type GetStoreBrandQueryError = ErrorType<unknown>
+
+
+/** @summary getStoreBrand */
+export function useGetStoreBrand<TData = Awaited<ReturnType<typeof getStoreBrand>>, TError = ErrorType<unknown>>(
+ storeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStoreBrand>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStoreBrand>>,
+          TError,
+          Awaited<ReturnType<typeof getStoreBrand>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getStoreBrand */
+export function useGetStoreBrand<TData = Awaited<ReturnType<typeof getStoreBrand>>, TError = ErrorType<unknown>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStoreBrand>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStoreBrand>>,
+          TError,
+          Awaited<ReturnType<typeof getStoreBrand>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getStoreBrand */
+export function useGetStoreBrand<TData = Awaited<ReturnType<typeof getStoreBrand>>, TError = ErrorType<unknown>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStoreBrand>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getStoreBrand */
+export function useGetStoreBrand<TData = Awaited<ReturnType<typeof getStoreBrand>>, TError = ErrorType<unknown>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStoreBrand>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetStoreBrandQueryOptions(storeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveStoreBrandUrl = (storeId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/brand`
+}
+
+/**
+ * @summary saveStoreBrand
+ */
+export const saveStoreBrand = async (storeId: string,
+    brand: Brand, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getSaveStoreBrandUrl(storeId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(brand)
+  }
+);}
+
+
+
+
+
+export const getSaveStoreBrandMutationKey = () => ['saveStoreBrand'] as const;
+
+export const getSaveStoreBrandMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStoreBrand>>, TError,SaveStoreBrandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveStoreBrand>>, TError,SaveStoreBrandMutationVariables, TContext> => {
+
+const mutationKey = getSaveStoreBrandMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveStoreBrand>>, SaveStoreBrandMutationVariables> = (props) => {
+          const {storeId,data} = props ?? {};
+
+          return  saveStoreBrand(storeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveStoreBrandMutationResult = NonNullable<Awaited<ReturnType<typeof saveStoreBrand>>>
+    export type SaveStoreBrandMutationBody = BodyType<Brand>
+    export type SaveStoreBrandMutationError = ErrorType<ApiError>
+    export type SaveStoreBrandMutationVariables = {storeId: string;data: BodyType<Brand>}
+
+    /** @summary saveStoreBrand */
+export const useSaveStoreBrand = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStoreBrand>>, TError,SaveStoreBrandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveStoreBrand>>,
+        TError,
+        SaveStoreBrandMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveStoreBrandMutationOptions(options), queryClient);
+    }
 
 export const getGetStoreSettingsUrl = (storeId: string,) => {
 

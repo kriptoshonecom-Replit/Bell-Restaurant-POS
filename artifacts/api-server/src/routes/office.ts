@@ -2,7 +2,7 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type RequestHandler } from "express";
-import { NodeHeartbeatBody, OfficeSignInBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveFloorPlanBody, SaveStoreSettingsBody } from "@workspace/api-zod";
+import { NodeHeartbeatBody, OfficeSignInBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveBrandBody, SaveFloorPlanBody, SaveStoreSettingsBody } from "@workspace/api-zod";
 import { db, posBanners, posFloors, posNodes, posOrders, posTables, type PosFloorElement, posSettings, posStores } from "@workspace/db";
 import { defaultArea, problem, SETTINGS, type Area, type Locals } from "@workspace/db/store-settings";
 import { adminSignIn, audit, credentialHash, isAdmin, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
@@ -149,6 +149,37 @@ router.get("/office", async (_req, res): Promise<void> => {
       })),
     })).sort((a, b) => Number(b.stores.some((s) => s.current)) - Number(a.stores.some((s) => s.current))),
   });
+});
+
+const brandOf = (store?: typeof posStores.$inferSelect) => ({ primary: store?.brand.primary ?? null, base: store?.brand.base ?? null, logo: store?.brand.logo ?? null });
+const currentStore = async () => (await db.select().from(posStores).where(eq(posStores.isCurrent, true)))[0];
+
+async function saveBrandOf(store: typeof posStores.$inferSelect, input: unknown, actor: string) {
+  const brand = valid(SaveBrandBody.safeParse(input));
+  // Only picture data: an address here would make every terminal load it from elsewhere.
+  if (brand.logo && !/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(brand.logo)) throw new Refusal("Use a PNG, JPG or WebP picture for the logo.", 400);
+  await db.update(posStores).set({ brand }).where(eq(posStores.id, store.id));
+  await audit(actor, "store-brand", store.id, store.name);
+  return { message: `${store.name} look saved.` };
+}
+
+// Read before anyone signs in, so the welcome screen already wears the store's look.
+router.get("/brand", async (_req, res): Promise<void> => {
+  res.json(brandOf(await currentStore()));
+});
+
+// A business manager changes the store this Bell runs. /admin is already manager-only.
+router.post("/admin/brand", async (req, res): Promise<void> => {
+  await ensureOffice();
+  res.json(await saveBrandOf(await currentStore(), req.body, staffOf(res).id));
+});
+
+router.get("/office/stores/:storeId/brand", async (req, res): Promise<void> => {
+  res.json(brandOf(await findStore(String(req.params.storeId))));
+});
+
+router.post("/office/stores/:storeId/brand", async (req, res): Promise<void> => {
+  res.json(await saveBrandOf(await findStore(String(req.params.storeId)), req.body, String(res.locals.actor)));
 });
 
 router.get("/office/stores/:storeId/settings", async (req, res): Promise<void> => {

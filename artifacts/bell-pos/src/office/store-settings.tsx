@@ -5,6 +5,7 @@ import { ORDER_TYPES, problem, SETTINGS as BASE, TIMES, type Locals, type Settin
 import { errorText } from "@/session";
 import { Select, Shell, Switch } from "./shell";
 import type { PageProps } from "./index";
+import { StoreBrand } from "./store-brand";
 
 type Origin = "inherited" | "local" | "locked";
 
@@ -208,6 +209,9 @@ function SettingsForm({ initial, ...props }: PageProps & { initial: Locals }) {
               </button>
             );
           })}
+          <button type="button" onClick={() => document.querySelector('[data-section="Customization"]')?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            Customization
+          </button>
         </nav>
 
         <div className="bo-secs">
@@ -309,6 +313,7 @@ function SettingsForm({ initial, ...props }: PageProps & { initial: Locals }) {
               </section>
             );
           })}
+          {filter === "all" && <StoreBrand storeId={store.id} />}
         </div>
       </div>
     </Shell>

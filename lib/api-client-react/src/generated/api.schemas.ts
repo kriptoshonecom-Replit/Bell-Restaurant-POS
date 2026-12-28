@@ -882,6 +882,24 @@ export interface ManagerInput {
   managerCode: string;
 }
 
+export interface Brand {
+  /**
+     * @nullable
+     * @pattern ^#[0-9a-fA-F]{6}$
+     */
+  primary: string | null;
+  /**
+     * @nullable
+     * @pattern ^#[0-9a-fA-F]{6}$
+     */
+  base: string | null;
+  /**
+     * @maxLength 420000
+     * @nullable
+     */
+  logo: string | null;
+}
+
 export interface Message {
   message: string;
 }

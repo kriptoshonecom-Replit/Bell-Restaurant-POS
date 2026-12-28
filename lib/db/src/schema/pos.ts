@@ -309,6 +309,8 @@ export const posStores = pgTable("pos_stores", {
   phone: text("phone").notNull().default(""),
   // Only what this store overrides; everything else is inherited from the banner.
   settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}),
+  // Store look: colours and logo. Empty means the standard Bell look.
+  brand: jsonb("brand").$type<{ primary?: string | null; base?: string | null; logo?: string | null }>().notNull().default({}),
   // The one store this Bell installation takes orders for.
   isCurrent: boolean("is_current").notNull().default(false),
 });

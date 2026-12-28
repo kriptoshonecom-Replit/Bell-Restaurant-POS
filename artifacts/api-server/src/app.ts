@@ -27,7 +27,8 @@ app.use(
   }),
 );
 app.use(cors());
-app.use(express.json());
+// Room for a store logo, which is sent inside the request.
+app.use(express.json({ limit: "600kb" }));
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);

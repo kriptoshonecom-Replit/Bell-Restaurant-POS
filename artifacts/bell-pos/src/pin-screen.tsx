@@ -1,6 +1,7 @@
 // The centred Bell sign-in with a dial pad, matching the staff sign-in on the terminal.
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Radio } from 'lucide-react';
+import { useBrand } from '@/brand';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'enter'];
 
@@ -11,6 +12,9 @@ export function PinScreen({ eyebrow, title, instruction, min, max, card = false,
   busy: boolean; error: string; onSubmit: (code: string) => void; testId: string;
 }) {
   const [code, setCode] = useState('');
+  const storeLogo = useBrand()?.logo;
+  // The back office sign-in keeps the Bell logo.
+  const logo = storeLogo && !window.location.pathname.endsWith('/office') ? storeLogo : `${import.meta.env.BASE_URL}bell-logo.png`;
   // Follow the theme chosen on the terminal; dark is the default.
   useEffect(() => { document.documentElement.classList.toggle('dark', localStorage.getItem('bell-theme') !== 'light'); }, []);
   const limit = card ? 40 : max;
@@ -35,7 +39,7 @@ export function PinScreen({ eyebrow, title, instruction, min, max, card = false,
     <main className="kiosk-screen pin-screen" data-testid={testId}>
       <a className="kiosk-back" href={import.meta.env.BASE_URL}><ArrowLeft size={18} /> Back to POS</a>
       <div className="pin-card">
-        <div className="pin-brand"><img src={`${import.meta.env.BASE_URL}bell-logo.png`} alt="Bell" /></div>
+        <div className="pin-brand"><img src={logo} alt="Bell" /></div>
         <div className="eyebrow">{eyebrow}</div>
         <h1>{title}</h1>
         <p className="pin-instruction">{instruction}</p>

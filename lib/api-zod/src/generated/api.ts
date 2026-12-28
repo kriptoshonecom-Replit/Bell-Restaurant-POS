@@ -1378,6 +1378,86 @@ export const GetOfficeResponse = zod.object({
 
 
 /**
+ * @summary getBrand
+ */
+export const getBrandResponsePrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getBrandResponseBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getBrandResponseLogoMax = 420000;
+
+
+
+export const GetBrandResponse = zod.object({
+  "primary": zod.string().regex(getBrandResponsePrimaryRegExp).nullable(),
+  "base": zod.string().regex(getBrandResponseBaseRegExp).nullable(),
+  "logo": zod.string().max(getBrandResponseLogoMax).nullable()
+})
+
+
+/**
+ * @summary saveBrand
+ */
+export const saveBrandBodyPrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const saveBrandBodyBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const saveBrandBodyLogoMax = 420000;
+
+
+
+export const SaveBrandBody = zod.object({
+  "primary": zod.string().regex(saveBrandBodyPrimaryRegExp).nullable(),
+  "base": zod.string().regex(saveBrandBodyBaseRegExp).nullable(),
+  "logo": zod.string().max(saveBrandBodyLogoMax).nullable()
+})
+
+export const SaveBrandResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary getStoreBrand
+ */
+export const GetStoreBrandParams = zod.object({
+  "storeId": zod.coerce.string()
+})
+
+export const getStoreBrandResponsePrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getStoreBrandResponseBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const getStoreBrandResponseLogoMax = 420000;
+
+
+
+export const GetStoreBrandResponse = zod.object({
+  "primary": zod.string().regex(getStoreBrandResponsePrimaryRegExp).nullable(),
+  "base": zod.string().regex(getStoreBrandResponseBaseRegExp).nullable(),
+  "logo": zod.string().max(getStoreBrandResponseLogoMax).nullable()
+})
+
+
+/**
+ * @summary saveStoreBrand
+ */
+export const SaveStoreBrandParams = zod.object({
+  "storeId": zod.coerce.string()
+})
+
+export const saveStoreBrandBodyPrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const saveStoreBrandBodyBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const saveStoreBrandBodyLogoMax = 420000;
+
+
+
+export const SaveStoreBrandBody = zod.object({
+  "primary": zod.string().regex(saveStoreBrandBodyPrimaryRegExp).nullable(),
+  "base": zod.string().regex(saveStoreBrandBodyBaseRegExp).nullable(),
+  "logo": zod.string().max(saveStoreBrandBodyLogoMax).nullable()
+})
+
+export const SaveStoreBrandResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
  * @summary getStoreSettings
  */
 export const GetStoreSettingsParams = zod.object({

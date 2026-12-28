@@ -1,3 +1,4 @@
+import { useBrand } from '@/brand';
 import { useEffect, useRef, useState } from 'react';
 import { version } from '../package.json';
 
@@ -6,6 +7,7 @@ const SPEED = 110; // pixels per second
 
 /** Covers a locked or signed-out terminal after a short idle spell. A tap or key wakes it. */
 export function Screensaver({ terminal }: { terminal: string }) {
+  const storeLogo = useBrand()?.logo;
   const [idle, setIdle] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const logo = useRef<HTMLImageElement>(null);
@@ -61,7 +63,7 @@ export function Screensaver({ terminal }: { terminal: string }) {
   if (!idle) return null;
   // Waking on click (not pointer down) keeps the tap from pressing a button underneath.
   return <div className="screensaver" data-testid="screensaver" role="button" aria-label="Wake terminal" onClick={() => setIdle(false)}>
-    <img ref={logo} src="/bell-logo.png" alt="Bell" />
+    <img ref={logo} src={storeLogo ?? '/bell-logo.png'} alt="Bell" />
     <div className="screensaver-info" data-testid="screensaver-info">
       <span>{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
       <span aria-hidden="true">·</span>

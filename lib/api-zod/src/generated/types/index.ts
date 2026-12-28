@@ -13,6 +13,7 @@ export * from './adminOverview';
 export * from './adminSession';
 export * from './adminSignInInput';
 export * from './apiError';
+export * from './brand';
 export * from './bumpInput';
 export * from './categoryInput';
 export * from './closedCheck';

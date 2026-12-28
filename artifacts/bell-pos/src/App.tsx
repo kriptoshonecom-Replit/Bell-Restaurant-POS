@@ -31,6 +31,7 @@ import type { ReportData } from '@workspace/db/report';
 import { downloadReport } from '@/report-pdf';
 import { ReportSummaryView } from '@/report-summary';
 import Kitchen from '@/kitchen';
+import { BrandTheme, useBrand } from '@/brand';
 import Office from '@/office';
 import { FloorDesigner } from '@/floor-designer';
 import { MenuManagement } from '@/menu-manager';
@@ -305,7 +306,8 @@ function Home() {
   const waiting = bootstrap.isLoading;
   const loadError = bootstrap.isError;
   const busy = openTableMutation.isPending || createQuickMutation.isPending || addItemMutation.isPending || sendMutation.isPending || paymentMutation.isPending;
-  const brandLogo = isDark ? '/bell-logo.png' : '/bell-logo-light.png';
+  const storeLogo = useBrand()?.logo;
+  const brandLogo = storeLogo ?? (isDark ? '/bell-logo.png' : '/bell-logo-light.png');
   const floorDateTime = `${floorClock.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${floorClock.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
 
   const refreshPos = () => {
@@ -1166,6 +1168,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+          <BrandTheme />
           <Router />
         </WouterRouter>
         <Toaster />
