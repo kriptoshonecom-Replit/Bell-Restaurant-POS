@@ -2,10 +2,10 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type RequestHandler } from "express";
-import { NodeHeartbeatBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveFloorPlanBody, SaveStoreSettingsBody } from "@workspace/api-zod";
+import { NodeHeartbeatBody, OfficeSignInBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveFloorPlanBody, SaveStoreSettingsBody } from "@workspace/api-zod";
 import { db, posBanners, posFloors, posNodes, posOrders, posTables, type PosFloorElement, posSettings, posStores } from "@workspace/db";
 import { defaultArea, problem, SETTINGS, type Area, type Locals } from "@workspace/db/store-settings";
-import { audit, credentialHash, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
+import { adminSignIn, audit, credentialHash, isAdmin, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
 import { activeStatuses, storeTaxBps } from "../lib/orders";
 import { ensureFloors } from "../lib/floors";
 
@@ -102,14 +102,30 @@ function newCode() {
   return { code, pairCodeHash: credentialHash(code.replace("-", "")), pairExpiresAt: new Date(Date.now() + CODE_MS) };
 }
 
-const requireManager: RequestHandler = (_req, res, next) => {
-  if (!staffOf(res).isManager) {
-    res.status(403).json({ error: "Manager account required." });
-    return;
-  }
-  next();
+router.post("/office/sign-in", (req, res): void => {
+  const { code } = valid(OfficeSignInBody.safeParse(req.body));
+  res.json({ token: adminSignIn(req, code) });
+});
+
+// The back office is for the Bell administrator only. The one exception is the floor
+// plan, which a business manager also edits from the terminal.
+const asManager: RequestHandler = (req, res, next) => {
+  void requireStaff(req, res, () => {
+    if (!staffOf(res).isManager) {
+      res.status(403).json({ error: "Manager account required." });
+      return;
+    }
+    res.locals.actor = staffOf(res).id;
+    next();
+  });
 };
-router.use("/office", requireStaff, requireManager);
+router.use("/office", (req, res, next) => {
+  if (isAdmin(req)) {
+    res.locals.actor = "bell-admin";
+    next();
+  } else if (req.path === "/floor-plan") asManager(req, res, next);
+  else res.status(401).json({ error: "Sign in as the Bell administrator." });
+});
 
 router.get("/office", async (_req, res): Promise<void> => {
   await ensureOffice();
@@ -159,10 +175,10 @@ router.post("/office/stores/:storeId/settings", async (req, res): Promise<void> 
     const taxRateBps = Math.round(Number(locals["tax-rate"] ?? SETTINGS.find((def) => def.id === "tax-rate")!.banner) * 100);
     if (taxRateBps !== await storeTaxBps()) {
       await db.insert(posSettings).values({ id: "store", taxRateBps }).onConflictDoUpdate({ target: posSettings.id, set: { taxRateBps } });
-      await audit(staffOf(res).id, "tax-rate", "store", String(taxRateBps));
+      await audit(String(res.locals.actor), "tax-rate", "store", String(taxRateBps));
     }
   }
-  await audit(staffOf(res).id, "store-settings", store.id, name);
+  await audit(String(res.locals.actor), "store-settings", store.id, name);
   res.json({ message: `${name} settings saved.` });
 });
 
@@ -174,7 +190,7 @@ router.post("/office/stores/:storeId/nodes", async (req, res): Promise<void> => 
   const { code, ...pairing } = newCode();
   const id = `ND-${randomBytes(4).toString("hex").toUpperCase()}`;
   await db.insert(posNodes).values({ id, storeId: store.id, type: body.type, name, config: body.config, ...pairing });
-  await audit(staffOf(res).id, "node-add", id, `${name} in ${store.name}`);
+  await audit(String(res.locals.actor), "node-add", id, `${name} in ${store.name}`);
   res.json({ nodeId: id, code, expiresAt: pairing.pairExpiresAt.toISOString() });
 });
 
@@ -183,7 +199,7 @@ router.post("/office/nodes/:nodeId/rename", async (req, res): Promise<void> => {
   const node = await findNode(String(req.params.nodeId));
   const name = await freeName(node.storeId, body.name, node.id);
   await db.update(posNodes).set({ name }).where(eq(posNodes.id, node.id));
-  await audit(staffOf(res).id, "node-rename", node.id, `${node.name} to ${name}`);
+  await audit(String(res.locals.actor), "node-rename", node.id, `${node.name} to ${name}`);
   res.json({ message: `Renamed to ${name}.` });
 });
 
@@ -198,7 +214,7 @@ router.post("/office/nodes/:nodeId/code", async (req, res): Promise<void> => {
 router.post("/office/nodes/:nodeId/unpair", async (req, res): Promise<void> => {
   const node = await findNode(String(req.params.nodeId));
   await db.delete(posNodes).where(eq(posNodes.id, node.id));
-  await audit(staffOf(res).id, "node-unpair", node.id, node.name);
+  await audit(String(res.locals.actor), "node-unpair", node.id, node.name);
   res.json({ message: `${node.name} unpaired.` });
 });
 
@@ -308,7 +324,7 @@ router.post("/office/floor-plan", async (req, res): Promise<void> => {
       else await tx.insert(posTables).values({ id: `table-${randomUUID()}`, ...row });
     }
   });
-  await audit(staffOf(res).id, "floor-plan", "store", `${body.floors.length} floors, ${body.tables.length} tables`);
+  await audit(String(res.locals.actor), "floor-plan", "store", `${body.floors.length} floors, ${body.tables.length} tables`);
   res.json({ message: "Floor plan saved." });
 });
 

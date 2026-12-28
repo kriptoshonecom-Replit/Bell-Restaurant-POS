@@ -17,6 +17,40 @@ export function createToken(staffId: string): string {
   return `${payload}.${sign(`session:${payload}`)}`;
 }
 
+// The Bell administrator sets businesses up. This is not a staff account: the password
+// is the BELL_ADMIN_PIN secret, so a business manager cannot create or change it.
+const ADMIN_MS = 2 * 60 * 60 * 1000;
+const adminPin = () => {
+  const pin = process.env.BELL_ADMIN_PIN?.trim();
+  return pin && /^[0-9]{8,12}$/.test(pin) ? pin : null;
+};
+const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+// The password is part of the signature, so changing it ends every admin session.
+const adminSignature = (expires: string, pin: string) => sign(`admin:${expires}:${pin}`);
+
+const adminMisses = new Map<string, { count: number; until: number }>();
+export function adminSignIn(req: Request, code: string): string {
+  const pin = adminPin();
+  if (!pin) throw new Refusal("The administrator password is not set up. Add BELL_ADMIN_PIN (8 to 12 digits) in Secrets.");
+  const key = req.ip ?? "unknown";
+  const entry = adminMisses.get(key);
+  if (entry && Date.now() >= entry.until) adminMisses.delete(key);
+  else if (entry && entry.count >= 5) throw new Refusal("Too many wrong passwords. Wait 15 minutes.", 429);
+  if (!same(sign(`admin-code:${code}`), sign(`admin-code:${pin}`))) {
+    adminMisses.set(key, { count: (adminMisses.get(key)?.count ?? 0) + 1, until: Date.now() + 15 * 60_000 });
+    throw new Refusal("That password is not correct.", 403);
+  }
+  adminMisses.delete(key);
+  const expires = String(Date.now() + ADMIN_MS);
+  return `bell-admin.${expires}.${adminSignature(expires, pin)}`;
+}
+
+export function isAdmin(req: Request): boolean {
+  const [subject, expires, signature] = (req.headers.authorization?.replace(/^Bearer /, "") ?? "").split(".");
+  const pin = adminPin();
+  return Boolean(pin) && subject === "bell-admin" && Number(expires) > Date.now() && same(signature ?? "", adminSignature(expires, pin!));
+}
+
 export type Staff = typeof posStaff.$inferSelect;
 export type Shift = typeof posShifts.$inferSelect;
 

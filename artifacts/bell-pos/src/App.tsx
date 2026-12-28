@@ -823,10 +823,10 @@ function Home() {
 
         <section className="kiosk-floor-layout">
           <div className="panel floor-panel">
-            <div className="floor-map-titlebar"><strong>FLOOR PLAN &amp; QUICK ORDERS · {quickTab ? 'Quick orders' : activeFloor?.name}</strong></div>
+            <div className="floor-map-titlebar"><strong>FLOOR PLAN &amp; QUICK ORDERS · {quickTab ? 'Quick Orders View' : activeFloor?.name}</strong></div>
             <div className="panel-body">
               <div className="floor-section-toolbar">
-                <div className="section-tabs" role="group" aria-label="Floor plan sections">{sections.map((name) => <button key={name} className={`section-tab ${!quickTab && activeFloor?.name === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}<button className={`section-tab quick-tab ${quickTab ? 'active' : ''}`} data-testid="filter-quick-orders" onClick={() => { cancelTableSelection(); setSection(QUICK_TAB); }}>{quickHeld > 0 && <HeldAlert count={quickHeld} />}{quickReady > 0 && <ReadyAlert count={quickReady} />} Quick orders{quickOrders.length > 0 && ` · ${quickOrders.length}`}</button></div>
+                <div className="section-tabs" role="group" aria-label="Floor plan sections">{sections.map((name) => <button key={name} className={`section-tab ${!quickTab && activeFloor?.name === name ? 'active' : ''}`} data-testid={`filter-section-${name.toLowerCase().replace(/\W+/g, '-')}`} onClick={() => setSection(name)}>{name}</button>)}<button className={`section-tab quick-tab ${quickTab ? 'active' : ''}`} data-testid="filter-quick-orders" onClick={() => { cancelTableSelection(); setSection(QUICK_TAB); }}>{quickHeld > 0 && <HeldAlert count={quickHeld} />}{quickReady > 0 && <ReadyAlert count={quickReady} />} Quick Orders View{quickOrders.length > 0 && ` · ${quickOrders.length}`}</button></div>
                 {!quickTab && <div className="legend floor-section-legend" aria-label="Table status legend"><span><i /> Available</span>{(data?.servers ?? []).map((server) => <span key={server.color} data-testid="legend-server"><i style={{ background: serverColor(server.color) }} /> {server.name}</span>)}<span><i className="reserved-dot" /> Reserved</span></div>}
               </div>
               {readyOrders.length > 0 && <div className="ready-bar" role="status" data-testid="ready-bar">

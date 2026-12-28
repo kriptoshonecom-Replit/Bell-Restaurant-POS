@@ -1057,6 +1057,27 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/PosActivity"
+  /office/sign-in:
+    post:
+      operationId: officeSignIn
+      tags: [pos]
+      summary: officeSignIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminSignInInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSession" }
+        "403":
+          description: Wrong password
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /office:
     get:
       operationId: getOffice
@@ -1270,6 +1291,16 @@ paths:
               schema: { $ref: "#/components/schemas/ApiError" }
 components:
   schemas:
+    AdminSignInInput:
+      type: object
+      properties:
+        code: { type: string, minLength: 8, maxLength: 12 }
+      required: [code]
+    AdminSession:
+      type: object
+      properties:
+        token: { type: string }
+      required: [token]
     FloorElement:
       type: object
       properties:

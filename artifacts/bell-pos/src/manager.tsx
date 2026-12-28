@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChefHat, Store, X } from 'lucide-react';
+import { ChefHat, X } from 'lucide-react';
 import {
   getGetPosBootstrapQueryKey,
   useCreateDevice, useCreateStaff, useGetAdminOverview, useSetDeviceActive, useSetStaffActive, useTestDevice, useUpdateSettings,
@@ -40,7 +40,6 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
   const [device, setDevice] = useState({ kind: 'receipt_printer' as DeviceInputKind, name: '', station: '', address: '' });
   const [tax, setTax] = useState('');
   const [terminalName, setTerminalName] = useState(terminal.name);
-  const officeUrl = `${import.meta.env.BASE_URL}office`;
   const handlers = {
     onSuccess: (result: { message: string }) => { setMessage(result.message); void overview.refetch(); },
     onError: (error: unknown) => setMessage(errorText(error)),
@@ -73,7 +72,6 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
       <div className="dialog-head">
         <div><h2 id="manager-title">Manage store</h2><div className="manager-links">
           <a className="button small" data-testid="link-kitchen" href={`${import.meta.env.BASE_URL}kitchen`} target="_blank" rel="noreferrer"><ChefHat size={15} /> Open the kitchen display</a>
-          <a className="button small" data-testid="link-office" href={officeUrl} target="_blank" rel="noreferrer"><Store size={15} /> Open the back office</a>
         </div></div>
         <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
       </div>
@@ -132,7 +130,7 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
         <div className="dialog-copy">Each browser keeps its own terminal identity, so the same POS can identify separate service stations.</div>
         <label className="field-label">Terminal ID<input className="field-input" aria-label="Terminal ID" value={terminal.id} readOnly /></label>
         <label className="field-label">Terminal name<input className="field-input" aria-label="Terminal name" placeholder="Example: Patio register" required maxLength={40} readOnly={paired} value={paired ? terminal.name : terminalName} onChange={(event) => setTerminalName(event.target.value)} /></label>
-        {paired ? <div className="dialog-copy">This unit is paired. Rename it in the back office.</div> : <button className="button primary">Save terminal name</button>}
+        {paired ? <div className="dialog-copy">This unit is paired. Ask your Bell administrator to rename it.</div> : <button className="button primary">Save terminal name</button>}
       </form>}
     </section>
   </div>;

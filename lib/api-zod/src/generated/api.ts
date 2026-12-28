@@ -1440,6 +1440,23 @@ export const ListPosActivityResponse = zod.array(ListPosActivityResponseItem)
 
 
 /**
+ * @summary officeSignIn
+ */
+export const officeSignInBodyCodeMin = 8;
+export const officeSignInBodyCodeMax = 12;
+
+
+
+export const OfficeSignInBody = zod.object({
+  "code": zod.string().min(officeSignInBodyCodeMin).max(officeSignInBodyCodeMax)
+})
+
+export const OfficeSignInResponse = zod.object({
+  "token": zod.string()
+})
+
+
+/**
  * @summary getOffice
  */
 export const GetOfficeResponse = zod.object({

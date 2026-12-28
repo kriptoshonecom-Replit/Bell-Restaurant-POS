@@ -28,6 +28,8 @@ import type {
   ActiveInput,
   AdminMenuItemInput,
   AdminOverview,
+  AdminSession,
+  AdminSignInInput,
   ApiError,
   BumpInput,
   ClosedCheck,
@@ -4189,6 +4191,78 @@ export function useListPosActivity<TData = Awaited<ReturnType<typeof listPosActi
 
 
 
+
+export const getOfficeSignInUrl = () => {
+
+
+
+
+  return `/api/office/sign-in`
+}
+
+/**
+ * @summary officeSignIn
+ */
+export const officeSignIn = async (adminSignInInput: AdminSignInInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminSession> => {
+
+  return customFetch<AdminSession>(getOfficeSignInUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(adminSignInInput)
+  }
+);}
+
+
+
+
+
+export const getOfficeSignInMutationKey = () => ['officeSignIn'] as const;
+
+export const getOfficeSignInMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof officeSignIn>>, TError,OfficeSignInMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof officeSignIn>>, TError,OfficeSignInMutationVariables, TContext> => {
+
+const mutationKey = getOfficeSignInMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof officeSignIn>>, OfficeSignInMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  officeSignIn(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OfficeSignInMutationResult = NonNullable<Awaited<ReturnType<typeof officeSignIn>>>
+    export type OfficeSignInMutationBody = BodyType<AdminSignInInput>
+    export type OfficeSignInMutationError = ErrorType<ApiError>
+    export type OfficeSignInMutationVariables = {data: BodyType<AdminSignInInput>}
+
+    /** @summary officeSignIn */
+export const useOfficeSignIn = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof officeSignIn>>, TError,OfficeSignInMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof officeSignIn>>,
+        TError,
+        OfficeSignInMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOfficeSignInMutationOptions(options), queryClient);
+    }
 
 export const getGetOfficeUrl = () => {
 

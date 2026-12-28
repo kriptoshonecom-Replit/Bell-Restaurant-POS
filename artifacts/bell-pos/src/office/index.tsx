@@ -1,10 +1,11 @@
-// Back office for managers: stores and nodes, store settings and node setup.
-import { FormEvent, useEffect, useState } from 'react';
+// Back office for the Bell administrator: stores and nodes, store settings and node setup.
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { getGetOfficeQueryKey, useGetOffice, useSignIn } from '@workspace/api-client-react';
+import { getGetOfficeQueryKey, useGetOffice } from '@workspace/api-client-react';
 import type { OfficeBanner, OfficeStore } from '@workspace/api-client-react';
 import { errorText, setToken, useKept } from '@/session';
 import { Shell, type Go, type Page } from './shell';
+import { AdminSignIn } from './sign-in';
 import { FloorDesigner } from '@/floor-designer';
 import { Navigator } from './navigator';
 import { StoreSettings } from './store-settings';
@@ -15,31 +16,14 @@ export type PageProps = { banners: OfficeBanner[]; banner: OfficeBanner; store: 
 
 export default function Office() {
   const qc = useQueryClient();
-  const signIn = useSignIn();
   const [signedIn, setSignedIn] = useKept('signedIn', false);
   const [at, setAt] = useKept<{ page: Page; storeId: string; nodeId?: string }>('at', { page: 'Navigator', storeId: '' });
-  const [code, setCode] = useState('');
   const office = useGetOffice({ query: { queryKey: getGetOfficeQueryKey(), enabled: signedIn, refetchInterval: 30_000, retry: false } });
   const status = (office.error as { status?: number } | null)?.status;
   const signOut = () => { setToken(null); setSignedIn(false); qc.clear(); };
   useEffect(() => { if (status === 401) signOut(); }, [status]);
 
-  if (!signedIn || status === 403) {
-    const submit = (event: FormEvent) => {
-      event.preventDefault();
-      signIn.mutate({ data: { code } }, { onSuccess: (session) => { setCode(''); setToken(session.token); qc.clear(); setSignedIn(true); } });
-    };
-    return <main className="kitchen-screen">
-      <form className="dialog" onSubmit={submit}>
-        <h2>Bell back office</h2>
-        <label className="field-label" htmlFor="office-code">Manager PIN or card</label>
-        <input id="office-code" className="field-input" data-testid="input-office-code" type="password" autoFocus autoComplete="off" required minLength={4} value={code} onChange={(event) => setCode(event.target.value)} />
-        {signIn.isError && <div className="error-banner" role="alert">{errorText(signIn.error)}</div>}
-        {status === 403 && <div className="error-banner" role="alert">A manager account is required.</div>}
-        <div className="dialog-actions">{status === 403 ? <button type="button" className="button" onClick={signOut}>Use another account</button> : <button className="button primary" data-testid="button-office-sign-in">Open</button>}</div>
-      </form>
-    </main>;
-  }
+  if (!signedIn) return <AdminSignIn onSignIn={(token) => { setToken(token); qc.clear(); setSignedIn(true); }} />;
 
   const banners = office.data?.banners ?? [];
   if (!banners.length) return <main className="kitchen-screen">{office.isError ? <div className="error-banner" role="alert">{errorText(office.error)} <button className="button small" onClick={() => void office.refetch()}>Retry</button></div> : <p>Loading back office…</p>}</main>;

@@ -5,6 +5,18 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+export interface AdminSignInInput {
+  /**
+     * @minLength 8
+     * @maxLength 12
+     */
+  code: string;
+}
+
+export interface AdminSession {
+  token: string;
+}
+
 export type FloorElementKind = typeof FloorElementKind[keyof typeof FloorElementKind];
 
 
