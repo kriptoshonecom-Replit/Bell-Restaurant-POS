@@ -875,3 +875,8 @@ button { cursor: pointer; }
 .floor-plan .floor-table.server-colored .floor-table-meta { color:#4a433d; }
 .floor-plan .floor-table.server-colored.multi-selected { border-color:#3b82f6; }
 .floor-plan .floor-table.server-colored .floor-table-meta { white-space:pre-line; line-height:1.35; text-align:center; }
+
+/* Already paid: dimmed, with a pill that stays readable */
+.ticket-row.paid .ticket-row-name,.ticket-row.paid .ticket-row-price,.ticket-row.paid .ticket-row-detail,
+.ticket-stack.paid > .ticket-row-main .ticket-row-price,.ticket-stack.paid > .ticket-row-main .ticket-row-detail,.ticket-stack.paid > .ticket-row-main .ticket-row-name { color:hsl(var(--muted-foreground) / .65); }
+.paid-pill { margin-left:6px; padding:1px 8px; border-radius:999px; background:#2f7d5b; color:#fff; font-size:9px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }

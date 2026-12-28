@@ -236,6 +236,8 @@ function Home() {
   const seats = Array.from({ length: guests }, (_, index) => index + 1);
   const bill = { totalCents: grandTotal, balanceCents: balance, guestCount: guests, equalPaid: currentOrder?.equalPaid ?? 0, paidSeats: currentOrder?.paidSeats ?? [], paidItemIds: currentOrder?.paidItemIds ?? [] };
   const unpaidSeats = seatsOwing(bill, orderItems);
+  // Items somebody has already paid for, picked one by one or through their seat.
+  const paidIds = new Set([...bill.paidItemIds, ...liveItems.filter((item) => bill.paidSeats.includes(item.seatNumber)).map((item) => item.id)]);
   const activePaySeat = unpaidSeats.includes(paySeat) ? paySeat : unpaidSeats[0];
   const selectedPayIds = payItemIds.filter((id) => liveItems.some((item) => item.id === id) && !bill.paidItemIds.includes(id));
   const splitChoice = split === 'equal' ? { kind: 'equal' as const }
@@ -852,7 +854,7 @@ function Home() {
                     if (!seatItems.length) return null;
                     return <section className="ticket-seat-group" key={seat} data-testid={`ticket-seat-${seat}`}>
                       <div className="ticket-seat-heading"><span className="seat-marker" />{seat === 0 ? 'Table · shared' : `Seat ${seat}`}<span>{seatItems.reduce((sum, item) => sum + (item.status === 'voided' ? 0 : item.quantity), 0)}</span></div>
-                      <TicketLines items={seatItems} locked={partPaid} onOpen={(item) => setOpenLineId(item.id)} onDuplicate={duplicateItem} />
+                      <TicketLines items={seatItems} locked={partPaid} paidIds={paidIds} onOpen={(item) => setOpenLineId(item.id)} onDuplicate={duplicateItem} />
                     </section>;
                   })}
               </div>
@@ -919,7 +921,7 @@ function Home() {
 
       {quickDialog && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuickDialog(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="quick-modal-title"><div className="dialog-head"><div><h2 id="quick-modal-title">Start a quick order</h2><div className="dialog-copy">Counter service or packed to go — choose the flow.</div></div><button className="close-button" data-testid="button-close-quick-dialog" onClick={() => setQuickDialog(false)} aria-label="Close"><X size={15} /></button></div><label className="field-label" htmlFor="quick-mode">Order type</label><select id="quick-mode" className="field-select" data-testid="select-quick-mode" value={quickMode} onChange={(event) => setQuickMode(event.target.value as 'quick_service' | 'takeaway')}><option value="quick_service">Quick service · dine in</option><option value="takeaway">Takeaway · to go</option></select><label className="field-label" htmlFor="quick-guests">Guest count</label><input id="quick-guests" className="field-input" type="number" min={1} max={20} data-testid="input-quick-guests" value={guestCount} onChange={(event) => setGuestCount(Math.max(1, Math.min(20, Number(event.target.value) || 1)))} /><div className="dialog-actions"><button className="button" data-testid="button-cancel-quick-order" onClick={() => setQuickDialog(false)}>Cancel</button><button className="button primary" data-testid="button-create-quick-order" onClick={startQuickOrder} disabled={createQuickMutation.isPending}>{createQuickMutation.isPending ? 'Starting…' : 'Start order'} <Plus size={14} /></button></div></section></div>}
 
-      {openLine && <LineDialog key={openLine.id} item={openLine} menuItem={data?.menuItems.find((item) => item.id === openLine.menuItemId)} seatLabel={seatName(openLine.seatNumber)} locked={partPaid}
+      {openLine && <LineDialog key={openLine.id} item={openLine} menuItem={data?.menuItems.find((item) => item.id === openLine.menuItemId)} seatLabel={seatName(openLine.seatNumber)} locked={partPaid} paid={paidIds.has(openLine.id)}
         onClose={() => setOpenLineId(null)}
         onSaved={() => { setOpenLineId(null); setNotice(`${openLine.name} updated.`); refreshOrder(); }}
         onDuplicate={() => { setOpenLineId(null); duplicateItem(openLine); }}

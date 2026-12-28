@@ -9,6 +9,7 @@ type Props = {
   menuItem: MenuItem | undefined;
   seatLabel: string;
   locked: boolean;
+  paid: boolean;
   onClose: () => void;
   onSaved: () => void;
   onDuplicate: () => void;
@@ -17,7 +18,7 @@ type Props = {
 };
 
 /** Options and actions for one line already on the ticket. */
-export function LineDialog({ item, menuItem, seatLabel, locked, onClose, onSaved, onDuplicate, onRemove, onVoid }: Props) {
+export function LineDialog({ item, menuItem, seatLabel, locked, paid, onClose, onSaved, onDuplicate, onRemove, onVoid }: Props) {
   const change = useChangeItemModifiers();
   const [chosen, setChosen] = useState<string[]>(() => item.modifierSelections.map((modifier) => modifier.optionId));
   const [error, setError] = useState('');
@@ -36,7 +37,7 @@ export function LineDialog({ item, menuItem, seatLabel, locked, onClose, onSaved
   return <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="dialog modifier-dialog" role="dialog" aria-modal="true" aria-labelledby="line-title" data-testid="dialog-line">
       <div className="dialog-head">
-        <div><h2 id="line-title">{item.name}</h2><div className="dialog-copy">{seatLabel} · {item.status === 'new' ? 'Not sent' : item.status === 'sent' ? 'Sent. To change it, void it and add it again.' : 'Voided'}</div></div>
+        <div><h2 id="line-title">{item.name}</h2><div className="dialog-copy">{seatLabel} · {paid && 'Paid · '}{item.status === 'new' ? 'Not sent' : item.status === 'sent' ? 'Sent. To change it, void it and add it again.' : 'Voided'}</div></div>
         <button className="close-button" data-testid="button-close-line" onClick={onClose} aria-label="Close"><X size={18} /></button>
       </div>
       <div className="modifier-body">
