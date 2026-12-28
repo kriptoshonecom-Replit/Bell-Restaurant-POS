@@ -63,7 +63,7 @@ const TERMINAL_ID = '01';
 const TERMINAL_NAME = 'Service floor';
 const seatName = (seat: number) => (seat === 0 ? 'Table' : `Seat ${seat}`);
 
-type FloorTableView = 'name' | 'amount' | 'server';
+type FloorTableView = 'name' | 'amount' | 'server' | 'time';
 type TableSelectionMode = 'attach' | 'detach';
 type Staff = { id: string; name: string; isManager: boolean };
 
@@ -171,6 +171,7 @@ function Home() {
     name: 'Names',
     amount: 'Amounts',
     server: 'Servers',
+    time: 'Time',
   };
   const ownerOf = (table: PosTable) => table.status === 'occupied' ? table.ownerName ?? undefined : undefined;
   const transferableTables = tables.filter((table) => table.mine);
@@ -523,7 +524,7 @@ function Home() {
     if (selectedGroupTableIds.length) changeGroups('detach');
   };
   const cycleFloorTableView = () => {
-    const modes: FloorTableView[] = ['name', 'amount', 'server'];
+    const modes: FloorTableView[] = ['name', 'amount', 'server', 'time'];
     setFloorTableView((current) => modes[(modes.indexOf(current) + 1) % modes.length]);
   };
   const openTable = () => {
@@ -772,7 +773,9 @@ function Home() {
                     ? table.label
                     : floorTableView === 'amount'
                       ? table.locked ? '—' : money(table.totalCents)
-                      : ownerOf(table) ?? 'N/A';
+                      : floorTableView === 'server'
+                        ? ownerOf(table) ?? 'N/A'
+                        : since(table.openSince);
                   return <button
                     key={table.id}
                     className={`floor-table ${table.shape} ${table.status} view-${floorTableView} ${tableSelectionMode === 'detach' && !groupNumber ? 'unselectable' : ''} ${table.id === selectedTableId ? 'selected' : ''} ${isGroupSelected ? 'multi-selected' : ''} ${groupNumber ? 'grouped' : ''} ${table.ownerColor !== null ? 'server-colored' : ''}`}
@@ -794,7 +797,7 @@ function Home() {
 
           <aside className="floor-action-rail" aria-label="Floor quick actions">
             <button className="floor-quick-action primary" data-testid="button-quick-order" onClick={() => { setGuestCount(1); setQuickDialog(true); }}><ShoppingBag size={19} /><span>Quick<br />order</span></button>
-            <button className="floor-quick-action table-view-action" data-testid="button-cycle-table-view" aria-label={`Table view: ${tableViewModeLabels[floorTableView]}. Cycle display mode.`} title="Cycle table names, amounts, and server owners" onClick={cycleFloorTableView}><Eye size={19} /><span>Table view<br /><small>{tableViewModeLabels[floorTableView]}</small></span></button>
+            <button className="floor-quick-action table-view-action" data-testid="button-cycle-table-view" aria-label={`Table view: ${tableViewModeLabels[floorTableView]}. Cycle display mode.`} title="Cycle table names, amounts, servers, and time seated" onClick={cycleFloorTableView}><Eye size={19} /><span>Table view<br /><small>{tableViewModeLabels[floorTableView]}</small></span></button>
             <button className={`floor-quick-action selection-action ${tableSelectionMode === 'attach' ? 'active' : ''}`} data-testid="button-attach-tables" aria-pressed={tableSelectionMode === 'attach'} onClick={() => toggleTableSelectionMode('attach')}><Link2 size={19} /><span>{tableSelectionMode === 'attach' ? <>Cancel<br />attach</> : <>Attach<br />tables</>}</span></button>
             <button className={`floor-quick-action selection-action ${tableSelectionMode === 'detach' ? 'active' : ''}`} data-testid="button-detach-tables" aria-pressed={tableSelectionMode === 'detach'} onClick={() => toggleTableSelectionMode('detach')}><Unlink size={19} /><span>{tableSelectionMode === 'detach' ? <>Cancel<br />detach</> : <>Detach<br />tables</>}</span></button>
             <button className="floor-quick-action" data-testid="button-gift-card-lookup" onClick={() => { setNotice(''); setFloorNotice('Gift card lookup is not connected yet.'); }}><Gift size={19} /><span>Gift card<br />lookup</span></button>
