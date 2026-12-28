@@ -27,6 +27,7 @@ import {
 import { CardTerminal } from '@/card-terminal';
 import { ApprovalDialog, type Approval } from '@/approval-dialog';
 import { ManagerScreen } from '@/manager';
+import { Screensaver } from '@/screensaver';
 import type { ReportData } from '@workspace/db/report';
 import { downloadReport } from '@/report-pdf';
 import { ReportSummaryView } from '@/report-summary';
@@ -905,6 +906,8 @@ function Home() {
 
       {approval && currentOrder && <ApprovalDialog approval={approval} order={currentOrder} onClose={() => setApproval(null)} onDone={(message) => { setApproval(null); setNotice(message); refreshOrder(); }} />}
       {managerOpen && staff?.isManager && <ManagerScreen onClose={() => { setManagerOpen(false); refreshOrder(); }} onDayClosed={(report) => { signOut(); setStatement(report); }} />}
+
+      {(kioskStep === 'welcome' || kioskStep === 'pin') && !statement && <Screensaver terminal={`Terminal ${TERMINAL_ID} · ${TERMINAL_NAME}`} />}
 
       {statement && <div className="shade" role="presentation"><section className="dialog manager-dialog" role="dialog" aria-modal="true" aria-labelledby="statement-title" data-testid="dialog-statement">
         <div className="dialog-head"><div><h2 id="statement-title">{statement.data.staffName ? `${statement.data.staffName}’s shift statement` : `${statement.name} · day closed`}</h2><div className="dialog-copy">{statement.data.notes.slice(0, statement.data.staffName ? 1 : 2).join(' ')}</div></div></div>
