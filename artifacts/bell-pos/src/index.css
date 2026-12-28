@@ -866,13 +866,27 @@ button { cursor: pointer; }
 .print-job pre { white-space:pre-wrap; margin:6px 0 0; }
 .kitchen-screen { min-height:100dvh; padding:20px; background:hsl(var(--background)); color:hsl(var(--foreground)); }
 .kitchen-screen > form.dialog { margin:10vh auto; }
-.kitchen-screen header { display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+.kitchen-screen header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
 .kitchen-tickets { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; align-items:start; }
 .kitchen-ticket { border:1px solid hsl(var(--border)); border-radius:12px; padding:14px; background:hsl(var(--card)); display:grid; gap:10px; }
 .kitchen-ticket h2 { display:flex; justify-content:space-between; font-weight:700; }
 .kitchen-item { display:flex; flex-direction:column; }
 .kitchen-item span { font-size:12px; color:hsl(var(--muted-foreground)); }
 .kitchen-item.voided { color:#d9534f; }
+.kds-tools { display:flex; gap:8px; }
+.kds-tools .button { display:inline-flex; align-items:center; gap:6px; }
+.kds-counters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.kds-counters span { border:1px solid hsl(var(--border)); border-radius:8px; padding:6px 12px; background:hsl(var(--card)); font-size:13px; }
+.kds-counters .late b { color:#d9534f; }
+.kitchen-ticket.warn { border:2px solid #e8a63c; }
+.kitchen-ticket.late { border:2px solid #d9534f; }
+.kitchen-ticket.warn .kds-timer { color:#e8a63c; }
+.kitchen-ticket.late .kds-timer { color:#d9534f; }
+.kitchen-tickets.large { font-size:20px; }
+.kitchen-tickets.large h2 { font-size:24px; }
+.kitchen-tickets.large .kitchen-item span { font-size:15px; }
+.kds-dialog { max-height:90dvh; overflow-y:auto; display:grid; gap:10px; }
+.kds-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
 
 /* Ticket lines and stacks */
 .ticket-row { display:flex; align-items:stretch; border-bottom:1px dashed hsl(var(--border)); }

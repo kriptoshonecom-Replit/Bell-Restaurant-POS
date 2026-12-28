@@ -482,7 +482,7 @@ router.post("/pos/transfer-tables", async (req, res): Promise<void> => {
   const body = parse(TransferTablesBody, req.body);
   const staff = staffOf(res);
   const receiver = await findByCode(req, body.receiverCode);
-  if (!receiver || receiver.id === staff.id) throw new Refusal("Enter the PIN or swipe the card of a different server.", 403);
+  if (!receiver || receiver.isKitchen || receiver.id === staff.id) throw new Refusal("Enter the PIN or swipe the card of a different server.", 403);
   const moved = await db
     .update(posOrders)
     .set({ ownerStaffId: receiver.id })

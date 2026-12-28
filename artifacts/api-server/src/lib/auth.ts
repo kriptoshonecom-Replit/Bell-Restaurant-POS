@@ -97,7 +97,7 @@ export async function openShift(staffId: string): Promise<Shift | null> {
   return shift ?? null;
 }
 
-export const requireStaff: RequestHandler = async (req: Request, res: Response, next: NextFunction) => {
+const signedIn = (allowed: (staff: Staff) => boolean, refusal: string): RequestHandler => async (req: Request, res: Response, next: NextFunction) => {
   const [staffId, expires, signature] = (req.headers.authorization?.replace(/^Bearer /, "") ?? "").split(".");
   const expected = Buffer.from(sign(`session:${staffId}.${expires}`));
   const given = Buffer.from(signature ?? "");
@@ -107,9 +107,18 @@ export const requireStaff: RequestHandler = async (req: Request, res: Response, 
     res.status(401).json({ error: "Sign in again." });
     return;
   }
+  if (!allowed(staff)) {
+    res.status(403).json({ error: refusal });
+    return;
+  }
   res.locals.staff = staff;
   next();
 };
+
+/** Terminal and back-office actions: everyone except Kitchen Expediters. */
+export const requireStaff = signedIn((staff) => !staff.isKitchen, "Kitchen Expediters can only use the kitchen display.");
+/** The kitchen display: Kitchen Expediters and managers. */
+export const requireKitchen = signedIn((staff) => staff.isKitchen || staff.isManager, "Only Kitchen Expediters and managers can open the kitchen display.");
 
 export const staffOf = (res: Response) => res.locals.staff as Staff;
 

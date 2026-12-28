@@ -14,7 +14,7 @@ import {
   UpdateSettingsBody,
 } from "@workspace/api-zod";
 import { db, posDevices, posPayments, posOrderItems, posOrders, posPrintJobs, posReports, posSettings, posShifts, posStaff, posTables } from "@workspace/db";
-import { audit, credentialHash, openShift, randomUUID, Refusal, requireManagerCode, requireStaff, staffOf } from "../lib/auth";
+import { audit, credentialHash, openShift, randomUUID, Refusal, requireKitchen, requireManagerCode, requireStaff, staffOf } from "../lib/auth";
 import { buildReport, closeShift, lastSettlement, saveReport } from "../lib/reports";
 import { releasePending } from "../lib/stripe";
 import { activeStatuses, loadOrder, settle, storeTaxBps } from "../lib/orders";
@@ -33,7 +33,7 @@ const valid = <T>(result: { success: boolean; data?: T }): T => {
   return result.data as T;
 };
 
-router.get("/pos/kitchen", requireStaff, async (_req, res): Promise<void> => {
+router.get("/pos/kitchen", requireKitchen, async (_req, res): Promise<void> => {
   const rows = await db
     .select({ item: posOrderItems, label: posOrders.label, mode: posOrders.mode })
     .from(posOrderItems)
@@ -60,13 +60,13 @@ router.get("/pos/kitchen", requireStaff, async (_req, res): Promise<void> => {
   res.json([...tickets.values()]);
 });
 
-router.post("/pos/kitchen/bump", requireStaff, async (req, res): Promise<void> => {
+router.post("/pos/kitchen/bump", requireKitchen, async (req, res): Promise<void> => {
   const body = valid(BumpKitchenItemsBody.safeParse(req.body));
   await db.update(posOrderItems).set({ bumpedAt: new Date() }).where(inArray(posOrderItems.id, body.itemIds));
   res.json({ message: "Done." });
 });
 
-router.post("/pos/kitchen/ready", requireStaff, async (req, res): Promise<void> => {
+router.post("/pos/kitchen/ready", requireKitchen, async (req, res): Promise<void> => {
   const body = valid(ReadyKitchenItemsBody.safeParse(req.body));
   await db.update(posOrderItems).set({ readyAt: new Date() })
     .where(and(inArray(posOrderItems.id, body.itemIds), eq(posOrderItems.status, "sent"), isNull(posOrderItems.readyAt)));
@@ -191,7 +191,7 @@ router.get("/admin", async (_req, res): Promise<void> => {
   res.json({
     taxRateBps,
     // Credential hashes never leave the server.
-    staff: staff.map(({ id, name, isManager, active }) => ({ id, name, isManager, active })),
+    staff: staff.map(({ id, name, isManager, isKitchen, active }) => ({ id, name, isManager, isKitchen, active })),
     devices,
     jobs,
   });
@@ -316,7 +316,7 @@ router.post("/admin/staff", async (req, res): Promise<void> => {
   const id = `staff-${randomUUID()}`;
   const [created] = await db
     .insert(posStaff)
-    .values({ id, name: body.name.trim(), isManager: body.isManager, pinHash: credentialHash(body.pin), cardHash: card ? credentialHash(card) : null })
+    .values({ id, name: body.name.trim(), isManager: body.isManager, isKitchen: !body.isManager && Boolean(body.isKitchen), pinHash: credentialHash(body.pin), cardHash: card ? credentialHash(card) : null })
     .onConflictDoNothing()
     .returning();
   if (!created) throw new Refusal("That PIN or card is already in use. Choose another.");

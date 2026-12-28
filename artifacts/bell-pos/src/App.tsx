@@ -355,6 +355,10 @@ function Home() {
     signInMutation.mutate({ data: { code } }, {
       onSuccess: (session) => {
         clearCodes();
+        if (session.staff.isKitchen) {
+          setLoginError('Kitchen Expediters sign in on the kitchen display, not the terminal.');
+          return;
+        }
         setToken(session.token);
         qc.clear();
         setStaff(session.staff);

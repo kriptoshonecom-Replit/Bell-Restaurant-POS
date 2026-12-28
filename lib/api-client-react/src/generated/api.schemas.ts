@@ -823,6 +823,7 @@ export interface StaffProfile {
   id: string;
   name: string;
   isManager: boolean;
+  isKitchen: boolean;
 }
 
 export interface Shift {
@@ -971,6 +972,7 @@ export interface StaffRecord {
   id: string;
   name: string;
   isManager: boolean;
+  isKitchen: boolean;
   active: boolean;
 }
 
@@ -1050,6 +1052,7 @@ export interface StaffInput {
   /** @maxLength 40 */
   card?: string;
   isManager: boolean;
+  isKitchen?: boolean;
 }
 
 export interface ActiveInput {

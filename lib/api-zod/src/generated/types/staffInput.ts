@@ -17,4 +17,5 @@ export interface StaffInput {
   /** @maxLength 40 */
   card?: string;
   isManager: boolean;
+  isKitchen?: boolean;
 }

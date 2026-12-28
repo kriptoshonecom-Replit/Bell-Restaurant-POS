@@ -2128,7 +2128,8 @@ components:
         id: { type: string }
         name: { type: string }
         isManager: { type: boolean }
-      required: [id, name, isManager]
+        isKitchen: { type: boolean }
+      required: [id, name, isManager, isKitchen]
     Shift:
       type: object
       properties:
@@ -2228,8 +2229,9 @@ components:
         id: { type: string }
         name: { type: string }
         isManager: { type: boolean }
+        isKitchen: { type: boolean }
         active: { type: boolean }
-      required: [id, name, isManager, active]
+      required: [id, name, isManager, isKitchen, active]
     Device:
       type: object
       properties:
@@ -2278,6 +2280,7 @@ components:
         pin: { type: string, pattern: "^[0-9]{4,8}$" }
         card: { type: string, maxLength: 40 }
         isManager: { type: boolean }
+        isKitchen: { type: boolean }
       required: [name, pin, isManager]
     ActiveInput:
       type: object

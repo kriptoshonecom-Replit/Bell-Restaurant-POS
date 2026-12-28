@@ -233,6 +233,8 @@ export const posStaff = pgTable("pos_staff", {
   pinHash: text("pin_hash").notNull().unique(),
   cardHash: text("card_hash").unique(),
   isManager: boolean("is_manager").notNull().default(false),
+  // Kitchen Expediter: may use the kitchen display and nothing else.
+  isKitchen: boolean("is_kitchen").notNull().default(false),
   active: boolean("active").notNull().default(true),
 });
 

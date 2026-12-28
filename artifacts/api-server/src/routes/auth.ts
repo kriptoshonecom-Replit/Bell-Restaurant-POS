@@ -23,7 +23,7 @@ router.post("/auth/login", async (req, res): Promise<void> => {
   const shift = await openShift(staff.id);
   res.json({
     token: createToken(staff.id),
-    staff: { id: staff.id, name: staff.name, isManager: staff.isManager },
+    staff: { id: staff.id, name: staff.name, isManager: staff.isManager, isKitchen: staff.isKitchen },
     shift: shift ? shiftDto(shift) : null,
   });
 });

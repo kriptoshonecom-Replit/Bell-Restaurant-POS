@@ -34,7 +34,7 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
   const testDevice = useTestDevice();
   const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'devices' | 'staff' | 'store' | 'terminal'>('managerTab', 'reports');
   const [message, setMessage] = useState('');
-  const [staff, setStaff] = useState({ name: '', pin: '', card: '', isManager: false });
+  const [staff, setStaff] = useState({ name: '', pin: '', card: '', isManager: false, isKitchen: false });
   const [device, setDevice] = useState({ kind: 'receipt_printer' as DeviceInputKind, name: '', station: '', address: '' });
   const [tax, setTax] = useState('');
   const [terminalName, setTerminalName] = useState(terminal.name);
@@ -46,7 +46,7 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
 
   const addStaff = (event: FormEvent) => {
     event.preventDefault();
-    createStaff.mutate({ data: staff }, { ...handlers, onSuccess: (result) => { handlers.onSuccess(result); setStaff({ name: '', pin: '', card: '', isManager: false }); } });
+    createStaff.mutate({ data: staff }, { ...handlers, onSuccess: (result) => { handlers.onSuccess(result); setStaff({ name: '', pin: '', card: '', isManager: false, isKitchen: false }); } });
   };
   const addDevice = (event: FormEvent) => {
     event.preventDefault();
@@ -100,14 +100,18 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
 
       {data && tab === 'staff' && <>
         {data.staff.map((person) => <div className="manager-row" key={person.id}>
-          <div><strong>{person.name}</strong><span>{person.isManager ? 'Manager' : 'Staff'}{!person.active && ' · off'}</span></div>
+          <div><strong>{person.name}</strong><span>{person.isManager ? 'Manager' : person.isKitchen ? 'Kitchen Expediter' : 'Staff'}{!person.active && ' · off'}</span></div>
           <button className="button small" onClick={() => staffActive.mutate({ staffId: person.id, data: { active: !person.active } }, handlers)}>{person.active ? 'Turn off' : 'Turn on'}</button>
         </div>)}
         <form className="manager-form" onSubmit={addStaff}>
           <input className="field-input" aria-label="Staff name" placeholder="Name" required maxLength={60} data-testid="input-staff-name" value={staff.name} onChange={(event) => setStaff({ ...staff, name: event.target.value })} />
           <input className="field-input" aria-label="PIN" placeholder="PIN, 4–8 digits" type="password" autoComplete="new-password" inputMode="numeric" pattern="[0-9]{4,8}" required data-testid="input-staff-pin" value={staff.pin} onChange={(event) => setStaff({ ...staff, pin: event.target.value })} />
           <input className="field-input" aria-label="Card code" placeholder="Card code (optional)" type="password" autoComplete="off" maxLength={40} value={staff.card} onChange={(event) => setStaff({ ...staff, card: event.target.value })} />
-          <label className="manager-check"><input type="checkbox" checked={staff.isManager} onChange={(event) => setStaff({ ...staff, isManager: event.target.checked })} /> Manager</label>
+          <select className="field-select" aria-label="Role" data-testid="select-staff-role" value={staff.isManager ? 'manager' : staff.isKitchen ? 'kitchen' : 'staff'} onChange={(event) => setStaff({ ...staff, isManager: event.target.value === 'manager', isKitchen: event.target.value === 'kitchen' })}>
+            <option value="staff">Staff (terminal)</option>
+            <option value="kitchen">Kitchen Expediter (kitchen display only)</option>
+            <option value="manager">Manager (admin)</option>
+          </select>
           <button className="button primary" data-testid="button-add-staff">Add person</button>
         </form>
       </>}

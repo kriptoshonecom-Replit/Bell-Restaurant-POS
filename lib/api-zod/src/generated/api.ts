@@ -692,7 +692,8 @@ export const SignInResponse = zod.object({
   "staff": zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "isManager": zod.boolean()
+  "isManager": zod.boolean(),
+  "isKitchen": zod.boolean()
 }),
   "shift": zod.union([zod.object({
   "id": zod.string(),
@@ -1040,6 +1041,7 @@ export const GetAdminOverviewResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "isManager": zod.boolean(),
+  "isKitchen": zod.boolean(),
   "active": zod.boolean()
 })),
   "devices": zod.array(zod.object({
@@ -1183,7 +1185,8 @@ export const CreateStaffBody = zod.object({
   "name": zod.string().min(createStaffBodyNameMin).max(createStaffBodyNameMax),
   "pin": zod.string().regex(createStaffBodyPinRegExp),
   "card": zod.string().max(createStaffBodyCardMax).optional(),
-  "isManager": zod.boolean()
+  "isManager": zod.boolean(),
+  "isKitchen": zod.boolean().optional()
 })
 
 export const CreateStaffResponse = zod.object({

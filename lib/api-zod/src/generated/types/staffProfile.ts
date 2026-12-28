@@ -10,4 +10,5 @@ export interface StaffProfile {
   id: string;
   name: string;
   isManager: boolean;
+  isKitchen: boolean;
 }
