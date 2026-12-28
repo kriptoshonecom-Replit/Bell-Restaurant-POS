@@ -978,7 +978,7 @@ button { cursor: pointer; }
 .ready-alert { display:inline-flex; align-items:center; gap:4px; font:700 11px var(--app-font-mono); }
 .ready-dot { width:8px; height:8px; border-radius:50%; background:#3fbf7f; animation:held-blink 1s ease-in-out infinite; }
 .ready-cloche { flex:none; transform-origin:50% 100%; animation:held-swing 1.4s ease-in-out infinite; }
-.floor-alerts { position:absolute; bottom:calc(100% + 5px); left:50%; display:flex; gap:4px; transform:translateX(-50%) rotate(calc(-1 * var(--turn,0deg))); white-space:nowrap; }
+.floor-alerts { position:absolute; top:calc(100% + 5px); bottom:auto; left:50%; display:flex; gap:4px; transform:translateX(-50%) rotate(calc(-1 * var(--turn,0deg))); white-space:nowrap; }
 .floor-table .floor-alerts .held-alert { position:static; transform:none; }
 .floor-table .floor-alerts .ready-alert { padding:3px 7px; border-radius:99px; background:hsl(var(--card)); border:1px solid #3fbf7f; color:hsl(var(--foreground)); }
 .ready-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 8px; font-size:12px; }
