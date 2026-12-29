@@ -172,12 +172,26 @@ export interface WebSession {
   token: string;
 }
 
+export type WebPastOrderPickupStatus = typeof WebPastOrderPickupStatus[keyof typeof WebPastOrderPickupStatus];
+
+
+export const WebPastOrderPickupStatus = {
+  received: 'received',
+  preparing: 'preparing',
+  ready: 'ready',
+  picked_up: 'picked_up',
+  payment_pending: 'payment_pending',
+  complete: 'complete',
+  not_applicable: 'not_applicable',
+} as const;
+
 export interface WebPastOrder {
   number: string;
   at: string;
   summary: string;
   totalCents: number;
   status: string;
+  pickupStatus: WebPastOrderPickupStatus;
 }
 
 export interface WebAccount {

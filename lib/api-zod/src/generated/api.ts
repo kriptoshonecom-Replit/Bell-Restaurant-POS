@@ -2581,7 +2581,8 @@ export const GetWebGuestResponse = zod.object({
   "at": zod.string(),
   "summary": zod.string(),
   "totalCents": zod.int(),
-  "status": zod.string()
+  "status": zod.string(),
+  "pickupStatus": zod.enum(['received', 'preparing', 'ready', 'picked_up', 'payment_pending', 'complete', 'not_applicable'])
 }))
 })
 

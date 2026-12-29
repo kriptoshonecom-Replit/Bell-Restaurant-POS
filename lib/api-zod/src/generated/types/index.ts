@@ -162,6 +162,7 @@ export * from './webOrderInput';
 export * from './webOrderLine';
 export * from './webOrderPlaced';
 export * from './webPastOrder';
+export * from './webPastOrderPickupStatus';
 export * from './webRegistration';
 export * from './webSession';
 export * from './webSettings';

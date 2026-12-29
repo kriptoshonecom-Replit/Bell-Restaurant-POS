@@ -5,6 +5,7 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+import type { WebPastOrderPickupStatus } from './webPastOrderPickupStatus';
 
 export interface WebPastOrder {
   number: string;
@@ -12,4 +13,5 @@ export interface WebPastOrder {
   summary: string;
   totalCents: number;
   status: string;
+  pickupStatus: WebPastOrderPickupStatus;
 }

@@ -1,5 +1,5 @@
 // Guest records: who they are, what they ordered before.
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, posGuests, posOrderItems, posOrders } from "@workspace/db";
 import { Refusal } from "./auth";
 import { currentStore } from "./banner";
@@ -36,9 +36,46 @@ export async function storeGuest(id: string, storeId?: string): Promise<Guest> {
 }
 
 /** The orders of these guests, newest first, with what was on them. */
-export async function ordersOf(guestIds: string[]) {
+export async function ordersOf(guestIds: string[], options: { limit?: number; includeActiveWeb?: boolean } = {}) {
   if (!guestIds.length) return [];
-  const orders = await db.select().from(posOrders).where(inArray(posOrders.guestId, guestIds)).orderBy(desc(posOrders.openedAt));
+  const historyQuery = db.select().from(posOrders).where(inArray(posOrders.guestId, guestIds)).orderBy(desc(posOrders.openedAt));
+  const history = options.limit === undefined ? await historyQuery : await historyQuery.limit(options.limit);
+  let orders = history;
+  if (options.includeActiveWeb) {
+    const pickupCutoff = new Date(Date.now() - 12 * 60 * 60 * 1000);
+    const [activeWeb, unfinishedWebRows, recentlyPickedUpRows] = await Promise.all([
+      db.select().from(posOrders).where(and(
+        inArray(posOrders.guestId, guestIds),
+        eq(posOrders.source, "web"),
+        inArray(posOrders.status, ["open", "sent", "payment_pending"]),
+      )),
+      db.select({ id: posOrders.id }).from(posOrderItems)
+        .innerJoin(posOrders, eq(posOrderItems.orderId, posOrders.id))
+        .where(and(
+          inArray(posOrders.guestId, guestIds),
+          eq(posOrders.source, "web"),
+          eq(posOrderItems.status, "sent"),
+          isNull(posOrderItems.pickedUpAt),
+        )),
+      db.select({ id: posOrders.id }).from(posOrderItems)
+        .innerJoin(posOrders, eq(posOrderItems.orderId, posOrders.id))
+        .where(and(
+          inArray(posOrders.guestId, guestIds),
+          eq(posOrders.source, "web"),
+          isNotNull(posOrderItems.pickedUpAt),
+          gt(posOrderItems.pickedUpAt, pickupCutoff),
+        )),
+    ]);
+    const pickupOrderIds = [...new Set([...unfinishedWebRows, ...recentlyPickedUpRows].map(({ id }) => id))];
+    const pickupOrders = pickupOrderIds.length
+      ? await db.select().from(posOrders).where(and(
+          inArray(posOrders.guestId, guestIds),
+          inArray(posOrders.id, pickupOrderIds),
+        ))
+      : [];
+    orders = [...new Map([...history, ...activeWeb, ...pickupOrders].map((order) => [order.id, order])).values()]
+      .sort((a, b) => b.openedAt.getTime() - a.openedAt.getTime());
+  }
   if (!orders.length) return [];
   const [items, taxBps] = await Promise.all([
     db.select().from(posOrderItems).where(inArray(posOrderItems.orderId, orders.map((order) => order.id))),

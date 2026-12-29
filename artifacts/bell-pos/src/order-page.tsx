@@ -11,6 +11,7 @@ import {
 } from '@workspace/api-client-react';
 import { errorText, money, setToken, useKept } from '@/session';
 import { useBrand } from '@/brand';
+import { Cloche } from '@/ready-alert';
 
 type Line = { key: string; menuItemId: string; name: string; priceCents: number; choices: string; modifierOptionIds: string[]; quantity: number };
 
@@ -28,7 +29,7 @@ export function OrderPage() {
     return () => { document.title = 'Bell POS'; };
   }, [store.data?.name]);
   const [signedIn, setSignedIn] = useKept('signedIn', false);
-  const me = useGetWebGuest({ query: { queryKey: getGetWebGuestQueryKey(), enabled: signedIn, retry: false, refetchInterval: 30_000 } });
+  const me = useGetWebGuest({ query: { queryKey: getGetWebGuestQueryKey(), enabled: signedIn, retry: false, refetchInterval: 5_000 } });
   const [cart, setCart] = useKept<Line[]>('cart', []);
   const [choosing, setChoosing] = useState<WebItem | null>(null);
   const [placed, setPlaced] = useState<WebOrderPlaced | null>(null);
@@ -84,6 +85,7 @@ export function OrderPage() {
   const signOut = () => { setToken(null); setSignedIn(false); qc.removeQueries({ queryKey: getGetWebGuestQueryKey() }); };
   const expired = (me.error as { status?: number } | null)?.status === 401;
   const account = signedIn && !expired ? me.data : undefined;
+  const readyOrders = account?.orders.filter((order) => order.pickupStatus === 'ready') ?? [];
   const add = (item: WebItem, ids: string[]) => {
     const options = item.modifierGroups.flatMap((group) => group.options).filter((option) => ids.includes(option.id));
     const key = `${item.id}:${[...ids].sort().join(',')}`;
@@ -174,6 +176,7 @@ export function OrderPage() {
       <div className="web-hero-note"><span className="web-note-mark"><Bell size={19}/></span><p>{data.about || 'Order ahead. We’ll have it ready when you arrive.'}</p>{data.phone && <a href={`tel:${data.phone}`} data-testid="link-store-phone">Questions? {data.phone}<ArrowRight size={14}/></a>}</div>
     </section>
     {!data.published ? <section className="web-unpublished" data-testid="web-closed"><span className="web-kicker">ONLINE PICKUP</span><h2>Ordering is taking a pause.</h2><p>Check back soon, or give the store a call.</p>{data.phone && <a href={`tel:${data.phone}`}>{data.phone}</a>}</section> : <>
+      {readyOrders.map((ready) => <section className="web-ready-alert" key={`${ready.number}${ready.at}`} role="status" aria-live="polite" data-testid={`web-ready-order-${ready.number}`}><span className="web-ready-alert-icon"><Cloche size={23}/></span><div className="web-ready-alert-copy"><span className="web-ready-alert-label">PICKUP READY</span><h2>Ready for pickup</h2><p>Order <b>#{ready.number}</b> is ready at {data.name}.</p></div></section>)}
       {placed && <section className="web-confirmation" role="status" data-testid="web-placed"><span className="web-confirm-icon"><Check size={21}/></span><div><span className="web-kicker">{paidOnline ? 'PAYMENT VERIFIED' : 'ORDER RECEIVED'}</span><h2>{paidOnline ? 'Paid securely. We’ll see you soon.' : 'Thanks — we’ve got it.'}</h2><p>Order <b>#{placed.number}</b> · {money(placed.totalCents)} · ready in about {placed.pickupMinutes} minutes. {paidOnline ? 'Your payment is confirmed.' : 'Pay when you pick up.'}</p></div><button type="button" aria-label="Dismiss order confirmation" onClick={() => setPlaced(null)} data-testid="button-dismiss-confirmation"><X size={18}/></button></section>}
       <div className="web-section-heading"><div><span className="web-kicker">THE MENU</span><h2>Good things, made to order.</h2></div><span className="web-menu-count">{data.items.length} items</span></div>
       <div className="web-category-bar" role="tablist" aria-label="Menu categories">{categories.map((category) => <button type="button" role="tab" aria-selected={activeCategory === category} className={`web-category ${activeCategory === category ? 'active' : ''}`} key={category} onClick={() => setActiveCategory(category)} data-testid={`tab-category-${category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>{category}<span>{data.items.filter((item) => item.category === category).length}</span></button>)}</div>

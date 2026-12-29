@@ -31,6 +31,7 @@ import {
 } from "../lib/web-card-checkouts";
 import { storeMenu } from "../lib/menu";
 import { activeStatuses, loadOrder } from "../lib/orders";
+import { webPickupStatus } from "../lib/web-order-status";
 
 const router: IRouter = Router();
 const hashWith = promisify(scrypt) as (password: string, salt: string, length: number) => Promise<Buffer>;
@@ -166,13 +167,25 @@ const numberOf = (orderId: string) => orderId.slice(-4).toUpperCase();
 
 router.get("/web/me", async (req, res): Promise<void> => {
   const guest = await signedInGuest(req);
-  const orders = await ordersOf([guest.id]);
+  const orders = await ordersOf([guest.id], { limit: 10, includeActiveWeb: true });
   res.json({
     name: guest.name, phone: guest.phone, email: guest.email, birthDate: guest.birthDate,
-    orders: orders.slice(0, 10).map(({ order, summary, totalCents }) => ({
-      number: numberOf(order.id), at: order.openedAt.toISOString(), summary, totalCents,
-      status: order.status === "payment_pending" ? "Payment pending" : order.status === "open" ? "Received" : order.status === "sent" ? "Being prepared" : "Complete",
-    })),
+    orders: orders.map(({ order, lines, summary, totalCents }) => {
+      const pickupStatus = webPickupStatus(order, lines);
+      const status = pickupStatus === "ready" ? "Ready for pickup"
+        : pickupStatus === "picked_up" ? "Picked up"
+        : pickupStatus === "payment_pending" ? "Payment pending"
+        : pickupStatus === "received" ? "Received"
+        : pickupStatus === "preparing" ? "Being prepared"
+        : pickupStatus === "complete" ? "Complete"
+        : order.status === "payment_pending" ? "Payment pending"
+        : order.status === "open" ? "Received"
+        : order.status === "sent" ? "Being prepared"
+        : "Complete";
+      return {
+        number: numberOf(order.id), at: order.openedAt.toISOString(), summary, totalCents, status, pickupStatus,
+      };
+    }),
   });
 });
 

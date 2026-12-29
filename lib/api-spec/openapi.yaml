@@ -2096,7 +2096,10 @@ components:
         summary: { type: string }
         totalCents: { type: integer }
         status: { type: string }
-      required: [number, at, summary, totalCents, status]
+        pickupStatus:
+          type: string
+          enum: [received, preparing, ready, picked_up, payment_pending, complete, not_applicable]
+      required: [number, at, summary, totalCents, status, pickupStatus]
     WebAccount:
       type: object
       properties:
