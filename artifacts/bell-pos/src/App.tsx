@@ -1070,7 +1070,7 @@ function Home() {
                 <div className="menu-grid" data-testid="menu-list">{menuItems.map((item, index) => {
                   const image = menuImageSrc(item.imageUrl);
                   return <button key={item.id} className={`menu-tile ${image ? 'has-image' : ''}`} disabled={!item.available || busy || currentOrder.status === 'paid'} data-testid={`menu-item-${item.id}`} onClick={() => addMenuItem(item)}>
-                  {image && <img className="menu-tile-image" src={image} alt="" loading="lazy" />}
+                   {image && <span className="menu-tile-image-frame"><img className="menu-tile-image" src={image} alt="" loading="lazy" /></span>}
                   <span className="menu-tile-index">{String(index + 1).padStart(2, '0')}</span><span className="menu-tile-category">{item.category}</span><span className="menu-tile-name">{item.name}</span><span className="menu-tile-description">{item.description}</span><span className="menu-tile-bottom"><span>{item.station}</span><strong>{money(item.priceCents)}</strong></span>
                 </button>;
                 })}{menuItems.length === 0 && <div className="menu-empty">No items match this view.<br />Try a different category or search.</div>}</div>}
