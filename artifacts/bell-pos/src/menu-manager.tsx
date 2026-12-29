@@ -149,7 +149,7 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
     data-menu-category-id={entry.id}
     data-menu-category-parent={entry.parentId ?? ''}
   >
-    <button type="button" className={`menu-admin-category ${entry.id === category?.id ? 'active' : ''}`} onClick={() => { setCategoryId(entry.id); setSearch(''); }}>{entry.name}</button>
+    <button type="button" className={`menu-admin-category ${entry.id === category?.id ? 'active' : ''}`} onClick={() => { setCategoryId(entry.id === category?.id ? (entry.parentId ?? '') : entry.id); setSearch(''); }}>{entry.name}</button>
     {!shared && <button
       type="button"
       className="menu-admin-reorder-handle"
@@ -193,9 +193,11 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
       {view === 'items' && menu.id && !shared && <>
         <button type="button" className="button" onClick={() => ask('Rename menu', menu.name, (name) => updateMenu.mutate({ id: menu.id, data: { name, active: menu.active } }, handlers()))}>Rename menu</button>
         <button type="button" className="button" onClick={() => updateMenu.mutate({ id: menu.id, data: { name: menu.name, active: !menu.active } }, handlers())}>{menu.active ? 'Turn menu off' : 'Turn menu on'}</button>
-        <button type="button" className="button" aria-label="Remove menu" onClick={() => { if (window.confirm(`Remove ${menu.name}?`)) deleteMenu.mutate({ id: menu.id }, handlers()); }}><Trash2 size={15} /></button>
       </>}
-      {view === 'items' && <button type="button" className="button menu-admin-add-menu" data-testid="button-add-menu" onClick={() => ask('Name of the new menu', '', (name) => createMenu.mutate({ data: { name, active: true } }, handlers((result) => { setMenuId(result.id); setCategoryId(''); })))}><Plus size={15} /> Menu</button>}
+      {view === 'items' && <div className="menu-admin-create-actions">
+        {menu.id && !shared && <button type="button" className="button menu-admin-delete-menu" aria-label="Remove menu" data-testid="button-delete-menu" onClick={() => { if (window.confirm(`Remove ${menu.name}?`)) deleteMenu.mutate({ id: menu.id }, handlers()); }}><Trash2 size={15} /></button>}
+        <button type="button" className="button menu-admin-add-menu" data-testid="button-add-menu" onClick={() => ask('Name of the new menu', '', (name) => createMenu.mutate({ data: { name, active: true } }, handlers((result) => { setMenuId(result.id); setCategoryId(''); })))}><Plus size={15} /> Menu</button>
+      </div>}
     </div>
 
     {view === 'groups' ? <section className="menu-admin-panel menu-admin-groups" aria-label="Product groups">
@@ -206,7 +208,6 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
     </section> : <>
       <div className="menu-admin-body">
         <nav className="menu-admin-panel" aria-label="Categories">
-          <button type="button" className={`menu-admin-category ${!category ? 'active' : ''}`} onClick={() => setCategoryId('')}>All in {menu.name}</button>
           {tops.flatMap((top) => [top, ...categoryOrder(top.id)].map(categoryRow))}
           {shared && <p>Shared by the banner. {data.editable ? 'You can change price and availability.' : 'Changes are made in the back office.'}</p>}
           {menu.id && !shared && <><button type="button" className="button" data-testid="button-add-category" onClick={() => ask('Name of the new category', '', (name) => createCategory.mutate({ data: { menuId: menu.id, parentId: null, name } }, handlers((result) => setCategoryId(result.id))))}><Plus size={15} /> Category</button></>}
@@ -218,7 +219,7 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
         </nav>
         <section className="menu-admin-panel" aria-label="Items">
           <div className="design-row">
-            <label className="menu-admin-search"><Search size={16} /><input className="field-input" type="search" aria-label="Search by name or SKU" placeholder="Search name or SKU" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+             <label className="menu-admin-search"><Search size={16} /><input className="field-input" type="search" aria-label="Search by name or SKU" placeholder="Search name or SKU" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
             <button type="button" className="button primary" data-testid="button-add-item" disabled={!inMenu.length || shared} onClick={addItem}><Plus size={15} /> Item</button>
           </div>
           {!menu.id && <p>Add a menu with “+ Menu”. Every store in this banner will see it.</p>}
