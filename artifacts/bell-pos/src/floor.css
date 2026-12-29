@@ -534,7 +534,7 @@
 @media(max-width:700px) {
   .web-page .web-menu-track { margin-right:-12px; padding:4px 12px 8px 0; -webkit-overflow-scrolling:touch; }
   .web-page .web-menu-track > .web-product-grid { display:contents; }
-  .web-page .web-menu-track .web-product-card { flex:0 0 min(82vw,340px); scroll-snap-align:start; }
+   .web-page .web-menu-track .web-product-card { flex:0 0 100%; width:100%; scroll-snap-align:start; }
   .account-history-row { grid-template-columns:minmax(0,1fr) auto; row-gap:6px; }
   .account-history-row .account-order-number { grid-area:1 / 1; }
   .account-history-row .account-amount { grid-area:1 / 2; align-self:start; }
