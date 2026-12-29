@@ -33,6 +33,7 @@ import { releasePending } from "../lib/stripe";
 import { ensureFloors } from "../lib/floors";
 import { sellable, storeMenu } from "../lib/menu";
 import { currentTipChoices } from "../lib/banner";
+import { currentQuickOrderModes } from "../lib/service-areas";
 import { ensureDemoData } from "../lib/demo-data";
 import { activeStatuses, activeTableOrder, checkSplit, editableOrder, requireAccess, loadOrder, orderDto, queuePrint, settle, storeTaxBps, totals, type Item, type Order, readyOrders } from "../lib/orders";
 import { storeGuest } from "../lib/guests";
@@ -133,13 +134,14 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
   const setup = await storeMenu();
   const menus = setup.menus.filter((entry) => entry.active);
   const categories = setup.categories.filter((entry) => menus.some((menu) => menu.id === entry.menuId));
-  const [tables, orders, payments, activity, owners, taxBps] = await Promise.all([
+  const [tables, orders, payments, activity, owners, taxBps, quickOrderModes] = await Promise.all([
     db.select().from(posTables).where(eq(posTables.archived, false)).orderBy(posTables.id),
     db.select().from(posOrders).where(inArray(posOrders.status, activeStatuses)).orderBy(desc(posOrders.openedAt)),
     db.select().from(posPayments).where(eq(posPayments.status, "approved")),
     recentActivities(),
     db.select().from(posStaff),
     storeTaxBps(),
+    currentQuickOrderModes(),
   ]);
   const items = orders.length
     ? await db.select().from(posOrderItems).where(inArray(posOrderItems.orderId, orders.map((order) => order.id)))
@@ -154,6 +156,7 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
   res.json({
     readyOrders: await readyOrders(),
     tipChoices: await currentTipChoices(),
+    quickOrderModes,
     floors: floors.map(({ id, name, elements }) => ({ id, name, elements })),
     tables: tables.map((table) => {
       const order = dtos.find((entry) => entry.tableId === table.id);
@@ -204,6 +207,10 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
 
 router.post("/pos/orders", async (req, res): Promise<void> => {
   const body = parse(CreateQuickOrderBody, req.body);
+  const quickOrderModes = await currentQuickOrderModes();
+  if (!quickOrderModes.includes(body.mode)) {
+    throw new Refusal(body.mode === "takeaway" ? "Takeaway orders are disabled in this store's service areas." : "Quick-service orders are disabled in this store's service areas.", 409);
+  }
   await shiftOf(res);
   const guest = body.guestId && body.mode === "takeaway" ? await storeGuest(body.guestId) : undefined;
   const [order] = await db

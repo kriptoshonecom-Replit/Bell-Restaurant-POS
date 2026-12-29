@@ -4,11 +4,12 @@ import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type RequestHandler } from "express";
 import { NodeHeartbeatBody, OfficeSignInBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveBannerBody, SaveBrandBody, SaveFloorPlanBody, SaveStoreSettingsBody } from "@workspace/api-zod";
 import { db, posBanners, posFloors, posNodes, posOrders, posTables, type PosFloorElement, posSettings, posStores } from "@workspace/db";
-import { defaultArea, problem, SETTINGS, type Area, type Locals } from "@workspace/db/store-settings";
+import { defaultArea, problem, SETTINGS, type Locals } from "@workspace/db/store-settings";
 import { adminSignIn, audit, credentialHash, isAdmin, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
 import { activeStatuses, storeTaxBps } from "../lib/orders";
 import { ensureFloors } from "../lib/floors";
 import { bannerOf, currentStore, lookOf, type Look } from "../lib/banner";
+import { bannerDefinedServiceAreas, effectiveServiceAreas, enabledQuickOrderTypes } from "../lib/service-areas";
 
 const router: IRouter = Router();
 const CODE_MS = 15 * 60 * 1000;
@@ -73,12 +74,6 @@ async function localsOf(store: typeof posStores.$inferSelect): Promise<Locals> {
   }
   return locals;
 }
-
-const areasOf = (settings: Record<string, unknown>) => {
-  const names = new Set(SETTINGS.filter((def) => def.kind === "area").map((def) => def.label));
-  for (const key of Object.keys(settings)) if (key.startsWith("area:")) names.add(key.slice(5));
-  return [...names].filter((name) => (settings[`area:${name}`] as Area | undefined)?.on ?? true);
-};
 
 const useOf = (node: typeof posNodes.$inferSelect) => {
   const config = node.config as { area?: string; stations?: string[]; reports?: string[]; eod?: boolean };
@@ -147,16 +142,20 @@ router.get("/office", async (_req, res): Promise<void> => {
   res.json({
     banners: banners.map(({ id, name, legal, settings }) => ({
       id, name, legal,
-      stores: stores.filter((store) => store.bannerId === id).map((store) => ({
-        id: store.id, name: store.name, address: store.address, phone: store.phone, current: store.isCurrent,
-        areas: areasOf({ ...settings, ...store.settings }),
-        nodes: nodes.filter((node) => node.storeId === store.id).map((node) => ({
-          id: node.id, type: node.type, name: node.name, use: useOf(node),
-          status: !node.tokenHash ? "waiting" : node.lastSeenAt && Date.now() - node.lastSeenAt.getTime() < ONLINE_MS ? "online" : "offline",
-          lastSeenAt: node.lastSeenAt?.toISOString() ?? null,
-          pairedAt: node.pairedAt?.toISOString() ?? null,
-        })),
-      })),
+      stores: stores.filter((store) => store.bannerId === id).map((store) => {
+        const areas = effectiveServiceAreas({ ...settings, ...store.settings });
+        return {
+          id: store.id, name: store.name, address: store.address, phone: store.phone, current: store.isCurrent,
+          areas: areas.filter((area) => area.on).map((area) => area.name),
+          quickOrderTypes: enabledQuickOrderTypes(bannerDefinedServiceAreas({ ...settings, ...store.settings })),
+          nodes: nodes.filter((node) => node.storeId === store.id).map((node) => ({
+            id: node.id, type: node.type, name: node.name, use: useOf(node),
+            status: !node.tokenHash ? "waiting" : node.lastSeenAt && Date.now() - node.lastSeenAt.getTime() < ONLINE_MS ? "online" : "offline",
+            lastSeenAt: node.lastSeenAt?.toISOString() ?? null,
+            pairedAt: node.pairedAt?.toISOString() ?? null,
+          })),
+        };
+      }),
     })).sort((a, b) => Number(b.stores.some((s) => s.current)) - Number(a.stores.some((s) => s.current))),
   });
 });
@@ -323,7 +322,13 @@ function limit(req: Request) {
   if (entry && Date.now() >= entry.until) misses.delete(req.ip ?? "unknown");
 }
 
-const identity = (node: typeof posNodes.$inferSelect, storeName: string) => ({ nodeId: node.id, name: node.name, type: node.type, storeName });
+const identity = (node: typeof posNodes.$inferSelect, storeName: string) => ({
+  nodeId: node.id,
+  name: node.name,
+  type: node.type,
+  storeName,
+  ...(node.type === "terminal" ? { defaultOrderType: (node.config as { order?: string }).order ?? "Dine in" } : {}),
+});
 
 router.post("/nodes/pair", async (req, res): Promise<void> => {
   limit(req);

@@ -11,6 +11,7 @@ import type { Menu } from './menu';
 import type { MenuCategory } from './menuCategory';
 import type { MenuItem } from './menuItem';
 import type { PosActivity } from './posActivity';
+import type { PosBootstrapQuickOrderModesItem } from './posBootstrapQuickOrderModesItem';
 import type { PosOrder } from './posOrder';
 import type { PosSummary } from './posSummary';
 import type { PosTable } from './posTable';
@@ -29,5 +30,6 @@ export interface PosBootstrap {
   servers: ActiveServer[];
   floors: Floor[];
   readyOrders: ReadyOrder[];
+  quickOrderModes: PosBootstrapQuickOrderModesItem[];
   tipChoices: number[];
 }

@@ -187,6 +187,7 @@ export const GetPosBootstrapResponse = zod.object({
   "label": zod.string(),
   "count": zod.int()
 })),
+  "quickOrderModes": zod.array(zod.enum(['quick_service', 'takeaway'])),
   "tipChoices": zod.array(zod.number())
 })
 
@@ -1380,6 +1381,7 @@ export const GetOfficeResponse = zod.object({
   "phone": zod.string(),
   "current": zod.boolean(),
   "areas": zod.array(zod.string()),
+  "quickOrderTypes": zod.array(zod.enum(['Quick service', 'Takeaway'])),
   "nodes": zod.array(zod.object({
   "id": zod.string(),
   "type": zod.enum(['terminal', 'kiosk', 'boh', 'kds']),
@@ -1694,7 +1696,8 @@ export const PairNodeResponse = zod.object({
   "nodeId": zod.string(),
   "name": zod.string(),
   "type": zod.enum(['terminal', 'kiosk', 'boh', 'kds']),
-  "storeName": zod.string()
+  "storeName": zod.string(),
+  "defaultOrderType": zod.string().optional()
 })
 })
 
@@ -1715,7 +1718,8 @@ export const NodeHeartbeatResponse = zod.object({
   "nodeId": zod.string(),
   "name": zod.string(),
   "type": zod.enum(['terminal', 'kiosk', 'boh', 'kds']),
-  "storeName": zod.string()
+  "storeName": zod.string(),
+  "defaultOrderType": zod.string().optional()
 })
 
 

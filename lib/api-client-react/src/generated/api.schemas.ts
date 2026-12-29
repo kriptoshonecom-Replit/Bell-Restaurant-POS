@@ -478,6 +478,14 @@ export interface OfficeNode {
   pairedAt: string | null;
 }
 
+export type OfficeStoreQuickOrderTypesItem = typeof OfficeStoreQuickOrderTypesItem[keyof typeof OfficeStoreQuickOrderTypesItem];
+
+
+export const OfficeStoreQuickOrderTypesItem = {
+  Quick_service: 'Quick service',
+  Takeaway: 'Takeaway',
+} as const;
+
 export interface OfficeStore {
   id: string;
   name: string;
@@ -485,6 +493,7 @@ export interface OfficeStore {
   phone: string;
   current: boolean;
   areas: string[];
+  quickOrderTypes: OfficeStoreQuickOrderTypesItem[];
   nodes: OfficeNode[];
 }
 
@@ -555,6 +564,7 @@ export interface NodeIdentity {
   name: string;
   type: NodeType;
   storeName: string;
+  defaultOrderType?: string;
 }
 
 export interface PairedNode {
@@ -569,6 +579,14 @@ export interface HealthStatus {
 export interface ApiError {
   error: string;
 }
+
+export type PosBootstrapQuickOrderModesItem = typeof PosBootstrapQuickOrderModesItem[keyof typeof PosBootstrapQuickOrderModesItem];
+
+
+export const PosBootstrapQuickOrderModesItem = {
+  quick_service: 'quick_service',
+  takeaway: 'takeaway',
+} as const;
 
 export type PosTableStatus = typeof PosTableStatus[keyof typeof PosTableStatus];
 
@@ -754,6 +772,7 @@ export interface PosBootstrap {
   servers: ActiveServer[];
   floors: Floor[];
   readyOrders: ReadyOrder[];
+  quickOrderModes: PosBootstrapQuickOrderModesItem[];
   tipChoices: number[];
 }
 

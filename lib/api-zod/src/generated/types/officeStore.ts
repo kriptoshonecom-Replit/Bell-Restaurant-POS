@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { OfficeNode } from './officeNode';
+import type { OfficeStoreQuickOrderTypesItem } from './officeStoreQuickOrderTypesItem';
 
 export interface OfficeStore {
   id: string;
@@ -14,5 +15,6 @@ export interface OfficeStore {
   phone: string;
   current: boolean;
   areas: string[];
+  quickOrderTypes: OfficeStoreQuickOrderTypesItem[];
   nodes: OfficeNode[];
 }

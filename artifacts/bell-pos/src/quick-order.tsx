@@ -1,5 +1,5 @@
 // Starting a quick order. A takeaway first asks where the order came from.
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Check, Minus, Phone, Plus, Globe, Footprints, X } from 'lucide-react';
 import { lookupGuest, useSavePhoneGuest, type GuestDetail } from '@workspace/api-client-react';
 import { errorText, money } from '@/session';
@@ -7,15 +7,19 @@ import { errorText, money } from '@/session';
 export type QuickMode = 'quick_service' | 'takeaway';
 const NEW = { name: '', phone: '', email: '', birthDate: '' };
 
-export function QuickOrderDialog({ busy, onClose, onWeb, onStart }: {
+export function QuickOrderDialog({ busy, modes, defaultMode, onClose, onWeb, onStart }: {
   busy: boolean;
+  modes: QuickMode[];
+  defaultMode: QuickMode;
   onClose: () => void;
   /** Web orders arrive by themselves; go and look at them. */
   onWeb: () => void;
   onStart: (mode: QuickMode, guestCount: number, guestId?: string) => void;
 }) {
   const [step, setStep] = useState<'type' | 'call' | 'guest' | 'party'>('type');
-  const [mode, setMode] = useState<QuickMode>('quick_service');
+  const initialMode = modes.includes(defaultMode) ? defaultMode : modes[0] ?? 'quick_service';
+  const [mode, setMode] = useState<QuickMode>(initialMode);
+  const modesKey = modes.join('|');
   const [count, setCount] = useState(1);
   const [number, setNumber] = useState('');
   const [found, setFound] = useState<GuestDetail | null>(null);
@@ -24,6 +28,15 @@ export function QuickOrderDialog({ busy, onClose, onWeb, onStart }: {
   const [error, setError] = useState('');
   const [looking, setLooking] = useState(false);
   const save = useSavePhoneGuest();
+
+  useEffect(() => {
+    if (!modes.includes(mode)) {
+      setMode(initialMode);
+      setStep('type');
+      setGuestId(undefined);
+      setError('');
+    }
+  }, [modesKey, defaultMode, mode]);
 
   const find = async (phone: string) => {
     setError('');
@@ -74,14 +87,19 @@ export function QuickOrderDialog({ busy, onClose, onWeb, onStart }: {
       {error && <div className="pin-error" role="alert">{error}</div>}
 
       {step === 'type' && <>
-        <label className="field-label">Order type<select className="field-select" data-testid="select-quick-mode" value={mode} onChange={(event) => setMode(event.target.value as QuickMode)}><option value="quick_service">Quick service · dine in</option><option value="takeaway">Takeaway · to go</option></select></label>
-        {mode === 'quick_service' ? stepper : <>
-          <div className="field-label">Order source</div>
-          <div className="source-choices">
-            <button type="button" className="button" data-testid="source-phone" onClick={() => { setError(''); setStep('call'); }}><Phone size={18} /> Phone</button>
-            <button type="button" className="button" data-testid="source-web" onClick={onWeb}><Globe size={18} /> Web</button>
-            <button type="button" className="button" data-testid="source-walk-in" onClick={() => { setGuestId(undefined); setStep('party'); }}><Footprints size={18} /> Walk-in</button>
-          </div>
+        {modes.length === 0 ? <div className="simulator-note" role="status">No quick-order types are enabled. Turn on Quick service or Takeaway in this store’s service areas.</div> : <>
+          <label className="field-label">Order type<select className="field-select" data-testid="select-quick-mode" value={mode} onChange={(event) => setMode(event.target.value as QuickMode)}>
+            {modes.includes('quick_service') && <option value="quick_service">Quick service · dine in</option>}
+            {modes.includes('takeaway') && <option value="takeaway">Takeaway · to go</option>}
+          </select></label>
+          {mode === 'quick_service' ? stepper : <>
+            <div className="field-label">Order source</div>
+            <div className="source-choices">
+              <button type="button" className="button" data-testid="source-phone" onClick={() => { setError(''); setStep('call'); }}><Phone size={18} /> Phone</button>
+              <button type="button" className="button" data-testid="source-web" onClick={onWeb}><Globe size={18} /> Web</button>
+              <button type="button" className="button" data-testid="source-walk-in" onClick={() => { setGuestId(undefined); setStep('party'); }}><Footprints size={18} /> Walk-in</button>
+            </div>
+          </>}
         </>}
       </>}
 

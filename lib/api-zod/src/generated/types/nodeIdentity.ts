@@ -12,4 +12,5 @@ export interface NodeIdentity {
   name: string;
   type: NodeType;
   storeName: string;
+  defaultOrderType?: string;
 }

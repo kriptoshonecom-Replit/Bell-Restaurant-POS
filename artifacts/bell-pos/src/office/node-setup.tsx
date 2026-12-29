@@ -16,7 +16,7 @@ const STATIONS = ["Grill", "Fryer", "Cold", "Bar", "Pass"];
 const REPORTS = ["Sales", "Staff hours", "Tips", "Stock"];
 const DEFAULTS = {
   area: "Dining room",
-  order: "Dine in",
+  order: "Quick service",
   printer: "Front receipt printer",
   drawer: true,
   pinpad: "Counter PIN pad",
@@ -186,7 +186,10 @@ export function NodeSetup(props: PageProps) {
 
   const set = <K extends keyof Config>(key: K, value: Config[K]) => setConfig((c) => ({ ...c, [key]: value }));
   const area = store.areas.includes(config.area) ? config.area : store.areas[0] ?? "None";
-  const c: Config = { ...config, area };
+  const order = store.quickOrderTypes.includes(config.order as (typeof store.quickOrderTypes)[number])
+    ? config.order
+    : store.quickOrderTypes[0] ?? "Quick service";
+  const c: Config = { ...config, area, order };
 
   const clean = name.trim();
   const taken = stage === "edit" && store.nodes.some((n) => n.name.toLowerCase() === clean.toLowerCase());
@@ -276,8 +279,10 @@ export function NodeSetup(props: PageProps) {
                   <Opt label="Default area" help={`From ${store.name} settings`}>
                     <One label="Default area" value={area} options={store.areas.length ? store.areas : ["None"]} onChange={(v) => set("area", v)} />
                   </Opt>
-                  <Opt label="Default order type">
-                    <One label="Default order type" value={c.order} options={["Dine in", "Quick service", "Takeaway"]} onChange={(v) => set("order", v)} />
+                  <Opt label="Default quick-order type">
+                    {store.quickOrderTypes.length > 0
+                      ? <One label="Default quick-order type" value={c.order} options={store.quickOrderTypes} onChange={(v) => set("order", v)} />
+                      : <p className="bo-was">Enable Quick service or Takeaway in this store’s service areas first.</p>}
                   </Opt>
                   <Opt label="Receipt printer">
                     <Select label="Receipt printer" value={c.printer} options={["Front receipt printer", "Bar receipt printer", "No printer"]} onChange={(v) => set("printer", v)} />

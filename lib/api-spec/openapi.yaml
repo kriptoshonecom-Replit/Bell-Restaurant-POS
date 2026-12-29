@@ -2129,8 +2129,9 @@ components:
         phone: { type: string }
         current: { type: boolean }
         areas: { type: array, items: { type: string } }
+        quickOrderTypes: { type: array, items: { type: string, enum: ["Quick service", "Takeaway"] } }
         nodes: { type: array, items: { $ref: "#/components/schemas/OfficeNode" } }
-      required: [id, name, address, phone, current, areas, nodes]
+      required: [id, name, address, phone, current, areas, quickOrderTypes, nodes]
     OfficeBanner:
       type: object
       properties:
@@ -2186,6 +2187,7 @@ components:
         name: { type: string }
         type: { $ref: "#/components/schemas/NodeType" }
         storeName: { type: string }
+        defaultOrderType: { type: string }
       required: [nodeId, name, type, storeName]
     PairedNode:
       type: object
@@ -2243,8 +2245,11 @@ components:
         readyOrders:
           type: array
           items: { $ref: "#/components/schemas/ReadyOrder" }
+        quickOrderModes:
+          type: array
+          items: { type: string, enum: [quick_service, takeaway] }
         tipChoices: { type: array, items: { type: number } }
-      required: [menus, readyOrders, floors, tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders, servers, tipChoices]
+      required: [menus, readyOrders, floors, tables, categories, menuItems, summary, shiftSummary, recentActivity, quickOrders, servers, quickOrderModes, tipChoices]
     PosTable:
       type: object
       properties:

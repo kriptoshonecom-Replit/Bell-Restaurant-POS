@@ -200,6 +200,7 @@ function Home() {
   }, []);
 
   const data = bootstrap.data;
+  const defaultQuickOrderMode = node?.type === 'terminal' && node.defaultOrderType === 'Takeaway' ? 'takeaway' : 'quick_service';
   const tables = data?.tables ?? [];
   const selectedTable = tables.find((table) => table.id === selectedTableId) ?? null;
   const tableOrderQuery = useGetTableOrder(selectedTableId ?? '', {
@@ -1090,7 +1091,7 @@ function Home() {
 
       {openDialog && selectedTable && <div className="shade" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpenDialog(false); }}><section className="dialog" role="dialog" aria-modal="true" aria-labelledby="seat-modal-title"><div className="dialog-head"><div><h2 id="seat-modal-title">Seat {selectedTable.label}</h2><div className="dialog-copy">How many guests are joining this table?</div></div><button className="close-button" data-testid="button-close-seat-dialog" onClick={() => setOpenDialog(false)} aria-label="Close"><X size={15} /></button></div><div className="guest-stepper"><button className="step-button" data-testid="button-guests-decrement" onClick={() => setGuestCount((count) => Math.max(1, count - 1))} aria-label="Remove a guest"><Minus size={14} /></button><div><div className="guest-number" data-testid="value-guest-count">{guestCount}</div><div className="eyebrow" style={{ textAlign: 'center' }}>Guests</div></div><button className="step-button" data-testid="button-guests-increment" onClick={() => setGuestCount((count) => Math.min(selectedTable.seats, count + 1))} aria-label="Add a guest"><Plus size={14} /></button></div><div className="dialog-copy">This table seats up to {selectedTable.seats}. Seats will be ready for individual ordering.</div><div className="dialog-actions"><button className="button" data-testid="button-cancel-open-table" onClick={() => setOpenDialog(false)}>Not now</button><button className="button primary" data-testid="button-confirm-open-table" onClick={openTable} disabled={openTableMutation.isPending}>{openTableMutation.isPending ? 'Opening…' : 'Seat guests'} <Check size={14} /></button></div></section></div>}
 
-      {quickDialog && <QuickOrderDialog busy={createQuickMutation.isPending} onClose={() => setQuickDialog(false)} onStart={startQuickOrder}
+      {quickDialog && <QuickOrderDialog busy={createQuickMutation.isPending} modes={data?.quickOrderModes ?? []} defaultMode={defaultQuickOrderMode} onClose={() => setQuickDialog(false)} onStart={startQuickOrder}
         onWeb={() => { setQuickDialog(false); cancelTableSelection(); setSection(QUICK_TAB); setFloorNotice('Web orders appear here. Guests order from the online page.'); }} />}
 
       {openLine && <LineDialog key={openLine.id} item={openLine} menuItem={data?.menuItems.find((item) => item.id === openLine.menuItemId)} seatLabel={seatName(openLine.seatNumber, isQuick)} locked={partPaid} paid={paidIds.has(openLine.id)}
