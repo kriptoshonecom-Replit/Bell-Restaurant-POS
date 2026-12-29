@@ -7,12 +7,14 @@
  */
 import type { WebPastOrder } from './webPastOrder';
 import type { WebPaymentActivity } from './webPaymentActivity';
+import type { WebStats } from './webStats';
 
 export interface WebAccount {
   name: string;
   phone: string;
   email: string;
   birthDate: string;
+  stats: WebStats;
   orders: WebPastOrder[];
   payments: WebPaymentActivity[];
 }

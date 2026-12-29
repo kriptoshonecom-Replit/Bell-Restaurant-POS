@@ -115,9 +115,13 @@ import type {
   WebCardSetup,
   WebCardSetupConfirmInput,
   WebCardSetupInput,
+  WebForgotInput,
   WebOrderInput,
   WebOrderPlaced,
+  WebPasswordChangeInput,
+  WebPasswordResetInput,
   WebPaymentMethodInput,
+  WebProfileInput,
   WebRegistration,
   WebSavedPaymentMethods,
   WebSession,
@@ -8547,6 +8551,294 @@ export function useGetWebGuest<TData = Awaited<ReturnType<typeof getWebGuest>>, 
 
 
 
+
+export const getUpdateWebProfileUrl = () => {
+
+
+
+
+  return `/api/web/me`
+}
+
+/**
+ * @summary updateWebProfile
+ */
+export const updateWebProfile = async (webProfileInput: WebProfileInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getUpdateWebProfileUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(webProfileInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateWebProfileMutationKey = () => ['updateWebProfile'] as const;
+
+export const getUpdateWebProfileMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWebProfile>>, TError,UpdateWebProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateWebProfile>>, TError,UpdateWebProfileMutationVariables, TContext> => {
+
+const mutationKey = getUpdateWebProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateWebProfile>>, UpdateWebProfileMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateWebProfile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateWebProfileMutationResult = NonNullable<Awaited<ReturnType<typeof updateWebProfile>>>
+    export type UpdateWebProfileMutationBody = BodyType<WebProfileInput>
+    export type UpdateWebProfileMutationError = ErrorType<ApiError>
+    export type UpdateWebProfileMutationVariables = {data: BodyType<WebProfileInput>}
+
+    /** @summary updateWebProfile */
+export const useUpdateWebProfile = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWebProfile>>, TError,UpdateWebProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateWebProfile>>,
+        TError,
+        UpdateWebProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateWebProfileMutationOptions(options), queryClient);
+    }
+
+export const getChangeWebPasswordUrl = () => {
+
+
+
+
+  return `/api/web/me/password`
+}
+
+/**
+ * @summary changeWebPassword
+ */
+export const changeWebPassword = async (webPasswordChangeInput: WebPasswordChangeInput, options?: Parameters<typeof customFetch>[1]): Promise<WebSession> => {
+
+  return customFetch<WebSession>(getChangeWebPasswordUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(webPasswordChangeInput)
+  }
+);}
+
+
+
+
+
+export const getChangeWebPasswordMutationKey = () => ['changeWebPassword'] as const;
+
+export const getChangeWebPasswordMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeWebPassword>>, TError,ChangeWebPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeWebPassword>>, TError,ChangeWebPasswordMutationVariables, TContext> => {
+
+const mutationKey = getChangeWebPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeWebPassword>>, ChangeWebPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  changeWebPassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeWebPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof changeWebPassword>>>
+    export type ChangeWebPasswordMutationBody = BodyType<WebPasswordChangeInput>
+    export type ChangeWebPasswordMutationError = ErrorType<ApiError>
+    export type ChangeWebPasswordMutationVariables = {data: BodyType<WebPasswordChangeInput>}
+
+    /** @summary changeWebPassword */
+export const useChangeWebPassword = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeWebPassword>>, TError,ChangeWebPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeWebPassword>>,
+        TError,
+        ChangeWebPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeWebPasswordMutationOptions(options), queryClient);
+    }
+
+export const getRequestWebPasswordResetUrl = () => {
+
+
+
+
+  return `/api/web/password/forgot`
+}
+
+/**
+ * @summary requestWebPasswordReset
+ */
+export const requestWebPasswordReset = async (webForgotInput: WebForgotInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getRequestWebPasswordResetUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(webForgotInput)
+  }
+);}
+
+
+
+
+
+export const getRequestWebPasswordResetMutationKey = () => ['requestWebPasswordReset'] as const;
+
+export const getRequestWebPasswordResetMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestWebPasswordReset>>, TError,RequestWebPasswordResetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestWebPasswordReset>>, TError,RequestWebPasswordResetMutationVariables, TContext> => {
+
+const mutationKey = getRequestWebPasswordResetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestWebPasswordReset>>, RequestWebPasswordResetMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestWebPasswordReset(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestWebPasswordResetMutationResult = NonNullable<Awaited<ReturnType<typeof requestWebPasswordReset>>>
+    export type RequestWebPasswordResetMutationBody = BodyType<WebForgotInput>
+    export type RequestWebPasswordResetMutationError = ErrorType<ApiError>
+    export type RequestWebPasswordResetMutationVariables = {data: BodyType<WebForgotInput>}
+
+    /** @summary requestWebPasswordReset */
+export const useRequestWebPasswordReset = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestWebPasswordReset>>, TError,RequestWebPasswordResetMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestWebPasswordReset>>,
+        TError,
+        RequestWebPasswordResetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestWebPasswordResetMutationOptions(options), queryClient);
+    }
+
+export const getResetWebPasswordUrl = () => {
+
+
+
+
+  return `/api/web/password/reset`
+}
+
+/**
+ * @summary resetWebPassword
+ */
+export const resetWebPassword = async (webPasswordResetInput: WebPasswordResetInput, options?: Parameters<typeof customFetch>[1]): Promise<WebSession> => {
+
+  return customFetch<WebSession>(getResetWebPasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(webPasswordResetInput)
+  }
+);}
+
+
+
+
+
+export const getResetWebPasswordMutationKey = () => ['resetWebPassword'] as const;
+
+export const getResetWebPasswordMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetWebPassword>>, TError,ResetWebPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetWebPassword>>, TError,ResetWebPasswordMutationVariables, TContext> => {
+
+const mutationKey = getResetWebPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetWebPassword>>, ResetWebPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  resetWebPassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetWebPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof resetWebPassword>>>
+    export type ResetWebPasswordMutationBody = BodyType<WebPasswordResetInput>
+    export type ResetWebPasswordMutationError = ErrorType<ApiError>
+    export type ResetWebPasswordMutationVariables = {data: BodyType<WebPasswordResetInput>}
+
+    /** @summary resetWebPassword */
+export const useResetWebPassword = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetWebPassword>>, TError,ResetWebPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetWebPassword>>,
+        TError,
+        ResetWebPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetWebPasswordMutationOptions(options), queryClient);
+    }
 
 export const getGetWebPaymentMethodsUrl = () => {
 

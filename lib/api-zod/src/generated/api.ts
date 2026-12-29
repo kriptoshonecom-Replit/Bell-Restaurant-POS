@@ -2766,6 +2766,16 @@ export const GetWebGuestResponse = zod.object({
   "phone": zod.string(),
   "email": zod.string(),
   "birthDate": zod.string(),
+  "stats": zod.object({
+  "totalSpentCents": zod.int(),
+  "orderCount": zod.int(),
+  "averageCents": zod.int(),
+  "lastOrderAt": zod.string(),
+  "usual": zod.array(zod.object({
+  "name": zod.string(),
+  "quantity": zod.int()
+}))
+}),
   "orders": zod.array(zod.object({
   "number": zod.string(),
   "at": zod.string(),
@@ -2782,6 +2792,90 @@ export const GetWebGuestResponse = zod.object({
   "method": zod.string(),
   "status": zod.string()
 }))
+})
+
+
+/**
+ * @summary updateWebProfile
+ */
+export const updateWebProfileBodyNameMax = 60;
+
+export const updateWebProfileBodyPhoneMax = 30;
+
+export const updateWebProfileBodyEmailMax = 120;
+
+export const updateWebProfileBodyBirthDateMax = 10;
+
+export const updateWebProfileBodyCurrentPasswordMax = 100;
+
+
+
+export const UpdateWebProfileBody = zod.object({
+  "name": zod.string().max(updateWebProfileBodyNameMax),
+  "phone": zod.string().max(updateWebProfileBodyPhoneMax),
+  "email": zod.string().max(updateWebProfileBodyEmailMax),
+  "birthDate": zod.string().max(updateWebProfileBodyBirthDateMax),
+  "currentPassword": zod.string().max(updateWebProfileBodyCurrentPasswordMax).optional()
+})
+
+export const UpdateWebProfileResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary changeWebPassword
+ */
+export const changeWebPasswordBodyCurrentPasswordMax = 100;
+
+export const changeWebPasswordBodyNewPasswordMin = 8;
+export const changeWebPasswordBodyNewPasswordMax = 100;
+
+
+
+export const ChangeWebPasswordBody = zod.object({
+  "currentPassword": zod.string().max(changeWebPasswordBodyCurrentPasswordMax),
+  "newPassword": zod.string().min(changeWebPasswordBodyNewPasswordMin).max(changeWebPasswordBodyNewPasswordMax)
+})
+
+export const ChangeWebPasswordResponse = zod.object({
+  "token": zod.string()
+})
+
+
+/**
+ * @summary requestWebPasswordReset
+ */
+export const requestWebPasswordResetBodyEmailMax = 120;
+
+
+
+export const RequestWebPasswordResetBody = zod.object({
+  "email": zod.string().max(requestWebPasswordResetBodyEmailMax)
+})
+
+export const RequestWebPasswordResetResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary resetWebPassword
+ */
+export const resetWebPasswordBodyTokenMax = 300;
+
+export const resetWebPasswordBodyPasswordMin = 8;
+export const resetWebPasswordBodyPasswordMax = 100;
+
+
+
+export const ResetWebPasswordBody = zod.object({
+  "token": zod.string().max(resetWebPasswordBodyTokenMax),
+  "password": zod.string().min(resetWebPasswordBodyPasswordMin).max(resetWebPasswordBodyPasswordMax)
+})
+
+export const ResetWebPasswordResponse = zod.object({
+  "token": zod.string()
 })
 
 

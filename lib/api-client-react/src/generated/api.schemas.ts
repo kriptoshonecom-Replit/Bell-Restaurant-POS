@@ -194,6 +194,19 @@ export interface WebPastOrder {
   pickupStatus: WebPastOrderPickupStatus;
 }
 
+export type WebStatsUsualItem = {
+  name: string;
+  quantity: number;
+};
+
+export interface WebStats {
+  totalSpentCents: number;
+  orderCount: number;
+  averageCents: number;
+  lastOrderAt: string;
+  usual: WebStatsUsualItem[];
+}
+
 export interface WebPaymentActivity {
   number: string;
   at: string;
@@ -208,8 +221,47 @@ export interface WebAccount {
   phone: string;
   email: string;
   birthDate: string;
+  stats: WebStats;
   orders: WebPastOrder[];
   payments: WebPaymentActivity[];
+}
+
+export interface WebProfileInput {
+  /** @maxLength 60 */
+  name: string;
+  /** @maxLength 30 */
+  phone: string;
+  /** @maxLength 120 */
+  email: string;
+  /** @maxLength 10 */
+  birthDate: string;
+  /** @maxLength 100 */
+  currentPassword?: string;
+}
+
+export interface WebPasswordChangeInput {
+  /** @maxLength 100 */
+  currentPassword: string;
+  /**
+     * @minLength 8
+     * @maxLength 100
+     */
+  newPassword: string;
+}
+
+export interface WebForgotInput {
+  /** @maxLength 120 */
+  email: string;
+}
+
+export interface WebPasswordResetInput {
+  /** @maxLength 300 */
+  token: string;
+  /**
+     * @minLength 8
+     * @maxLength 100
+     */
+  password: string;
 }
 
 export interface WebSavedPaymentMethod {

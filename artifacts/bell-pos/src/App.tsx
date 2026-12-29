@@ -30,6 +30,7 @@ import { QuickOrderDialog, type QuickMode } from '@/quick-order';
 import { GuestManager } from '@/guests';
 import { WebSettingsPage } from '@/web-settings';
 import { OrderPage } from '@/order-page';
+import { AccountPage } from '@/account-page';
 import { Screensaver, WelcomeClock } from '@/screensaver';
 import type { ReportData } from '@workspace/db/report';
 import { downloadReport } from '@/report-pdf';
@@ -1179,6 +1180,7 @@ function Router() {
         <Route path="/kitchen" component={Kitchen} />
         <Route path="/office" component={Office} />
         <Route path="/order" component={OrderPage} />
+        <Route path="/account" component={AccountPage} />
         <Route component={NotFound} />
       </Switch>
     </RoutedErrorBoundary>

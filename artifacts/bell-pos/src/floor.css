@@ -351,16 +351,63 @@
   .web-category-bar { margin-right:-12px; padding-right:12px; }
 }
 
-/* Keep Bell's white wordmark crisp on the light storefront without altering uploaded logos. */
-.web-page .web-brand {
-  min-height:48px;
-  padding:7px 11px;
-  background:hsl(var(--sidebar));
-}
 .web-page .web-brand img { flex:none; }
-.web-page .web-brand-rule { background:hsl(var(--sidebar-foreground) / .28); }
-.web-page .web-brand-label { color:hsl(var(--sidebar-foreground)); }
-.web-page .web-brand-label small { color:hsl(var(--sidebar-foreground) / .72); }
+
+/* Profile button and the customer's account page. */
+.web-account-link { display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 14px; border:1px solid var(--web-orange); border-radius:999px; color:var(--web-ink); font-size:11px; font-weight:700; text-decoration:none; white-space:nowrap; }
+.web-account-link svg { color:var(--web-orange); }
+.account-menu-link { display:inline-flex; align-items:center; gap:7px; color:var(--web-ink); font-size:11px; font-weight:700; text-decoration:none; }
+.account-hero { display:flex; justify-content:space-between; align-items:flex-end; gap:20px; padding:34px 0 22px; }
+.account-hero h1 { margin:8px 0 4px; font:400 clamp(25px,4vw,40px)/1.15 Georgia,serif; }
+.account-hero p,.account-hint,.account-usual p { margin:0; color:var(--web-muted); font-size:11px; }
+.account-hero-mark { display:none; }
+.account-notice { display:flex; justify-content:space-between; gap:10px; margin-bottom:12px; padding:11px 13px; border:1px solid var(--web-orange); background:var(--web-accent); font-size:12px; }
+.account-notice button,.card-remove,.setup-card-head button { border:0; background:none; color:inherit; cursor:pointer; }
+.account-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.account-stats > div,.account-card,.account-auth-card { border:1px solid var(--web-line); background:var(--web-card); }
+.account-stats > div { display:grid; gap:6px; padding:15px; }
+.account-stats span { color:var(--web-muted); font-size:10px; }
+.account-stats strong { font:400 22px Georgia,serif; }
+.account-card { min-width:0; padding:18px; }
+.account-usual { margin-top:12px; }
+.account-usual ul { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0; padding:0; list-style:none; }
+.account-usual li { padding:6px 12px; border:1px solid var(--web-line); border-radius:999px; font-size:11px; }
+.account-usual b { color:var(--web-orange); }
+.account-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; align-items:start; margin-top:12px; }
+.account-lists { display:grid; gap:12px; margin-top:12px; }
+.account-card-title { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--web-line); }
+.account-card-title h2 { margin:4px 0 0; font:400 21px Georgia,serif; }
+.account-count { color:var(--web-muted); font-size:10px; }
+.account-avatar { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:var(--web-orange); color:var(--web-primary-foreground); font-size:12px; font-weight:700; }
+.account-table { max-height:420px; overflow:auto; }
+.account-history-row { display:grid; grid-template-columns:110px minmax(0,1fr) 150px 90px; gap:12px; align-items:center; padding:11px 0; border-bottom:1px solid var(--web-line); font-size:12px; }
+.account-order-number,.account-status,.account-order-summary,.saved-card-info { display:grid; gap:2px; min-width:0; }
+.account-history-row small,.saved-card-info small { color:var(--web-muted); font-size:10px; }
+.account-status,.account-history-row small { text-transform:capitalize; }
+.account-amount { justify-self:end; }
+.account-form { display:grid; gap:4px; }
+.account-form .web-checkout-button { margin-top:8px; }
+.account-signout,.account-add-card { display:inline-flex; align-items:center; gap:7px; margin-top:14px; padding:9px 12px; border:1px solid var(--web-line); border-radius:3px; background:none; color:var(--web-ink); font-size:11px; font-weight:700; cursor:pointer; }
+.saved-card-row { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--web-line); }
+.saved-card-info { flex:1; font-size:12px; text-transform:capitalize; }
+.account-empty { display:grid; justify-items:start; gap:5px; color:var(--web-muted); font-size:11px; }
+.account-empty p { margin:0; }
+.account-empty .web-text-button { display:inline-flex; align-items:center; gap:5px; }
+.setup-card-box { margin-top:12px; }
+.setup-card-head { display:flex; gap:8px; align-items:center; margin-bottom:10px; font-size:10px; }
+.setup-stripe-form { display:grid; gap:10px; }
+.account-auth-card { max-width:440px; margin:10px auto 30px; padding:22px; }
+.account-auth-intro h2 { margin:6px 0; font:400 26px Georgia,serif; }
+.account-auth-intro p { margin:0 0 12px; color:var(--web-muted); font-size:11px; }
+.account-auth-form { display:grid; gap:6px; }
+.account-forgot,.account-auth-switch { justify-self:start; }
+.account-loading { display:grid; gap:10px; }
+@media(max-width:700px) {
+  .web-account-link { padding:0 10px; }
+  .web-account-link span,.web-cart-jump span,.web-pickup-chip { display:none; }
+  .account-stats { grid-template-columns:1fr 1fr; }
+  .account-history-row { grid-template-columns:minmax(0,1fr) auto; }
+}
 
 @media(max-width:700px) {
   .web-page .web-catalog { order:0; }

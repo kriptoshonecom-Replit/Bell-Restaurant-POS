@@ -2030,6 +2030,89 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+    put:
+      operationId: updateWebProfile
+      tags: [pos]
+      summary: updateWebProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebProfileInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/me/password:
+    put:
+      operationId: changeWebPassword
+      tags: [pos]
+      summary: changeWebPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebPasswordChangeInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebSession" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/password/forgot:
+    post:
+      operationId: requestWebPasswordReset
+      tags: [pos]
+      summary: requestWebPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebForgotInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/password/reset:
+    post:
+      operationId: resetWebPassword
+      tags: [pos]
+      summary: resetWebPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebPasswordResetInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebSession" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /web/me/payment-methods:
     get:
       operationId: getWebPaymentMethods
@@ -2424,9 +2507,52 @@ components:
         phone: { type: string }
         email: { type: string }
         birthDate: { type: string }
+        stats: { $ref: "#/components/schemas/WebStats" }
         orders: { type: array, items: { $ref: "#/components/schemas/WebPastOrder" } }
         payments: { type: array, items: { $ref: "#/components/schemas/WebPaymentActivity" } }
-      required: [name, phone, email, birthDate, orders, payments]
+      required: [name, phone, email, birthDate, stats, orders, payments]
+    WebStats:
+      type: object
+      properties:
+        totalSpentCents: { type: integer }
+        orderCount: { type: integer }
+        averageCents: { type: integer }
+        lastOrderAt: { type: string }
+        usual:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              quantity: { type: integer }
+            required: [name, quantity]
+      required: [totalSpentCents, orderCount, averageCents, lastOrderAt, usual]
+    WebProfileInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 60 }
+        phone: { type: string, maxLength: 30 }
+        email: { type: string, maxLength: 120 }
+        birthDate: { type: string, maxLength: 10 }
+        currentPassword: { type: string, maxLength: 100 }
+      required: [name, phone, email, birthDate]
+    WebPasswordChangeInput:
+      type: object
+      properties:
+        currentPassword: { type: string, maxLength: 100 }
+        newPassword: { type: string, minLength: 8, maxLength: 100 }
+      required: [currentPassword, newPassword]
+    WebForgotInput:
+      type: object
+      properties:
+        email: { type: string, maxLength: 120 }
+      required: [email]
+    WebPasswordResetInput:
+      type: object
+      properties:
+        token: { type: string, maxLength: 300 }
+        password: { type: string, minLength: 8, maxLength: 100 }
+      required: [token, password]
     WebPaymentActivity:
       type: object
       properties:

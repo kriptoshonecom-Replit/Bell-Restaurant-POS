@@ -101,7 +101,13 @@ export async function providerStatus() {
   };
 }
 
-export async function sendTestEmail(to: string): Promise<void> {
+export const sendTestEmail = (to: string) => sendEmail(to, "Bell test email", "Your Bell email settings are working.");
+
+export async function emailReady(): Promise<boolean> {
+  return Boolean(await providerSecret("resendApiKey") && (await providerSettings()).resendFromEmail);
+}
+
+export async function sendEmail(to: string, subject: string, text: string): Promise<void> {
   const key = await providerSecret("resendApiKey");
   if (!key) throw new Refusal("Save a Resend API key first.");
   const { resendFromEmail, resendFromName } = await providerSettings();
@@ -112,8 +118,8 @@ export async function sendTestEmail(to: string): Promise<void> {
     body: JSON.stringify({
       from: resendFromName ? `${resendFromName} <${resendFromEmail}>` : resendFromEmail,
       to: [to],
-      subject: "Bell test email",
-      text: "Your Bell email settings are working.",
+      subject,
+      text,
     }),
     signal: AbortSignal.timeout(10_000),
   }).catch(() => { throw new Refusal("Resend could not be reached. Try again."); });

@@ -20,6 +20,10 @@ import {
   GetWebPaymentMethodsResponse,
   PlaceWebOrderBody,
   RegisterWebGuestBody,
+  ChangeWebPasswordBody,
+  RequestWebPasswordResetBody,
+  ResetWebPasswordBody,
+  UpdateWebProfileBody,
   RemoveWebPaymentMethodParams,
   RemoveWebPaymentMethodResponse,
   SaveWebSettingsBody,
@@ -31,7 +35,9 @@ import { db, posGuests, posOrderItems, posOrders, posPayments, posStores } from 
 import { audit, randomUUID, Refusal, requireStaff, signValue, staffOf } from "../lib/auth";
 import { currentStore } from "../lib/banner";
 import { hashWebPassword } from "../lib/credentials";
-import { cleanPhone, cleanProfile, ordersOf, type Guest } from "../lib/guests";
+import { emailReady, sendEmail } from "../lib/providers";
+import { logger } from "../lib/logger";
+import { cleanPhone, cleanProfile, isVisit, ordersOf, type Guest } from "../lib/guests";
 import {
   cancelWebCardCheckout,
   confirmWebCardCheckout,
@@ -179,11 +185,92 @@ router.post("/web/sign-in", async (req, res): Promise<void> => {
   limit(`sign-in:${req.ip}`, 30, 15);
   limit(`sign-in:${phone}`, 8, 15);
   const guest = await profileWith(store.id, phone);
-  const [salt, hash] = guest?.passwordHash?.split(".") ?? [];
-  const given = await hashWith(body.password, salt ?? "none", 32);
-  if (!hash || !timingSafeEqual(given, Buffer.from(hash, "base64url"))) throw new Refusal("That phone number and password do not match.", 403);
+  if (!(await passwordMatches(guest, body.password))) throw new Refusal("That phone number and password do not match.", 403);
   tries.delete(`sign-in:${phone}`);
   res.json({ token: tokenFor(guest) });
+});
+
+async function passwordMatches(guest: Guest | undefined, password: string): Promise<boolean> {
+  const [salt, hash] = guest?.passwordHash?.split(".") ?? [];
+  const given = await hashWith(password, salt ?? "none", 32);
+  return Boolean(hash) && timingSafeEqual(given, Buffer.from(hash, "base64url"));
+}
+
+async function confirmCurrentPassword(guest: Guest, password: string | undefined) {
+  limit(`password:${guest.id}`, 8, 15);
+  if (!(await passwordMatches(guest, password ?? ""))) throw new Refusal("Your current password is not correct.", 403);
+  tries.delete(`password:${guest.id}`);
+}
+
+// The customer edits the same record the store sees in Guest CRM.
+router.put("/web/me", async (req, res): Promise<void> => {
+  const guest = await signedInGuest(req, false);
+  const body = valid(UpdateWebProfileBody.safeParse(req.body));
+  const profile = cleanProfile(body);
+  if (!profile.email) throw new Refusal("Enter your email address.", 400);
+  // Phone signs in and email resets the password, so changing either needs the password.
+  if (profile.phone !== guest.phone || profile.email !== guest.email) await confirmCurrentPassword(guest, body.currentPassword);
+  if (profile.phone !== guest.phone && await profileWith(guest.storeId, profile.phone)) throw new Refusal("Another profile already uses that phone number.");
+  await db.update(posGuests).set(profile).where(eq(posGuests.id, guest.id));
+  await audit(guest.id, "guest-self-edit", guest.id);
+  res.json({ message: "Your details are saved." });
+});
+
+/** Saves a new password only if nothing else changed it first, and signs out older sessions. */
+async function replacePassword(guest: Guest, password: string): Promise<Guest> {
+  const passwordHash = await hashWebPassword(password);
+  const [updated] = await db.update(posGuests)
+    .set({ passwordHash, webSessionVersion: guest.webSessionVersion + 1 })
+    .where(and(eq(posGuests.id, guest.id), eq(posGuests.webSessionVersion, guest.webSessionVersion)))
+    .returning();
+  if (!updated) throw new Refusal("That did not work. Please try again.");
+  return updated;
+}
+
+router.put("/web/me/password", async (req, res): Promise<void> => {
+  const guest = await signedInGuest(req, false);
+  const body = valid(ChangeWebPasswordBody.safeParse(req.body));
+  await confirmCurrentPassword(guest, body.currentPassword);
+  const updated = await replacePassword(guest, body.newPassword);
+  await audit(guest.id, "guest-password-change", guest.id);
+  res.json({ token: tokenFor(updated) });
+});
+
+const RESET_MS = 30 * 60 * 1000;
+
+router.post("/web/password/forgot", async (req, res): Promise<void> => {
+  const store = await currentStore();
+  const email = valid(RequestWebPasswordResetBody.safeParse(req.body)).email.trim().toLowerCase();
+  limit(`forgot:${req.ip}`, 10, 60);
+  // The link's address comes from the server's own settings, never from the request.
+  const domain = process.env.REPLIT_DOMAINS?.split(",")[0];
+  if (!domain || !(await emailReady())) throw new Refusal("Password reset by email is not available right now. Please ask the store.");
+  limit(`forgot:${email}`, 3, 60);
+  const matches = await db.select().from(posGuests).where(and(eq(posGuests.storeId, store.id), sql`lower(${posGuests.email}) = ${email}`, isNotNull(posGuests.passwordHash))).limit(3);
+  // Not awaited, and the answer is always the same: it must not show who has a profile.
+  for (const guest of email ? matches : []) {
+    const payload = `${guest.id}.${Date.now() + RESET_MS}.${guest.webSessionVersion}`;
+    const link = `https://${domain}/account#reset=${payload}.${signValue(`web-reset:${payload}`)}`;
+    sendEmail(guest.email, `Reset your ${store.name} password`,
+      `Someone asked to reset the password for the profile with phone number ending ${guest.phone.slice(-4)}.\n\nChoose a new password here (the link works once, for 30 minutes):\n${link}\n\nIf this was not you, ignore this email.`)
+      .catch((error) => logger.error({ reason: error instanceof Error ? error.message : "unknown" }, "Password reset email was not sent"));
+  }
+  res.json({ message: "If a profile uses that email, a reset link is on its way." });
+});
+
+router.post("/web/password/reset", async (req, res): Promise<void> => {
+  const store = await currentStore();
+  const body = valid(ResetWebPasswordBody.safeParse(req.body));
+  limit(`reset:${req.ip}`, 20, 60);
+  const [id, expires, version, signature] = body.token.split(".");
+  const expected = Buffer.from(signValue(`web-reset:${id}.${expires}.${version}`));
+  const given = Buffer.from(signature ?? "");
+  const signed = given.length === expected.length && timingSafeEqual(given, expected) && Number(expires) > Date.now();
+  const [guest] = signed ? await db.select().from(posGuests).where(and(eq(posGuests.id, id), eq(posGuests.storeId, store.id), isNotNull(posGuests.passwordHash))) : [];
+  if (!guest || guest.webSessionVersion !== Number(version)) throw new Refusal("This reset link has expired or was already used. Ask for a new one.", 400);
+  const updated = await replacePassword(guest, body.password);
+  await audit(guest.id, "guest-password-reset", guest.id);
+  res.json({ token: tokenFor(updated) });
 });
 
 const numberOf = (orderId: string) => orderId.slice(-4).toUpperCase();
@@ -191,7 +278,7 @@ const numberOf = (orderId: string) => orderId.slice(-4).toUpperCase();
 router.get("/web/me", async (req, res): Promise<void> => {
   const guest = await signedInGuest(req, false);
   const [orders, payments] = await Promise.all([
-    ordersOf([guest.id], { limit: 10, includeActiveWeb: true }),
+    ordersOf([guest.id]),
     db.select({
       orderId: posOrders.id,
       createdAt: posPayments.createdAt,
@@ -200,16 +287,30 @@ router.get("/web/me", async (req, res): Promise<void> => {
       tenderType: posPayments.tenderType,
       status: posPayments.status,
       held: posPayments.held,
+      unchargedCents: posPayments.unchargedCents,
     })
       .from(posPayments)
       .innerJoin(posOrders, eq(posPayments.orderId, posOrders.id))
       .where(eq(posOrders.guestId, guest.id))
-      .orderBy(desc(posPayments.createdAt))
-      .limit(20),
+      .orderBy(desc(posPayments.createdAt)),
   ]);
+  const visits = orders.filter(isVisit);
+  const counts = new Map<string, number>();
+  for (const { lines } of visits) for (const line of lines) counts.set(line.name, (counts.get(line.name) ?? 0) + line.quantity);
+  // Money actually taken: not held, refunded or voided.
+  const spent = payments.filter((payment) => payment.status === "approved" && !payment.held);
+  const totalSpentCents = spent.reduce((sum, payment) => sum + payment.amountCents + payment.tipCents - payment.unchargedCents, 0);
+  const paidOrders = new Set(spent.map((payment) => payment.orderId)).size;
   res.json(GetWebGuestResponse.parse({
     name: guest.name, phone: guest.phone, email: guest.email, birthDate: guest.birthDate,
-    orders: orders.map(({ order, lines, summary, totalCents }) => {
+    stats: {
+      totalSpentCents,
+      orderCount: visits.length,
+      averageCents: paidOrders ? Math.round(totalSpentCents / paidOrders) : 0,
+      lastOrderAt: visits[0]?.order.openedAt.toISOString() ?? "",
+      usual: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, quantity]) => ({ name, quantity })),
+    },
+    orders: orders.slice(0, 50).map(({ order, lines, summary, totalCents }) => {
       const pickupStatus = webPickupStatus(order, lines);
       const status = pickupStatus === "ready" ? "Ready for pickup"
         : pickupStatus === "picked_up" ? "Picked up"
@@ -225,7 +326,7 @@ router.get("/web/me", async (req, res): Promise<void> => {
         number: numberOf(order.id), at: order.openedAt.toISOString(), summary, totalCents, status, pickupStatus,
       };
     }),
-    payments: payments.map((payment) => ({
+    payments: payments.slice(0, 50).map((payment) => ({
       number: numberOf(payment.orderId),
       at: payment.createdAt.toISOString(),
       amountCents: payment.amountCents,
