@@ -388,6 +388,21 @@ export const posStores = pgTable("pos_stores", {
 });
 export type PosStoreRecord = typeof posStores.$inferSelect;
 
+export type AnnouncementPlacement = "left" | "right";
+export const posAnnouncements = pgTable("pos_announcements", {
+  id: text("id").primaryKey(),
+  storeId: text("store_id").notNull().references(() => posStores.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  placement: text("placement").$type<AnnouncementPlacement>().notNull().default("left"),
+  active: boolean("active").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => [index("pos_announcements_store_active_order_idx").on(table.storeId, table.active, table.sortOrder)]);
+export const insertPosAnnouncementSchema = createInsertSchema(posAnnouncements).omit({ createdAt: true, updatedAt: true });
+export type PosAnnouncementRecord = typeof posAnnouncements.$inferSelect;
+
 export const posNodes = pgTable("pos_nodes", {
   id: text("id").primaryKey(),
   storeId: text("store_id").notNull().references(() => posStores.id, { onDelete: "cascade" }),

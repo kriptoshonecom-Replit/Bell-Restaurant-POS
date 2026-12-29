@@ -1,5 +1,5 @@
 import { CSSProperties, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -13,7 +13,7 @@ import {
   useAddPosOrderItem, useCreateQuickOrder, useGetPosBootstrap, useGetTableOrder,
   getGetOrderQueryKey, useGetOrder, useChangeRole, useClockIn, useClockOut, useReleaseOrder, useSignIn, useTakeOverTable, useTransferTables, useUpdateTableGroups,
   useOpenPosTable, useRemovePosOrderItem, useSendPosOrder, useSetOrderItemHold, usePickUpOrder,
-  useDuplicateOrderItem, useSimulatePosPayment, useGetTerminalStatus, getGetTerminalStatusQueryKey,
+  useDuplicateOrderItem, useSimulatePosPayment, useGetTerminalStatus, getGetTerminalStatusQueryKey, getNodeAnnouncements,
 } from '@workspace/api-client-react';
 import type { MenuItem, PaymentTransaction, PosOrder, PosOrderItem, PosTable, RolePermission, RoleSummary, RoleRecord } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -50,6 +50,7 @@ import { HeldAlert } from '@/held-alert';
 import { Cloche, ReadyAlert } from '@/ready-alert';
 import { errorText, money, setToken, useKept } from '@/session';
 import { applySurfaceTheme, readSurfaceTheme, saveSurfaceTheme } from '@/surface-theme';
+import { EmployeeAnnouncementColumn } from '@/employee-announcements';
 
 const queryClient = new QueryClient();
 
@@ -127,6 +128,14 @@ function Home() {
   const [localTerminal, setTerminal] = useState<TerminalIdentity>(readTerminalIdentity);
   // A paired unit takes its identity from the back office.
   const node = useNode();
+  const announcementsQuery = useQuery({
+    queryKey: ['paired-node-announcements', node?.nodeId ?? 'unpaired'],
+    queryFn: () => getNodeAnnouncements({ token: node!.token }),
+    enabled: node?.type === 'terminal' && (kioskStep === 'welcome' || kioskStep === 'pin'),
+    refetchInterval: 30_000,
+    retry: false,
+  });
+  const employeeAnnouncements = node?.type === 'terminal' ? announcementsQuery.data ?? [] : [];
   const terminal = node ? { id: node.nodeId, name: node.name } : localTerminal;
   // Screens show the business a paired unit belongs to; its unit name stays in Manage store.
   const screenName = node?.storeName ?? terminal.name;
@@ -815,11 +824,16 @@ function Home() {
       onError: (error) => setNotice(errorText(error, 'Simulator request failed. Please try again.')),
     });
   };
+  const pinAnnouncements = pinPurpose === 'clock-in' ? employeeAnnouncements : [];
 
   return (
     <div className={`app-shell kiosk-shell ${screen === 'order' ? 'order-mode' : ''}`}>
-      {kioskStep === 'welcome' && <section className="kiosk-screen welcome-screen" data-testid="screen-welcome">
+      {kioskStep === 'welcome' && <section className={`kiosk-screen welcome-screen${employeeAnnouncements.length ? ' has-announcements' : ''}`} data-testid="screen-welcome">
         <div className="welcome-orbit orbit-one" /><div className="welcome-orbit orbit-two" />
+        {employeeAnnouncements.length > 0 && <>
+          <EmployeeAnnouncementColumn announcements={employeeAnnouncements} placement="left" />
+          <EmployeeAnnouncementColumn announcements={employeeAnnouncements} placement="right" />
+        </>}
         <div className="welcome-brand"><img src={brandLogo} alt="Bell" /></div>
         <div className="welcome-copy"><div className="eyebrow">SERVICE TERMINAL&nbsp; / &nbsp;{terminal.id}{node && <>&nbsp; / &nbsp;{node.storeName}</>}</div><h1>Service,<br /><em>answered.</em></h1><p>Your shift starts here.</p></div>
         <button className="welcome-start" data-testid="button-begin-shift" onClick={() => { clearCodes(); setPinPurpose('clock-in'); setKioskStep('pin'); }}>Begin shift <ArrowLeft size={19} /></button>
@@ -827,9 +841,11 @@ function Home() {
         <PairUnit />
       </section>}
 
-      {kioskStep === 'pin' && <section className="kiosk-screen pin-screen" data-testid="screen-pin">
+      {kioskStep === 'pin' && <section className={`kiosk-screen pin-screen${pinAnnouncements.length ? ' has-announcements' : ''}`} data-testid="screen-pin">
         {pinPurpose !== 'unlock' && <button className="kiosk-back" data-testid="button-pin-back" onClick={() => { if (pinPurpose === 'clock-out') { cancelClockOut(); return; } setPin(''); setLoginError(''); cardWedgeBuffer.current = ''; setKioskStep(pinPurpose === 'manager-approval' ? 'role' : 'welcome'); }}><ArrowLeft size={18} /> {pinPurpose === 'clock-out' ? 'Back to floor' : pinPurpose === 'manager-approval' ? 'Back to roles' : 'Back'}</button>}
-        <div className="pin-card">
+        <div className="pin-announcement-layout">
+          <EmployeeAnnouncementColumn announcements={pinAnnouncements} placement="left" />
+          <div className="pin-card">
           <div className="pin-brand"><img src={brandLogo} alt="Bell" /></div>
           <div className="eyebrow">{pinPurpose === 'manager-approval' || pinPurpose === 'clock-out' ? 'MANAGER APPROVAL' : pinPurpose === 'unlock' ? 'TERMINAL LOCKED' : 'STAFF SIGN IN'}</div><h1>{pinPurpose === 'clock-out' ? 'Authorize clock out.' : pinPurpose === 'manager-approval' ? 'Authorize role change.' : pinPurpose === 'unlock' ? 'Welcome back.' : 'Clock in.'}</h1>
           <p className="pin-instruction">{pinPurpose === 'clock-out' ? `Manager approval is required to clock out ${staff?.name} and end the shift.` : pinPurpose === 'manager-approval' ? `Manager approval is required to change ${activeRole} to ${pendingRole}.` : pinPurpose === 'unlock' ? `Enter your PIN to return to the floor. ${staff?.name} · ${activeRole}` : 'Enter your staff PIN or swipe your card to continue.'}</p>
@@ -838,6 +854,8 @@ function Home() {
           <div className="swipe-hint"><Radio size={17} /><span>Keyboard wedge or card swipe ready</span></div>
           {loginError && <div className="pin-error" role="alert" data-testid="status-login-error">{loginError}</div>}
           {import.meta.env.DEV && <div className="demo-disclosure"><strong>Sample accounts</strong><span>{pinPurpose === 'manager-approval' || pinPurpose === 'clock-out' ? 'Manager 2468 or MGR-2468' : 'Jackie 1008 · Mark 1009 · Manager Morgan 2468'}</span></div>}
+          </div>
+          <EmployeeAnnouncementColumn announcements={pinAnnouncements} placement="right" />
         </div>
       </section>}
 

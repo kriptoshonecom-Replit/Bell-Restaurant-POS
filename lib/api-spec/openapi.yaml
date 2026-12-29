@@ -1362,6 +1362,82 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /office/stores/{storeId}/announcements:
+    get:
+      operationId: listOfficeStoreAnnouncements
+      tags: [pos]
+      summary: List employee announcements for a store
+      parameters:
+        - { in: path, name: storeId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Store announcements
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/EmployeeAnnouncement" }
+    post:
+      operationId: createOfficeStoreAnnouncement
+      tags: [pos]
+      summary: Create an employee announcement
+      parameters:
+        - { in: path, name: storeId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmployeeAnnouncementInput" }
+      responses:
+        "201":
+          description: Created announcement
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeAnnouncement" }
+        "400":
+          description: Invalid announcement
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /office/stores/{storeId}/announcements/{announcementId}:
+    put:
+      operationId: updateOfficeStoreAnnouncement
+      tags: [pos]
+      summary: Update a store employee announcement
+      parameters:
+        - { in: path, name: storeId, required: true, schema: { type: string } }
+        - { in: path, name: announcementId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmployeeAnnouncementInput" }
+      responses:
+        "200":
+          description: Updated announcement
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeAnnouncement" }
+        "404":
+          description: Store announcement not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+    delete:
+      operationId: deleteOfficeStoreAnnouncement
+      tags: [pos]
+      summary: Remove a store employee announcement
+      parameters:
+        - { in: path, name: storeId, required: true, schema: { type: string } }
+        - { in: path, name: announcementId, required: true, schema: { type: string } }
+      responses:
+        "204":
+          description: Announcement removed
+        "404":
+          description: Store announcement not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /office/stores/{storeId}/staff:
     get:
       operationId: getOfficeStoreStaff
@@ -1555,6 +1631,30 @@ paths:
               schema: { $ref: "#/components/schemas/NodeIdentity" }
         "409":
           description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /nodes/announcements:
+    post:
+      operationId: getNodeAnnouncements
+      tags: [pos]
+      summary: Read active announcements for a paired terminal
+      description: The paired terminal credential scopes this read to its own store.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NodeAnnouncementsInput" }
+      responses:
+        "200":
+          description: Active announcements for the paired terminal's store
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/EmployeeAnnouncementView" }
+        "401":
+          description: Paired terminal credential is invalid
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
@@ -3777,6 +3877,40 @@ components:
           maxItems: 100
           items: { $ref: "#/components/schemas/StoreScheduleBreakRule" }
       required: [weeklyOverrides, dateOverrides, breakRules]
+    AnnouncementPlacement:
+      type: string
+      enum: [left, right]
+    EmployeeAnnouncement:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        message: { type: string }
+        placement: { $ref: "#/components/schemas/AnnouncementPlacement" }
+        active: { type: boolean }
+        sortOrder: { type: integer }
+      required: [id, title, message, placement, active, sortOrder]
+    EmployeeAnnouncementView:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        message: { type: string }
+        placement: { $ref: "#/components/schemas/AnnouncementPlacement" }
+      required: [id, title, message, placement]
+    EmployeeAnnouncementInput:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 80 }
+        message: { type: string, minLength: 1, maxLength: 500 }
+        placement: { $ref: "#/components/schemas/AnnouncementPlacement" }
+        active: { type: boolean }
+      required: [title, message, placement, active]
+    NodeAnnouncementsInput:
+      type: object
+      properties:
+        token: { type: string, minLength: 20, maxLength: 128 }
+      required: [token]
     Message:
       type: object
       properties:

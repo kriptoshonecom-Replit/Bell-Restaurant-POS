@@ -2363,6 +2363,100 @@ export const SaveOfficeStoreScheduleResponse = zod.object({
 
 
 /**
+ * @summary List employee announcements for a store
+ */
+export const ListOfficeStoreAnnouncementsParams = zod.object({
+  "storeId": zod.coerce.string()
+})
+
+export const ListOfficeStoreAnnouncementsResponseItem = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "placement": zod.enum(['left', 'right']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int()
+})
+export const ListOfficeStoreAnnouncementsResponse = zod.array(ListOfficeStoreAnnouncementsResponseItem)
+
+
+/**
+ * @summary Create an employee announcement
+ */
+export const CreateOfficeStoreAnnouncementParams = zod.object({
+  "storeId": zod.coerce.string()
+})
+
+export const createOfficeStoreAnnouncementBodyTitleMin = 1;
+export const createOfficeStoreAnnouncementBodyTitleMax = 80;
+
+export const createOfficeStoreAnnouncementBodyMessageMin = 1;
+export const createOfficeStoreAnnouncementBodyMessageMax = 500;
+
+
+
+export const CreateOfficeStoreAnnouncementBody = zod.object({
+  "title": zod.string().min(createOfficeStoreAnnouncementBodyTitleMin).max(createOfficeStoreAnnouncementBodyTitleMax),
+  "message": zod.string().min(createOfficeStoreAnnouncementBodyMessageMin).max(createOfficeStoreAnnouncementBodyMessageMax),
+  "placement": zod.enum(['left', 'right']),
+  "active": zod.boolean()
+})
+
+export const CreateOfficeStoreAnnouncementResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "placement": zod.enum(['left', 'right']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int()
+})
+
+
+/**
+ * @summary Update a store employee announcement
+ */
+export const UpdateOfficeStoreAnnouncementParams = zod.object({
+  "storeId": zod.coerce.string(),
+  "announcementId": zod.coerce.string()
+})
+
+export const updateOfficeStoreAnnouncementBodyTitleMin = 1;
+export const updateOfficeStoreAnnouncementBodyTitleMax = 80;
+
+export const updateOfficeStoreAnnouncementBodyMessageMin = 1;
+export const updateOfficeStoreAnnouncementBodyMessageMax = 500;
+
+
+
+export const UpdateOfficeStoreAnnouncementBody = zod.object({
+  "title": zod.string().min(updateOfficeStoreAnnouncementBodyTitleMin).max(updateOfficeStoreAnnouncementBodyTitleMax),
+  "message": zod.string().min(updateOfficeStoreAnnouncementBodyMessageMin).max(updateOfficeStoreAnnouncementBodyMessageMax),
+  "placement": zod.enum(['left', 'right']),
+  "active": zod.boolean()
+})
+
+export const UpdateOfficeStoreAnnouncementResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "placement": zod.enum(['left', 'right']),
+  "active": zod.boolean(),
+  "sortOrder": zod.int()
+})
+
+
+/**
+ * @summary Remove a store employee announcement
+ */
+export const DeleteOfficeStoreAnnouncementParams = zod.object({
+  "storeId": zod.coerce.string(),
+  "announcementId": zod.coerce.string()
+})
+
+export const DeleteOfficeStoreAnnouncementResponse = zod.void()
+
+
+/**
  * @summary List staff for the current store
  */
 export const GetOfficeStoreStaffParams = zod.object({
@@ -2537,6 +2631,28 @@ export const NodeHeartbeatResponse = zod.object({
   "storeName": zod.string(),
   "defaultOrderType": zod.string().optional()
 })
+
+
+/**
+ * The paired terminal credential scopes this read to its own store.
+ * @summary Read active announcements for a paired terminal
+ */
+export const getNodeAnnouncementsBodyTokenMin = 20;
+export const getNodeAnnouncementsBodyTokenMax = 128;
+
+
+
+export const GetNodeAnnouncementsBody = zod.object({
+  "token": zod.string().min(getNodeAnnouncementsBodyTokenMin).max(getNodeAnnouncementsBodyTokenMax)
+})
+
+export const GetNodeAnnouncementsResponseItem = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "message": zod.string(),
+  "placement": zod.enum(['left', 'right'])
+})
+export const GetNodeAnnouncementsResponse = zod.array(GetNodeAnnouncementsResponseItem)
 
 
 /**

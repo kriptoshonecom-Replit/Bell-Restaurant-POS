@@ -1511,6 +1511,53 @@ export interface StoreScheduleInput {
   breakRules: StoreScheduleBreakRule[];
 }
 
+export type AnnouncementPlacement = typeof AnnouncementPlacement[keyof typeof AnnouncementPlacement];
+
+
+export const AnnouncementPlacement = {
+  left: 'left',
+  right: 'right',
+} as const;
+
+export interface EmployeeAnnouncement {
+  id: string;
+  title: string;
+  message: string;
+  placement: AnnouncementPlacement;
+  active: boolean;
+  sortOrder: number;
+}
+
+export interface EmployeeAnnouncementView {
+  id: string;
+  title: string;
+  message: string;
+  placement: AnnouncementPlacement;
+}
+
+export interface EmployeeAnnouncementInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  title: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  message: string;
+  placement: AnnouncementPlacement;
+  active: boolean;
+}
+
+export interface NodeAnnouncementsInput {
+  /**
+     * @minLength 20
+     * @maxLength 128
+     */
+  token: string;
+}
+
 export interface Message {
   message: string;
 }

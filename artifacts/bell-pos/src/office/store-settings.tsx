@@ -17,6 +17,7 @@ import { Select, Shell, Switch } from "./shell";
 import type { PageProps } from "./index";
 import { StoreBrand } from "./store-brand";
 import { ScheduleEditor } from "@/schedule-editor";
+import { AnnouncementManagement } from "./announcements";
 
 type Origin = "inherited" | "local" | "locked";
 
@@ -30,6 +31,7 @@ const SECTIONS = [
   { id: "Service areas", note: "Parts of this store that take orders" },
   { id: "POS menus", note: "Menus available on the main POS order screen" },
   { id: "Schedule", note: "Inherited shifts and store-specific overrides" },
+  { id: "Announcements", note: "Important messages for store employees" },
 ];
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -113,6 +115,7 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
   const [savedPosMenuIds, setSavedPosMenuIds] = useState<string[] | null>(initialPosMenuIds);
   const [draftPosMenuIds, setDraftPosMenuIds] = useState<string[] | null>(initialPosMenuIds);
   const [scheduleDirty, setScheduleDirty] = useState(false);
+  const [announcementDirty, setAnnouncementDirty] = useState(false);
   const [filter, setFilter] = useState<Origin | "all">("all");
   const [active, setActive] = useState(SECTIONS[0].id);
   const [adding, setAdding] = useState(false);
@@ -143,11 +146,11 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
     : availableMenus.filter((menu) => menu.active && draftPosMenuIds.includes(menu.id)).length;
 
   useEffect(() => {
-    if (!dirty && !scheduleDirty) return;
+    if (!dirty && !scheduleDirty && !announcementDirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty, scheduleDirty]);
+  }, [dirty, scheduleDirty, announcementDirty]);
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -210,14 +213,14 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
   ) : null;
 
   return (
-    <Shell {...props} page="StoreSettings" footer={footer} dirty={dirty || scheduleDirty}>
+    <Shell {...props} page="StoreSettings" footer={footer} dirty={dirty || scheduleDirty || announcementDirty}>
       <header className="bo-head">
         <div>
           <h1>{store.name} settings</h1>
           <p>Values come from {banner.name} unless this store sets its own.</p>
         </div>
-        <div style={{ width: 220 }} title={dirty || scheduleDirty ? "Save or discard your changes to switch store" : undefined}>
-          <Select label="Store" value={store.name} options={banner.stores.map((s) => s.name)} disabled={dirty || scheduleDirty} onChange={(name) => go("StoreSettings", banner.stores.find((s) => s.name === name)!.id)} />
+        <div style={{ width: 220 }} title={dirty || scheduleDirty || announcementDirty ? "Save or discard your changes to switch store" : undefined}>
+          <Select label="Store" value={store.name} options={banner.stores.map((s) => s.name)} disabled={dirty || scheduleDirty || announcementDirty} onChange={(name) => go("StoreSettings", banner.stores.find((s) => s.name === name)!.id)} />
         </div>
       </header>
 
@@ -228,7 +231,7 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
           {SECTIONS.map((s) => {
             const inSection = defs.filter((d) => d.section === s.id);
             const local = inSection.filter((d) => originOf(d) === "local").length;
-            if (s.id === "POS menus" || s.id === "Schedule") {
+            if (s.id === "POS menus" || s.id === "Schedule" || s.id === "Announcements") {
               return (
                 <button
                   key={s.id}
@@ -242,7 +245,7 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
                   }}
                 >
                   {s.id}
-                  {draftPosMenuIds !== null && <span className="mono">{draftPosMenuIds.length}</span>}
+                  {s.id === "POS menus" && draftPosMenuIds !== null && <span className="mono">{draftPosMenuIds.length}</span>}
                 </button>
               );
             }
@@ -288,7 +291,7 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
           </div>
 
           {SECTIONS.map((s) => {
-            if (s.id === "POS menus" || s.id === "Schedule") return null;
+            if (s.id === "POS menus" || s.id === "Schedule" || s.id === "Announcements") return null;
             const rows = defs.filter((d) => d.section === s.id && (filter === "all" || originOf(d) === filter));
             if (!rows.length) return null;
             return (
@@ -438,6 +441,13 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
               <p>Weekly and date-specific shift overrides for {store.name}</p>
             </div>
             <StoreScheduleSection storeId={store.id} onDirtyChange={setScheduleDirty} />
+          </section>
+          <section className="bo-panel" data-section="Announcements" aria-label="Employee announcements">
+            <div className="bo-sechead">
+              <h2>Employee announcements</h2>
+              <p>Create messages shown on the welcome and staff sign-in screens for {store.name}</p>
+            </div>
+            <AnnouncementManagement storeId={store.id} onDirtyChange={setAnnouncementDirty} />
           </section>
           {filter === "all" && <StoreBrand storeId={store.id} />}
         </div>

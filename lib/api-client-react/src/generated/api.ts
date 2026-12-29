@@ -42,6 +42,9 @@ import type {
   ClosedPayment,
   DeviceInput,
   DiscountInput,
+  EmployeeAnnouncement,
+  EmployeeAnnouncementInput,
+  EmployeeAnnouncementView,
   FloorPlan,
   Guest,
   GuestChange,
@@ -64,6 +67,7 @@ import type {
   MenuSetup,
   Message,
   ModifierChangeInput,
+  NodeAnnouncementsInput,
   NodeIdentity,
   NodeInput,
   NodeMacAddressInput,
@@ -5739,6 +5743,329 @@ export const useSaveOfficeStoreSchedule = <TError = ErrorType<ApiError>,
       return useMutation(getSaveOfficeStoreScheduleMutationOptions(options), queryClient);
     }
 
+export const getListOfficeStoreAnnouncementsUrl = (storeId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/announcements`
+}
+
+/**
+ * @summary List employee announcements for a store
+ */
+export const listOfficeStoreAnnouncements = async (storeId: string, options?: Parameters<typeof customFetch>[1]): Promise<EmployeeAnnouncement[]> => {
+
+  return customFetch<EmployeeAnnouncement[]>(getListOfficeStoreAnnouncementsUrl(storeId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOfficeStoreAnnouncementsQueryKey = (storeId: string,) => {
+    return [
+    `/api/office/stores/${storeId}/announcements`
+    ] as const;
+    }
+
+
+export const getListOfficeStoreAnnouncementsQueryOptions = <TData = Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>, TError = ErrorType<unknown>>(storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOfficeStoreAnnouncementsQueryKey(storeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>> = ({ signal }) => listOfficeStoreAnnouncements(storeId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: storeId !== null && storeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListOfficeStoreAnnouncementsQueryResult = NonNullable<Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>>
+export type ListOfficeStoreAnnouncementsQueryError = ErrorType<unknown>
+
+
+/** @summary List employee announcements for a store */
+export function useListOfficeStoreAnnouncements<TData = Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>, TError = ErrorType<unknown>>(
+ storeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>,
+          TError,
+          Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List employee announcements for a store */
+export function useListOfficeStoreAnnouncements<TData = Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>, TError = ErrorType<unknown>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>,
+          TError,
+          Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List employee announcements for a store */
+export function useListOfficeStoreAnnouncements<TData = Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>, TError = ErrorType<unknown>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List employee announcements for a store */
+export function useListOfficeStoreAnnouncements<TData = Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>, TError = ErrorType<unknown>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOfficeStoreAnnouncements>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListOfficeStoreAnnouncementsQueryOptions(storeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateOfficeStoreAnnouncementUrl = (storeId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/announcements`
+}
+
+/**
+ * @summary Create an employee announcement
+ */
+export const createOfficeStoreAnnouncement = async (storeId: string,
+    employeeAnnouncementInput: EmployeeAnnouncementInput, options?: Parameters<typeof customFetch>[1]): Promise<EmployeeAnnouncement> => {
+
+  return customFetch<EmployeeAnnouncement>(getCreateOfficeStoreAnnouncementUrl(storeId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(employeeAnnouncementInput)
+  }
+);}
+
+
+
+
+
+export const getCreateOfficeStoreAnnouncementMutationKey = () => ['createOfficeStoreAnnouncement'] as const;
+
+export const getCreateOfficeStoreAnnouncementMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOfficeStoreAnnouncement>>, TError,CreateOfficeStoreAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOfficeStoreAnnouncement>>, TError,CreateOfficeStoreAnnouncementMutationVariables, TContext> => {
+
+const mutationKey = getCreateOfficeStoreAnnouncementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOfficeStoreAnnouncement>>, CreateOfficeStoreAnnouncementMutationVariables> = (props) => {
+          const {storeId,data} = props ?? {};
+
+          return  createOfficeStoreAnnouncement(storeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOfficeStoreAnnouncementMutationResult = NonNullable<Awaited<ReturnType<typeof createOfficeStoreAnnouncement>>>
+    export type CreateOfficeStoreAnnouncementMutationBody = BodyType<EmployeeAnnouncementInput>
+    export type CreateOfficeStoreAnnouncementMutationError = ErrorType<ApiError>
+    export type CreateOfficeStoreAnnouncementMutationVariables = {storeId: string;data: BodyType<EmployeeAnnouncementInput>}
+
+    /** @summary Create an employee announcement */
+export const useCreateOfficeStoreAnnouncement = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOfficeStoreAnnouncement>>, TError,CreateOfficeStoreAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createOfficeStoreAnnouncement>>,
+        TError,
+        CreateOfficeStoreAnnouncementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateOfficeStoreAnnouncementMutationOptions(options), queryClient);
+    }
+
+export const getUpdateOfficeStoreAnnouncementUrl = (storeId: string,
+    announcementId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/announcements/${announcementId}`
+}
+
+/**
+ * @summary Update a store employee announcement
+ */
+export const updateOfficeStoreAnnouncement = async (storeId: string,
+    announcementId: string,
+    employeeAnnouncementInput: EmployeeAnnouncementInput, options?: Parameters<typeof customFetch>[1]): Promise<EmployeeAnnouncement> => {
+
+  return customFetch<EmployeeAnnouncement>(getUpdateOfficeStoreAnnouncementUrl(storeId,announcementId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(employeeAnnouncementInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateOfficeStoreAnnouncementMutationKey = () => ['updateOfficeStoreAnnouncement'] as const;
+
+export const getUpdateOfficeStoreAnnouncementMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOfficeStoreAnnouncement>>, TError,UpdateOfficeStoreAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOfficeStoreAnnouncement>>, TError,UpdateOfficeStoreAnnouncementMutationVariables, TContext> => {
+
+const mutationKey = getUpdateOfficeStoreAnnouncementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOfficeStoreAnnouncement>>, UpdateOfficeStoreAnnouncementMutationVariables> = (props) => {
+          const {storeId,announcementId,data} = props ?? {};
+
+          return  updateOfficeStoreAnnouncement(storeId,announcementId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOfficeStoreAnnouncementMutationResult = NonNullable<Awaited<ReturnType<typeof updateOfficeStoreAnnouncement>>>
+    export type UpdateOfficeStoreAnnouncementMutationBody = BodyType<EmployeeAnnouncementInput>
+    export type UpdateOfficeStoreAnnouncementMutationError = ErrorType<ApiError>
+    export type UpdateOfficeStoreAnnouncementMutationVariables = {storeId: string;announcementId: string;data: BodyType<EmployeeAnnouncementInput>}
+
+    /** @summary Update a store employee announcement */
+export const useUpdateOfficeStoreAnnouncement = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOfficeStoreAnnouncement>>, TError,UpdateOfficeStoreAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateOfficeStoreAnnouncement>>,
+        TError,
+        UpdateOfficeStoreAnnouncementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateOfficeStoreAnnouncementMutationOptions(options), queryClient);
+    }
+
+export const getDeleteOfficeStoreAnnouncementUrl = (storeId: string,
+    announcementId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/announcements/${announcementId}`
+}
+
+/**
+ * @summary Remove a store employee announcement
+ */
+export const deleteOfficeStoreAnnouncement = async (storeId: string,
+    announcementId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteOfficeStoreAnnouncementUrl(storeId,announcementId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteOfficeStoreAnnouncementMutationKey = () => ['deleteOfficeStoreAnnouncement'] as const;
+
+export const getDeleteOfficeStoreAnnouncementMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOfficeStoreAnnouncement>>, TError,DeleteOfficeStoreAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteOfficeStoreAnnouncement>>, TError,DeleteOfficeStoreAnnouncementMutationVariables, TContext> => {
+
+const mutationKey = getDeleteOfficeStoreAnnouncementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteOfficeStoreAnnouncement>>, DeleteOfficeStoreAnnouncementMutationVariables> = (props) => {
+          const {storeId,announcementId} = props ?? {};
+
+          return  deleteOfficeStoreAnnouncement(storeId,announcementId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteOfficeStoreAnnouncementMutationResult = NonNullable<Awaited<ReturnType<typeof deleteOfficeStoreAnnouncement>>>
+
+    export type DeleteOfficeStoreAnnouncementMutationError = ErrorType<ApiError>
+    export type DeleteOfficeStoreAnnouncementMutationVariables = {storeId: string;announcementId: string}
+
+    /** @summary Remove a store employee announcement */
+export const useDeleteOfficeStoreAnnouncement = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOfficeStoreAnnouncement>>, TError,DeleteOfficeStoreAnnouncementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteOfficeStoreAnnouncement>>,
+        TError,
+        DeleteOfficeStoreAnnouncementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteOfficeStoreAnnouncementMutationOptions(options), queryClient);
+    }
+
 export const getGetOfficeStoreStaffUrl = (storeId: string,) => {
 
 
@@ -6420,6 +6747,82 @@ export const useNodeHeartbeat = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getNodeHeartbeatMutationOptions(options), queryClient);
+    }
+
+export const getGetNodeAnnouncementsUrl = () => {
+
+
+
+
+  return `/api/nodes/announcements`
+}
+
+/**
+ * The paired terminal credential scopes this read to its own store.
+ * @summary Read active announcements for a paired terminal
+ */
+export const getNodeAnnouncements = async (nodeAnnouncementsInput: NodeAnnouncementsInput, options?: Parameters<typeof customFetch>[1]): Promise<EmployeeAnnouncementView[]> => {
+
+  return customFetch<EmployeeAnnouncementView[]>(getGetNodeAnnouncementsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nodeAnnouncementsInput)
+  }
+);}
+
+
+
+
+
+export const getGetNodeAnnouncementsMutationKey = () => ['getNodeAnnouncements'] as const;
+
+export const getGetNodeAnnouncementsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getNodeAnnouncements>>, TError,GetNodeAnnouncementsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getNodeAnnouncements>>, TError,GetNodeAnnouncementsMutationVariables, TContext> => {
+
+const mutationKey = getGetNodeAnnouncementsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getNodeAnnouncements>>, GetNodeAnnouncementsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  getNodeAnnouncements(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetNodeAnnouncementsMutationResult = NonNullable<Awaited<ReturnType<typeof getNodeAnnouncements>>>
+    export type GetNodeAnnouncementsMutationBody = BodyType<NodeAnnouncementsInput>
+    export type GetNodeAnnouncementsMutationError = ErrorType<ApiError>
+    export type GetNodeAnnouncementsMutationVariables = {data: BodyType<NodeAnnouncementsInput>}
+
+    /**
+ * The paired terminal credential scopes this read to its own store.
+ * @summary Read active announcements for a paired terminal
+ */
+export const useGetNodeAnnouncements = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getNodeAnnouncements>>, TError,GetNodeAnnouncementsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getNodeAnnouncements>>,
+        TError,
+        GetNodeAnnouncementsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGetNodeAnnouncementsMutationOptions(options), queryClient);
     }
 
 export const getGetFloorPlanUrl = () => {

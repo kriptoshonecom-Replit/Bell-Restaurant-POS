@@ -3,8 +3,33 @@ import { createHash, randomBytes, randomInt } from "node:crypto";
 import { isIP } from "node:net";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type RequestHandler } from "express";
-import { GetOfficeStoreScheduleResponse, NodeHeartbeatBody, OfficeSignInBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, ResetStaffPinBody, SaveBannerBody, SaveBrandBody, SaveFloorPlanBody, SaveNodeMacAddressBody, SaveOfficeStoreScheduleBody, SaveStoreSettingsBody } from "@workspace/api-zod";
-import { db, posBanners, posFloors, posNodes, posOrders, posStaff, posTables, type PosFloorElement, posSettings, posStores } from "@workspace/db";
+import {
+  CreateOfficeStoreAnnouncementBody,
+  CreateOfficeStoreAnnouncementParams,
+  CreateOfficeStoreAnnouncementResponse,
+  DeleteOfficeStoreAnnouncementParams,
+  GetNodeAnnouncementsBody,
+  GetNodeAnnouncementsResponse,
+  GetOfficeStoreScheduleResponse,
+  ListOfficeStoreAnnouncementsParams,
+  ListOfficeStoreAnnouncementsResponse,
+  NodeHeartbeatBody,
+  OfficeSignInBody,
+  PairNodeBody,
+  RegisterNodeBody,
+  RenameNodeBody,
+  ResetStaffPinBody,
+  SaveBannerBody,
+  SaveBrandBody,
+  SaveFloorPlanBody,
+  SaveNodeMacAddressBody,
+  SaveOfficeStoreScheduleBody,
+  SaveStoreSettingsBody,
+  UpdateOfficeStoreAnnouncementBody,
+  UpdateOfficeStoreAnnouncementParams,
+  UpdateOfficeStoreAnnouncementResponse,
+} from "@workspace/api-zod";
+import { db, posAnnouncements, posBanners, posFloors, posNodes, posOrders, posStaff, posTables, type PosFloorElement, posSettings, posStores } from "@workspace/db";
 import { defaultArea, problem, SETTINGS, type Locals } from "@workspace/db/store-settings";
 import { adminSignIn, audit, credentialHash, isAdmin, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
 import { activeStatuses, storeTaxBps } from "../lib/orders";
@@ -319,6 +344,82 @@ router.put("/office/stores/:storeId/schedule", async (req, res): Promise<void> =
   res.json(GetOfficeStoreScheduleResponse.parse(await saveScheduleForStore(store, input, String(res.locals.actor))));
 });
 
+router.get("/office/stores/:storeId/announcements", async (req, res): Promise<void> => {
+  const { storeId } = valid(ListOfficeStoreAnnouncementsParams.safeParse(req.params));
+  await findStore(storeId);
+  const rows = await db.select().from(posAnnouncements)
+    .where(eq(posAnnouncements.storeId, storeId))
+    .orderBy(asc(posAnnouncements.sortOrder), asc(posAnnouncements.createdAt));
+  res.json(ListOfficeStoreAnnouncementsResponse.parse(rows.map(({ id, title, message, placement, active, sortOrder }) => ({
+    id, title, message, placement, active, sortOrder,
+  }))));
+});
+
+router.post("/office/stores/:storeId/announcements", async (req, res): Promise<void> => {
+  const { storeId } = valid(CreateOfficeStoreAnnouncementParams.safeParse(req.params));
+  const body = valid(CreateOfficeStoreAnnouncementBody.safeParse(req.body));
+  const store = await findStore(storeId);
+  const title = body.title.trim();
+  const message = body.message.trim();
+  if (!title || !message) throw new Refusal("Add a title and message before saving.", 400);
+  const existing = await db.select({ id: posAnnouncements.id }).from(posAnnouncements).where(eq(posAnnouncements.storeId, storeId));
+  const [created] = await db.insert(posAnnouncements).values({
+    id: `announcement-${randomUUID()}`,
+    storeId,
+    title,
+    message,
+    placement: body.placement,
+    active: body.active,
+    sortOrder: existing.length,
+  }).returning();
+  await audit(String(res.locals.actor), "announcement-add", created.id, `${store.name}: ${title}`);
+  res.status(201).json(CreateOfficeStoreAnnouncementResponse.parse({
+    id: created.id,
+    title: created.title,
+    message: created.message,
+    placement: created.placement,
+    active: created.active,
+    sortOrder: created.sortOrder,
+  }));
+});
+
+router.put("/office/stores/:storeId/announcements/:announcementId", async (req, res): Promise<void> => {
+  const params = valid(UpdateOfficeStoreAnnouncementParams.safeParse(req.params));
+  const body = valid(UpdateOfficeStoreAnnouncementBody.safeParse(req.body));
+  const store = await findStore(params.storeId);
+  const title = body.title.trim();
+  const message = body.message.trim();
+  if (!title || !message) throw new Refusal("Add a title and message before saving.", 400);
+  const [updated] = await db.update(posAnnouncements).set({
+    title,
+    message,
+    placement: body.placement,
+    active: body.active,
+    updatedAt: new Date(),
+  }).where(and(eq(posAnnouncements.id, params.announcementId), eq(posAnnouncements.storeId, params.storeId))).returning();
+  if (!updated) throw new Refusal("Announcement not found for this store.", 404);
+  await audit(String(res.locals.actor), "announcement-edit", updated.id, `${store.name}: ${title}`);
+  res.json(UpdateOfficeStoreAnnouncementResponse.parse({
+    id: updated.id,
+    title: updated.title,
+    message: updated.message,
+    placement: updated.placement,
+    active: updated.active,
+    sortOrder: updated.sortOrder,
+  }));
+});
+
+router.delete("/office/stores/:storeId/announcements/:announcementId", async (req, res): Promise<void> => {
+  const params = valid(DeleteOfficeStoreAnnouncementParams.safeParse(req.params));
+  const store = await findStore(params.storeId);
+  const [removed] = await db.delete(posAnnouncements)
+    .where(and(eq(posAnnouncements.id, params.announcementId), eq(posAnnouncements.storeId, params.storeId)))
+    .returning();
+  if (!removed) throw new Refusal("Announcement not found for this store.", 404);
+  await audit(String(res.locals.actor), "announcement-remove", removed.id, store.name);
+  res.sendStatus(204);
+});
+
 router.get("/office/stores/:storeId/staff", async (req, res): Promise<void> => {
   const store = await findStore(String(req.params.storeId));
   if (!store.isCurrent) throw new Refusal("Staff records are available only for the current store.", 409);
@@ -433,6 +534,28 @@ router.post("/nodes/heartbeat", async (req, res): Promise<void> => {
   const [node] = await db.update(posNodes).set({ lastSeenAt: new Date(), ...(ipAddress ? { ipAddress } : {}) }).where(eq(posNodes.tokenHash, credentialHash(token))).returning();
   if (!node) throw new Refusal("This unit is no longer paired.", 404);
   res.json(identity(node, (await findStore(node.storeId)).name));
+});
+
+router.post("/nodes/announcements", async (req, res): Promise<void> => {
+  const { token } = valid(GetNodeAnnouncementsBody.safeParse(req.body));
+  const [node] = await db.select().from(posNodes)
+    .where(eq(posNodes.tokenHash, credentialHash(token)))
+    .limit(1);
+  if (!node) {
+    res.status(401).json({ error: "This terminal is not paired." });
+    return;
+  }
+  if (node.type !== "terminal") {
+    res.json([]);
+    return;
+  }
+  const store = await findStore(node.storeId);
+  const rows = await db.select().from(posAnnouncements)
+    .where(and(eq(posAnnouncements.storeId, store.id), eq(posAnnouncements.active, true)))
+    .orderBy(asc(posAnnouncements.sortOrder), asc(posAnnouncements.createdAt));
+  res.json(GetNodeAnnouncementsResponse.parse(rows.map(({ id, title, message, placement }) => ({
+    id, title, message, placement,
+  }))));
 });
 
 type FloorRow = typeof posFloors.$inferSelect;

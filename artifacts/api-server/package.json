@@ -7,7 +7,7 @@
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
-    "test:integration": "node --test src/routes/web-privacy.test.mjs src/routes/webhooks.test.mjs src/routes/credentials.test.mjs src/routes/providers.test.mjs src/routes/web-pickup-close.test.mjs src/routes/web-account.test.mjs src/routes/web-menus.test.mjs src/routes/menu-categories.test.mjs src/routes/pos-menu-assignment.test.mjs src/routes/schedules.test.mjs",
+    "test:integration": "node --test src/routes/web-privacy.test.mjs src/routes/webhooks.test.mjs src/routes/credentials.test.mjs src/routes/providers.test.mjs src/routes/web-pickup-close.test.mjs src/routes/web-account.test.mjs src/routes/web-menus.test.mjs src/routes/menu-categories.test.mjs src/routes/pos-menu-assignment.test.mjs src/routes/schedules.test.mjs src/routes/announcements.test.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
