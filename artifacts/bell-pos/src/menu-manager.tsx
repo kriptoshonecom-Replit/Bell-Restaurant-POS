@@ -168,13 +168,15 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
     ><GripVertical size={16} /></button>}
   </div>;
   const categoryNavigation = <nav className="menu-admin-panel" aria-label="Categories">
-    {categoryOrder().map(categoryRow)}
-    {shared && <p>Shared by the banner. {data.editable ? 'You can change price and availability.' : 'Changes are made in the back office.'}</p>}
-    {menu.id && !shared && <button type="button" className="button" data-testid="button-add-category" onClick={() => ask('Name of the new category', '', (name) => createCategory.mutate({ data: { menuId: menu.id, name } }, handlers((result) => setCategoryId(result.id))))}><Plus size={15} /> Category</button>}
-    {category && !shared && <>
-      <button type="button" className="button" onClick={() => ask('Rename category', category.name, (name) => updateCategory.mutate({ id: category.id, data: { menuId: category.menuId, name } }, handlers()))}>Rename</button>
-      <button type="button" className="button" onClick={() => deleteCategory.mutate({ id: category.id }, handlers(() => setCategoryId('')))}><Trash2 size={15} /> Remove</button>
-    </>}
+    <div className="menu-admin-panel-scroll">
+      {categoryOrder().map(categoryRow)}
+      {shared && <p>Shared by the banner. {data.editable ? 'You can change price and availability.' : 'Changes are made in the back office.'}</p>}
+      {menu.id && !shared && <button type="button" className="button" data-testid="button-add-category" onClick={() => ask('Name of the new category', '', (name) => createCategory.mutate({ data: { menuId: menu.id, name } }, handlers((result) => setCategoryId(result.id))))}><Plus size={15} /> Category</button>}
+      {category && !shared && <>
+        <button type="button" className="button" onClick={() => ask('Rename category', category.name, (name) => updateCategory.mutate({ id: category.id, data: { menuId: category.menuId, name } }, handlers()))}>Rename</button>
+        <button type="button" className="button" onClick={() => deleteCategory.mutate({ id: category.id }, handlers(() => setCategoryId('')))}><Trash2 size={15} /> Remove</button>
+      </>}
+    </div>
   </nav>;
 
   return <>
@@ -212,31 +214,35 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
     {view === 'groups' ? <div className="menu-admin-body">
       {categoryNavigation}
       <section className="menu-admin-panel menu-admin-groups" aria-label="Product groups">
-        <p>Every item belongs to a group. A group charges the store tax rate unless you give it its own. A new rate applies to items added to orders from now on.</p>
-        {data.groups.map((group) => <GroupRow key={`${group.id}:${group.name}:${group.taxRateBps}`} group={group} count={data.items.filter((item) => item.groupId === group.id).length}
-          onSave={(value) => updateGroup.mutate({ id: group.id, data: value }, handlers())} onDelete={() => deleteGroup.mutate({ id: group.id }, handlers())} />)}
-        <button type="button" className="button primary" data-testid="button-add-group" onClick={() => ask('Name of the new product group', '', (name) => createGroup.mutate({ data: { name, taxRateBps: null } }, handlers()))}><Plus size={15} /> Product group</button>
+        <div className="menu-admin-panel-scroll">
+          <p>Every item belongs to a group. A group charges the store tax rate unless you give it its own. A new rate applies to items added to orders from now on.</p>
+          {data.groups.map((group) => <GroupRow key={`${group.id}:${group.name}:${group.taxRateBps}`} group={group} count={data.items.filter((item) => item.groupId === group.id).length}
+            onSave={(value) => updateGroup.mutate({ id: group.id, data: value }, handlers())} onDelete={() => deleteGroup.mutate({ id: group.id }, handlers())} />)}
+          <button type="button" className="button primary" data-testid="button-add-group" onClick={() => ask('Name of the new product group', '', (name) => createGroup.mutate({ data: { name, taxRateBps: null } }, handlers()))}><Plus size={15} /> Product group</button>
+        </div>
       </section>
-      <aside className="menu-admin-panel menu-admin-groups-help"><p>Product groups apply across menus. Assign each item a group to use its tax rate.</p></aside>
+      <aside className="menu-admin-panel menu-admin-groups-help"><div className="menu-admin-panel-scroll"><p>Product groups apply across menus. Assign each item a group to use its tax rate.</p></div></aside>
     </div> : <>
       <div className="menu-admin-body">
         {categoryNavigation}
         <section className="menu-admin-panel" aria-label="Items">
-          <div className="design-row">
-             <label className="menu-admin-search"><Search size={16} /><input className="field-input" type="search" aria-label="Search by name or SKU" placeholder="Search name or SKU" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-            <button type="button" className="button primary" data-testid="button-add-item" disabled={!inMenu.length || shared} onClick={addItem}><Plus size={15} /> Item</button>
+          <div className="menu-admin-panel-scroll">
+            <div className="design-row">
+              <label className="menu-admin-search"><Search size={16} /><input className="field-input" type="search" aria-label="Search by name or SKU" placeholder="Search name or SKU" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+              <button type="button" className="button primary" data-testid="button-add-item" disabled={!inMenu.length || shared} onClick={addItem}><Plus size={15} /> Item</button>
+            </div>
+            {!menu.id && <p>Add a menu with “+ Menu”. Every store in this banner will see it.</p>}
+            {menu.id && !inMenu.length && <p>Add a category first, then its items.</p>}
+            {items.map((item) => <div className={`menu-admin-item ${draft?.id === item.id ? 'active' : ''}`} key={item.id}>
+              <button type="button" data-testid={`menu-row-${item.sku}`} onClick={() => open(draftOf(item))}>
+                <strong>{item.name}</strong>
+                <span>{item.sku} · {pathOf(item.categoryId ?? '')} · {data.groups.find((group) => group.id === item.groupId)?.name}</span>
+              </button>
+              <b>{money(item.priceCents)}</b>
+              <button type="button" className="button" disabled={isShared(item.categoryId ?? '') && !data.editable} onClick={() => setActive.mutate({ id: item.id, data: { active: !item.available } }, handlers(() => { if (draft?.id === item.id) setDraft(null); }))}>{item.available ? 'Hide' : 'Show'}</button>
+            </div>)}
+            {inMenu.length > 0 && !items.length && <p>No items here.</p>}
           </div>
-          {!menu.id && <p>Add a menu with “+ Menu”. Every store in this banner will see it.</p>}
-          {menu.id && !inMenu.length && <p>Add a category first, then its items.</p>}
-          {items.map((item) => <div className={`menu-admin-item ${draft?.id === item.id ? 'active' : ''}`} key={item.id}>
-            <button type="button" data-testid={`menu-row-${item.sku}`} onClick={() => open(draftOf(item))}>
-              <strong>{item.name}</strong>
-              <span>{item.sku} · {pathOf(item.categoryId ?? '')} · {data.groups.find((group) => group.id === item.groupId)?.name}</span>
-            </button>
-            <b>{money(item.priceCents)}</b>
-            <button type="button" className="button" disabled={isShared(item.categoryId ?? '') && !data.editable} onClick={() => setActive.mutate({ id: item.id, data: { active: !item.available } }, handlers(() => { if (draft?.id === item.id) setDraft(null); }))}>{item.available ? 'Hide' : 'Show'}</button>
-          </div>)}
-          {inMenu.length > 0 && !items.length && <p>No items here.</p>}
         </section>
         {draft ? <ItemForm key={draft.id ?? 'new'} draft={draft} data={isShared(draft.categoryId) ? data : ownData} shared={isShared(draft.categoryId)} editable={Boolean(data.editable)} pathOf={pathOf} change={setDraft} busy={createItem.isPending || updateItem.isPending}
           onCancel={() => open(null)}
@@ -256,7 +262,7 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
             if (draft.id) updateItem.mutate({ id: draft.id, data: input }, done);
             else createItem.mutate({ data: input }, done);
           }} />
-          : <aside className="menu-admin-panel"><p>Choose an item to edit it, or add a new one.</p></aside>}
+          : <aside className="menu-admin-panel"><div className="menu-admin-panel-scroll"><p>Choose an item to edit it, or add a new one.</p></div></aside>}
       </div>
     </>}
   </>;
@@ -323,6 +329,7 @@ function ItemForm({ draft, data, shared, editable, pathOf, change, busy, onSave,
   };
   const image = menuImageSrc(draft.imageUrl);
   return <form className="menu-admin-panel" aria-label="Item" onSubmit={submit}>
+    <div className="menu-admin-panel-scroll">
     <h2>{draft.id ? 'Edit item' : 'New item'}</h2>
     {shared && <p>{editable ? 'Banner item: only the price and “Available to order” are saved for this store.' : 'Banner item: it can only be changed in the back office.'}</p>}
     <label>Name<input className="field-input" data-testid="input-item-name" required maxLength={80} value={draft.name} onChange={(event) => set({ name: event.target.value })} /></label>
@@ -366,6 +373,7 @@ function ItemForm({ draft, data, shared, editable, pathOf, change, busy, onSave,
       <button className="button primary" data-testid="button-save-item" disabled={busy || (shared && !editable)}>{busy ? 'Saving…' : 'Save item'}</button>
       <button type="button" className="button" onClick={onCancel}>Cancel</button>
       {draft.id && !shared && <button type="button" className="button" data-testid="button-remove-menu-item" onClick={onRemove}>Remove</button>}
+    </div>
     </div>
   </form>;
 }
