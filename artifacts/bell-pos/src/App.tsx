@@ -996,10 +996,9 @@ function Home() {
 
         {screen === 'order' && currentOrder && <section className="order-screen" data-testid="order-entry-screen">
           <header className="order-screen-head">
-            <button className="back-floor-button" data-testid="button-back-to-floor" onClick={() => setScreen('floor')}><ChevronDown size={18} /> Floor</button>
             <div className="order-context">
               <div className="order-context-kicker"><img src={brandLogo} alt="Bell" /><span>{currentOrder.mode === 'table' ? 'TABLE SERVICE' : 'COUNTER SERVICE'}</span></div>
-              <h1>{currentOrder.label || 'Quick order'}</h1>
+              <div className="order-context-title"><h1>{currentOrder.label || 'Quick order'}</h1><span className="order-elapsed"><Clock3 size={15} /> {since(currentOrder.openedAt)}</span></div>
               <div className="order-context-meta">
                 <span>{currentOrder.guestCount} {isQuick ? (currentOrder.guestCount === 1 ? 'person' : 'people') : currentOrder.guestCount === 1 ? 'guest' : 'guests'}</span>
                 <span className="context-divider" />
@@ -1007,7 +1006,8 @@ function Home() {
                 <span className={`order-state ${currentOrder.status}`}>{currentOrder.status === 'paid' ? 'Paid' : partPaid ? 'Part paid' : currentOrder.status === 'sent' ? 'Sent' : 'In progress'}</span>
               </div>
             </div>
-            <div className="order-header-tools"><span className="order-elapsed"><Clock3 size={15} /> {since(currentOrder.openedAt)}</span><button className="order-lock-button" data-testid="button-lock-terminal-order" onClick={lockTerminal}><LockKeyhole size={16} /> Lock</button><button className="theme-toggle order-theme" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-order">{isDark ? <Sun size={18} /> : <Moon size={18} />}</button></div>
+            <div className="order-header-tools"><button className="order-lock-button" data-testid="button-lock-terminal-order" onClick={lockTerminal}><LockKeyhole size={16} /> Lock</button><button className="theme-toggle order-theme" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-order">{isDark ? <Sun size={18} /> : <Moon size={18} />}</button></div>
+            <button className="back-floor-button" data-testid="button-back-to-floor" onClick={() => setScreen('floor')}><ChevronDown size={18} /> Floor</button>
           </header>
 
           {notice && <div key={noticeVersion} className="order-notice" role="status" data-testid="status-notice">{notice}</div>}
@@ -1041,9 +1041,9 @@ function Home() {
                 <div className="ticket-total-row amount-due"><span>Due</span><strong data-testid="value-order-total">{money(balance)}</strong></div>
               </div>
               <div className="ticket-actions">
-                {liveItems.length > 0 && !partPaid && <button className="ticket-link" data-testid="button-discount" onClick={() => setApproval({ kind: 'discount' })}>Discount</button>}
                 {heldCount > 0 && <div className="held-note" data-testid="held-note">{heldCount} on hold. Release or remove before checkout.</div>}
                 <button className="button kitchen-action" data-testid="button-send-kitchen" onClick={sendOrder} disabled={!hasNewItems || busy}><ChefHat size={18} /> {sendMutation.isPending ? 'Sending…' : 'Send'}</button>
+                <button className="button discount-action" data-testid="button-discount" onClick={() => setApproval({ kind: 'discount' })} disabled={liveItems.length === 0 || partPaid}>Discount</button>
                 {!hasNewItems && !heldCount && grandTotal === 0
                   ? <button className="button primary checkout-action" data-testid="button-release" onClick={releaseOrder} disabled={releaseMutation.isPending}>{currentOrder.tableId ? 'Release table' : 'Close order'}</button>
                   : <button className="button primary checkout-action" data-testid="button-checkout" onClick={openCheckout} disabled={!canUsePermission('checkout') || hasNewItems || heldCount > 0 || balance <= 0} title={!canUsePermission('checkout') ? 'This role does not allow checkout.' : undefined}><CreditCard size={18} /> Checkout <span>{money(balance)}</span></button>}
