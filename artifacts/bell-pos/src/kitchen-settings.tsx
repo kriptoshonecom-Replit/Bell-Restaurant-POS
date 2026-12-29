@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 
 const defaults = {
-  columns: 'auto', sort: 'oldest', readyLast: false, textSize: 'normal',
+  columns: 'auto', visibleLines: '5', sort: 'oldest', readyLast: false, textSize: 'normal',
   timer: 'seconds', warnMinutes: 10, lateMinutes: 15,
   counters: true, allDay: false, sound: false,
 };
@@ -36,7 +36,7 @@ export function chime() {
 export function KdsSettingsDialog({ settings, set, reset, onClose }: {
   settings: KdsSettings; set: (change: Partial<KdsSettings>) => void; reset: () => void; onClose: () => void;
 }) {
-  const select = (label: string, key: 'columns' | 'sort' | 'textSize' | 'timer', options: [string, string][]) => <label className="field-label">{label}
+  const select = (label: string, key: 'columns' | 'visibleLines' | 'sort' | 'textSize' | 'timer', options: [string, string][]) => <label className="field-label">{label}
     <select className="field-select" data-testid={`kds-${key}`} value={settings[key]} onChange={(event) => set({ [key]: event.target.value })}>{options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>
   </label>;
   const minutes = (label: string, key: 'warnMinutes' | 'lateMinutes') => <label className="field-label">{label}
@@ -54,6 +54,7 @@ export function KdsSettingsDialog({ settings, set, reset, onClose }: {
       <h3>Layout</h3>
       <div className="kds-fields">
         {select('Columns', 'columns', [['auto', 'Automatic'], ...['1', '2', '3', '4', '5', '6'].map((n): [string, string] => [n, n])])}
+        {select('Visible item rows', 'visibleLines', ['3', '4', '5', '6', '8', '10'].map((n): [string, string] => [n, `${n} rows`]))}
         {select('Sort tickets', 'sort', [['oldest', 'Oldest first'], ['newest', 'Newest first'], ['name', 'By table or order name']])}
         {select('Text size', 'textSize', [['normal', 'Normal'], ['large', 'Large']])}
       </div>

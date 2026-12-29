@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { CSSProperties, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { LogOut, Settings } from 'lucide-react';
 import { chime, KdsSettingsDialog, useKdsSettings } from '@/kitchen-settings';
@@ -89,10 +89,12 @@ export default function Kitchen() {
     {shown.length === 0 && !tickets.isLoading && <p>No tickets waiting.</p>}
     <div className={`kitchen-tickets ${settings.textSize === 'large' ? 'large' : ''}`} style={settings.columns === 'auto' ? undefined : { gridTemplateColumns: `repeat(${Number(settings.columns)},minmax(0,1fr))` }}>{shown.map((ticket) => <article className={`kitchen-ticket ${urgency(ticket)}`} key={ticket.id} data-testid="kitchen-ticket">
       <h2>{ticket.label}{settings.timer !== 'off' && <span className="kds-timer">{settings.timer === 'minutes' ? `${Math.floor(age(ticket.sentAt) / 60)} min` : `${Math.floor(age(ticket.sentAt) / 60)}:${String(age(ticket.sentAt) % 60).padStart(2, '0')}`}</span>}</h2>
-      {ticket.items.map((item) => <div className={`kitchen-item ${item.voided ? 'voided' : item.ready ? 'is-ready' : ''}`} key={item.id}>
-        <strong>{item.voided ? 'VOID · ' : item.ready && 'READY · '}{item.quantity} × {item.name}</strong>
-        <span>{item.seatNumber ? `${ticket.quick ? 'Party' : 'Seat'} ${item.seatNumber}` : ticket.quick ? 'Shared' : 'Table'} · {item.station}{item.details && ` · ${item.details}`}</span>
-      </div>)}
+      <div className="kitchen-item-list" role="region" aria-label="Ticket items; scroll to see more" data-testid="kitchen-ticket-items" style={{ '--kds-visible-lines': Number(settings.visibleLines) } as CSSProperties}>
+        {ticket.items.map((item) => <div className={`kitchen-item ${item.voided ? 'voided' : item.ready ? 'is-ready' : ''}`} key={item.id}>
+          <strong>{item.voided ? 'VOID · ' : item.ready && 'READY · '}{item.quantity} × {item.name}</strong>
+          <span>{item.seatNumber ? `${ticket.quick ? 'Party' : 'Seat'} ${item.seatNumber}` : ticket.quick ? 'Shared' : 'Table'} · {item.station}{item.details && ` · ${item.details}`}</span>
+        </div>)}
+      </div>
       <div className="kitchen-actions">
         <button className="button primary" data-testid="button-ready" disabled={ready.isPending || ticket.items.every((item) => item.voided || item.ready)} onClick={() => ready.mutate({ data: { itemIds: ticket.items.map((item) => item.id) } }, { onSuccess: () => void tickets.refetch() })}><Cloche /> Ready</button>
         <button className="button" data-testid="button-bump" disabled={bump.isPending} onClick={() => bump.mutate({ data: { itemIds: ticket.items.map((item) => item.id) } }, { onSuccess: () => void tickets.refetch() })}>Done</button>
