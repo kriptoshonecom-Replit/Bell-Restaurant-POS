@@ -246,6 +246,9 @@ button { cursor: pointer; }
 .guest-number { font-size:26px;font-weight:800;min-width:35px;text-align:center; }
 .dialog-actions { display:flex;gap:8px;margin-top:17px; }
 .dialog-actions .button { flex:1; }
+.credential-reset-section { display:grid; gap:8px; margin-top:18px; padding-top:16px; border-top:1px solid hsl(var(--border)); }
+.credential-reset-section h3 { margin:0; font-size:14px; }
+.credential-reset-section .dialog-copy { margin:0; }
 .terminal-amount { background:hsl(var(--accent));border-radius:12px;padding:17px;margin:14px 0;display:flex;justify-content:space-between;align-items:center; }
 .terminal-amount span { color:hsl(var(--muted-foreground));font-size:10px; }
 .terminal-amount strong { font:700 22px var(--app-font-mono); }

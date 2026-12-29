@@ -867,6 +867,29 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/staff/{staffId}/pin:
+    put:
+      operationId: resetStaffPin
+      tags: [pos]
+      summary: Reset an employee PIN
+      parameters:
+        - { in: path, name: staffId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StaffPinInput" }
+      responses:
+        "200":
+          description: Staff PIN updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /admin/settings:
     post:
       operationId: updateSettings
@@ -1186,6 +1209,50 @@ paths:
       responses:
         "200":
           description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /office/stores/{storeId}/staff:
+    get:
+      operationId: getOfficeStoreStaff
+      tags: [pos]
+      summary: List staff for the current store
+      parameters:
+        - { in: path, name: storeId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Current-store staff without credentials
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/StaffRecord" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /office/stores/{storeId}/staff/{staffId}/pin:
+    put:
+      operationId: resetOfficeStaffPin
+      tags: [pos]
+      summary: Reset a current-store employee PIN
+      parameters:
+        - { in: path, name: storeId, required: true, schema: { type: string } }
+        - { in: path, name: staffId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StaffPinInput" }
+      responses:
+        "200":
+          description: Staff PIN updated
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Message" }
@@ -1708,6 +1775,29 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/guests/{guestId}/password:
+    put:
+      operationId: resetGuestPassword
+      tags: [pos]
+      summary: Set or reset a guest's WEB password
+      parameters:
+        - { in: path, name: guestId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GuestPasswordInput" }
+      responses:
+        "200":
+          description: WEB password updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /admin/web:
     get:
       operationId: getWebSettings
@@ -1772,7 +1862,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: true }
+            schema: { $ref: "#/components/schemas/StripeWebhookEvent" }
       responses:
         "200":
           description: Event verified and handled or safely ignored
@@ -3226,6 +3316,19 @@ components:
         isManager: { type: boolean }
         isKitchen: { type: boolean }
       required: [name, pin, isManager]
+    GuestPasswordInput:
+      type: object
+      properties:
+        password: { type: string, minLength: 8, maxLength: 100 }
+      required: [password]
+    StaffPinInput:
+      type: object
+      properties:
+        pin: { type: string, pattern: "^[0-9]{4,8}$" }
+      required: [pin]
+    StripeWebhookEvent:
+      type: object
+      additionalProperties: true
     ActiveInput:
       type: object
       properties:

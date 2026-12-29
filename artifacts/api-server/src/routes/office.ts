@@ -3,11 +3,12 @@ import { createHash, randomBytes, randomInt } from "node:crypto";
 import { isIP } from "node:net";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type RequestHandler } from "express";
-import { NodeHeartbeatBody, OfficeSignInBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveBannerBody, SaveBrandBody, SaveFloorPlanBody, SaveNodeMacAddressBody, SaveStoreSettingsBody } from "@workspace/api-zod";
-import { db, posBanners, posFloors, posNodes, posOrders, posTables, type PosFloorElement, posSettings, posStores } from "@workspace/db";
+import { NodeHeartbeatBody, OfficeSignInBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, ResetStaffPinBody, SaveBannerBody, SaveBrandBody, SaveFloorPlanBody, SaveNodeMacAddressBody, SaveStoreSettingsBody } from "@workspace/api-zod";
+import { db, posBanners, posFloors, posNodes, posOrders, posStaff, posTables, type PosFloorElement, posSettings, posStores } from "@workspace/db";
 import { defaultArea, problem, SETTINGS, type Locals } from "@workspace/db/store-settings";
 import { adminSignIn, audit, credentialHash, isAdmin, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
 import { activeStatuses, storeTaxBps } from "../lib/orders";
+import { resetStaffPin } from "../lib/credentials";
 import { ensureFloors } from "../lib/floors";
 import { bannerOf, currentStore, lookOf, type Look } from "../lib/banner";
 import { bannerDefinedServiceAreas, effectiveServiceAreas, enabledQuickOrderTypes } from "../lib/service-areas";
@@ -283,6 +284,29 @@ router.post("/office/stores/:storeId/settings", async (req, res): Promise<void> 
   }
   await audit(String(res.locals.actor), "store-settings", store.id, name);
   res.json({ message: `${name} settings saved.` });
+});
+
+router.get("/office/stores/:storeId/staff", async (req, res): Promise<void> => {
+  const store = await findStore(String(req.params.storeId));
+  if (!store.isCurrent) throw new Refusal("Staff records are available only for the current store.", 409);
+  const staff = await db.select({
+    id: posStaff.id,
+    name: posStaff.name,
+    isManager: posStaff.isManager,
+    isKitchen: posStaff.isKitchen,
+    active: posStaff.active,
+  }).from(posStaff).orderBy(asc(posStaff.name));
+  res.json(staff);
+});
+
+router.put("/office/stores/:storeId/staff/:staffId/pin", async (req, res): Promise<void> => {
+  const { pin } = valid(ResetStaffPinBody.safeParse(req.body));
+  const store = await findStore(String(req.params.storeId));
+  if (!store.isCurrent) throw new Refusal("Staff records are available only for the current store.", 409);
+  const staffId = String(req.params.staffId);
+  await resetStaffPin(staffId, pin);
+  await audit(String(res.locals.actor), "staff-pin-reset", staffId);
+  res.json({ message: "Staff PIN updated." });
 });
 
 router.post("/office/stores/:storeId/nodes", async (req, res): Promise<void> => {

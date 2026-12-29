@@ -10,6 +10,7 @@ import {
   PreviewReportBody,
   RunEndOfDayBody,
   SetDeviceActiveBody,
+  ResetStaffPinBody,
   SetStaffActiveBody,
   UpdateSettingsBody,
 } from "@workspace/api-zod";
@@ -17,6 +18,7 @@ import { db, posDevices, posPayments, posOrderItems, posOrders, posPrintJobs, po
 import { audit, credentialHash, openShift, randomUUID, Refusal, requireKitchen, requireManagerCode, requireStaff, staffOf } from "../lib/auth";
 import { buildReport, closeShift, lastSettlement, saveReport } from "../lib/reports";
 import { releasePending } from "../lib/stripe";
+import { resetStaffPin } from "../lib/credentials";
 import { currentBanner } from "../lib/banner";
 import { activeStatuses, loadOrder, settle, storeTaxBps } from "../lib/orders";
 import { capturePayment, failure, intentOf, testStripe } from "../lib/stripe";
@@ -379,6 +381,14 @@ router.post("/admin/staff/:staffId/active", async (req, res): Promise<void> => {
   await db.update(posStaff).set({ active }).where(eq(posStaff.id, id));
   await audit(staffOf(res).id, active ? "staff-on" : "staff-off", id);
   res.json({ message: "Saved." });
+});
+
+router.put("/admin/staff/:staffId/pin", async (req, res): Promise<void> => {
+  const { pin } = valid(ResetStaffPinBody.safeParse(req.body));
+  const staffId = String(req.params.staffId);
+  await resetStaffPin(staffId, pin);
+  await audit(staffOf(res).id, "staff-pin-reset", staffId);
+  res.json({ message: "Staff PIN updated." });
 });
 
 router.post("/admin/settings", async (req, res): Promise<void> => {

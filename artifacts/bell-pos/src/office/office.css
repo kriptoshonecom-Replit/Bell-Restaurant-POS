@@ -90,6 +90,13 @@
 .bo-step button:disabled { opacity: .35; }
 .bo-step output { min-width: 62px; text-align: center; }
 .bo-panel { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 14px; }
+.bo-staff-list { padding: 0 18px; }
+.bo-staff-row { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid hsl(var(--border)); }
+.bo-staff-row:last-child { border-bottom: 0; }
+.bo-staff-row > div { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
+.bo-staff-row span, .bo-staff-note p { color: hsl(var(--muted-foreground)); font-size: 13px; }
+.bo-staff-note { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px; }
+@media (max-width: 600px) { .bo-staff-note, .bo-staff-row { align-items: stretch; flex-direction: column; } .bo-staff-row .bo-btn { align-self: flex-start; } }
 
 /* ---------- Navigator ---------- */
 .bo-tools { display: flex; align-items: center; gap: 10px; }

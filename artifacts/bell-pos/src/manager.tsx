@@ -2,7 +2,7 @@ import { FormEvent, useState } from 'react';
 import { BookOpen, Contact, Globe, ChefHat, X } from 'lucide-react';
 import {
   getGetPosBootstrapQueryKey,
-  useCreateDevice, useCreateStaff, useGetAdminOverview, useSetDeviceActive, useSetStaffActive, useTestDevice, useUpdateSettings,
+  useCreateDevice, useCreateStaff, useGetAdminOverview, useResetStaffPin, useSetDeviceActive, useSetStaffActive, useTestDevice, useUpdateSettings,
 } from '@workspace/api-client-react';
 import type { DeviceInputKind } from '@workspace/api-client-react';
 import type { ReportData } from '@workspace/db/report';
@@ -10,6 +10,7 @@ import { ReportsPanel } from '@/reports';
 import { TipsPanel } from '@/tips';
 import { CustomizationPanel } from '@/customization';
 import { ClosedChecksPanel } from '@/closed-checks';
+import { StaffPinResetDialog, type ResettableStaff } from '@/staff-pin-reset';
 import { errorText, useKept } from '@/session';
 
 const kinds: Record<DeviceInputKind, string> = {
@@ -33,8 +34,11 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
   const createDevice = useCreateDevice();
   const deviceActive = useSetDeviceActive();
   const testDevice = useTestDevice();
+  const resetPin = useResetStaffPin();
   const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'devices' | 'staff' | 'store' | 'brand' | 'terminal'>('managerTab', 'reports');
   const [message, setMessage] = useState('');
+  const [resetStaff, setResetStaff] = useState<ResettableStaff | null>(null);
+  const [resetPinError, setResetPinError] = useState('');
   const [staff, setStaff] = useState({ name: '', pin: '', card: '', isManager: false, isKitchen: false });
   const [device, setDevice] = useState({ kind: 'receipt_printer' as DeviceInputKind, name: '', station: '', address: '' });
   const [tax, setTax] = useState('');
@@ -106,6 +110,7 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
       {data && tab === 'staff' && <>
         {data.staff.map((person) => <div className="manager-row" key={person.id}>
           <div><strong>{person.name}</strong><span>{person.isManager ? 'Manager' : person.isKitchen ? 'Kitchen Expediter' : 'Staff'}{!person.active && ' · off'}</span></div>
+          <button className="button small" type="button" data-testid={`reset-staff-pin-${person.id}`} onClick={() => { setResetPinError(''); setResetStaff(person); }}>Reset PIN</button>
           <button className="button small" onClick={() => staffActive.mutate({ staffId: person.id, data: { active: !person.active } }, handlers)}>{person.active ? 'Turn off' : 'Turn on'}</button>
         </div>)}
         <form className="manager-form" onSubmit={addStaff}>
@@ -133,6 +138,19 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
         <label className="field-label">Terminal name<input className="field-input" aria-label="Terminal name" placeholder="Example: Patio register" required maxLength={40} readOnly={paired} value={paired ? terminal.name : terminalName} onChange={(event) => setTerminalName(event.target.value)} /></label>
         {paired ? <div className="dialog-copy">This unit is paired. Ask your Bell administrator to rename it.</div> : <button className="button primary">Save terminal name</button>}
       </form>}
+      {resetStaff && <StaffPinResetDialog
+        staff={resetStaff}
+        busy={resetPin.isPending}
+        error={resetPinError}
+        onClose={() => setResetStaff(null)}
+        onReset={(pin) => resetPin.mutate(
+          { staffId: resetStaff.id, data: { pin } },
+          {
+            onSuccess: (result) => { setResetStaff(null); setResetPinError(''); setMessage(result.message); void overview.refetch(); },
+            onError: (error) => setResetPinError(errorText(error)),
+          },
+        )}
+      />}
     </section>
   </div>;
 }

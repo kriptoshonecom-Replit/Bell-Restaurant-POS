@@ -1473,6 +1473,21 @@ export interface StaffInput {
   isKitchen?: boolean;
 }
 
+export interface GuestPasswordInput {
+  /**
+     * @minLength 8
+     * @maxLength 100
+     */
+  password: string;
+}
+
+export interface StaffPinInput {
+  /** @pattern ^[0-9]{4,8}$ */
+  pin: string;
+}
+
+export interface StripeWebhookEvent { [key: string]: unknown }
+
 export interface ActiveInput {
   active: boolean;
 }
@@ -1547,5 +1562,9 @@ export type LookupGuestParams = {
 
 export type ListGuestsParams = {
   search?: string;
+};
+
+export type ReceiveStripeWebhook200 = {
+  received?: true;
 };
 

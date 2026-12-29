@@ -1229,6 +1229,25 @@ export const SetStaffActiveResponse = zod.object({
 
 
 /**
+ * @summary Reset an employee PIN
+ */
+export const ResetStaffPinParams = zod.object({
+  "staffId": zod.coerce.string()
+})
+
+export const resetStaffPinBodyPinRegExp = new RegExp('^[0-9]{4,8}$');
+
+
+export const ResetStaffPinBody = zod.object({
+  "pin": zod.string().regex(resetStaffPinBodyPinRegExp)
+})
+
+export const ResetStaffPinResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
  * @summary updateSettings
  */
 export const updateSettingsBodyTaxRateBpsMin = 0;
@@ -1604,6 +1623,43 @@ export const SaveStoreSettingsBody = zod.object({
 })
 
 export const SaveStoreSettingsResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary List staff for the current store
+ */
+export const GetOfficeStoreStaffParams = zod.object({
+  "storeId": zod.coerce.string()
+})
+
+export const GetOfficeStoreStaffResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "isManager": zod.boolean(),
+  "isKitchen": zod.boolean(),
+  "active": zod.boolean()
+})
+export const GetOfficeStoreStaffResponse = zod.array(GetOfficeStoreStaffResponseItem)
+
+
+/**
+ * @summary Reset a current-store employee PIN
+ */
+export const ResetOfficeStaffPinParams = zod.object({
+  "storeId": zod.coerce.string(),
+  "staffId": zod.coerce.string()
+})
+
+export const resetOfficeStaffPinBodyPinRegExp = new RegExp('^[0-9]{4,8}$');
+
+
+export const ResetOfficeStaffPinBody = zod.object({
+  "pin": zod.string().regex(resetOfficeStaffPinBodyPinRegExp)
+})
+
+export const ResetOfficeStaffPinResponse = zod.object({
   "message": zod.string()
 })
 
@@ -2436,6 +2492,27 @@ export const DeleteGuestResponse = zod.object({
 
 
 /**
+ * @summary Set or reset a guest's WEB password
+ */
+export const ResetGuestPasswordParams = zod.object({
+  "guestId": zod.coerce.string()
+})
+
+export const resetGuestPasswordBodyPasswordMin = 8;
+export const resetGuestPasswordBodyPasswordMax = 100;
+
+
+
+export const ResetGuestPasswordBody = zod.object({
+  "password": zod.string().min(resetGuestPasswordBodyPasswordMin).max(resetGuestPasswordBodyPasswordMax)
+})
+
+export const ResetGuestPasswordResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
  * @summary getWebSettings
  */
 export const getWebSettingsResponseHeadlineMax = 80;
@@ -2517,6 +2594,21 @@ export const GetWebStoreResponse = zod.object({
 }))
 }))
 }))
+})
+
+
+/**
+ * Accepts signed Stripe test-mode events; successful WEB PaymentIntents are matched to their pending orders.
+ * @summary Reconcile test-mode WEB card payments
+ */
+export const ReceiveStripeWebhookHeader = zod.object({
+  "Stripe-Signature": zod.string()
+})
+
+export const ReceiveStripeWebhookBody = zod.record(zod.string(), zod.unknown())
+
+export const ReceiveStripeWebhookResponse = zod.object({
+  "received": zod.literal(true).optional()
 })
 
 

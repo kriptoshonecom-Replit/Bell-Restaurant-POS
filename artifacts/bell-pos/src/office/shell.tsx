@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Check,
   Contact,
+  Users,
   ChevronRight,
   ChevronsUpDown,
   Building2,
@@ -18,7 +19,7 @@ import {
 } from "lucide-react";
 import type { NodeType, OfficeBanner, OfficeStore } from "@workspace/api-client-react";
 
-export type Page = "Navigator" | "BannerSettings" | "BannerMenus" | "StoreSettings" | "NodeSetup" | "FloorPlans" | "Guests";
+export type Page = "Navigator" | "BannerSettings" | "BannerMenus" | "StoreSettings" | "NodeSetup" | "FloorPlans" | "Guests" | "Staff";
 export type Go = (page: Page, storeId: string, nodeId?: string) => void;
 export const TYPE_LABEL: Record<NodeType, string> = { terminal: "POS terminal", kiosk: "Kiosk", boh: "Back-of-house computer", kds: "Kitchen display" };
 
@@ -37,6 +38,7 @@ const NAV: { page: Page; label: string; icon: LucideIcon }[] = [
   { page: "NodeSetup", label: "Node setup", icon: MonitorCog },
   { page: "FloorPlans", label: "Floor design", icon: PencilRuler },
   { page: "Guests", label: "Guest CRM", icon: Contact },
+  { page: "Staff", label: "Staff", icon: Users },
 ];
 
 type ShellProps = {
@@ -117,7 +119,7 @@ export function Shell({ page, banners, banner, store, go: move, onSignOut, child
           <nav className="bo-crumbs" aria-label="Location">
             <span>{banner.name}</span>
             <ChevronRight size={14} />
-            <span aria-current="page">{page === "BannerSettings" ? "Banner settings" : page === "BannerMenus" ? "Banner menus" : store.name}{page === "StoreSettings" ? " · Settings" : page === "NodeSetup" ? " · New node" : page === "FloorPlans" ? " · Floor design" : page === "Guests" ? " · Guests" : ""}</span>
+            <span aria-current="page">{page === "BannerSettings" ? "Banner settings" : page === "BannerMenus" ? "Banner menus" : store.name}{page === "StoreSettings" ? " · Settings" : page === "NodeSetup" ? " · New node" : page === "FloorPlans" ? " · Floor design" : page === "Guests" ? " · Guests" : page === "Staff" ? " · Staff" : ""}</span>
           </nav>
           {store.current && !page.startsWith("Banner") && <span className="bo-sample">This Bell's store</span>}
         </div>

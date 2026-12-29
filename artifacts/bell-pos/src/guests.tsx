@@ -1,7 +1,7 @@
 // Guest records: a searchable table, with a pop-up to change one.
 import { FormEvent, useState } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
-import { getGetGuestQueryKey, getListGuestsQueryKey, useDeleteGuest, useGetGuest, useListGuests, useUpdateGuest, type GuestDetail } from '@workspace/api-client-react';
+import { getGetGuestQueryKey, getListGuestsQueryKey, useDeleteGuest, useGetGuest, useListGuests, useResetGuestPassword, useUpdateGuest, type GuestDetail } from '@workspace/api-client-react';
 import { errorText } from '@/session';
 import { GuestHistory } from '@/quick-order';
 
@@ -47,8 +47,11 @@ export function GuestManager({ storeId, onBack }: { storeId?: string; onBack?: (
 function GuestDialog({ guest, request, onClose, onDone }: { guest: GuestDetail; request?: RequestInit; onClose: () => void; onDone: (message: string) => void }) {
   const update = useUpdateGuest({ request });
   const remove = useDeleteGuest({ request });
+  const resetPassword = useResetGuestPassword({ request });
   const [draft, setDraft] = useState({ name: guest.name, phone: guest.phone, email: guest.email, birthDate: guest.birthDate, notes: guest.notes });
   const [error, setError] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const handlers = { onSuccess: (result: { message: string }) => onDone(result.message), onError: (problem: unknown) => setError(errorText(problem)) };
   const submit = (event: FormEvent) => { event.preventDefault(); update.mutate({ guestId: guest.id, data: draft }, handlers); };
   const field = (key: keyof typeof draft, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
@@ -66,6 +69,23 @@ function GuestDialog({ guest, request, onClose, onDone }: { guest: GuestDetail; 
       </div>
       <label className="field-label">Notes<textarea className="field-input" data-testid="edit-guest-notes" maxLength={500} value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} /></label>
       <GuestHistory guest={{ ...guest, notes: '' }} />
+      <section className="credential-reset-section" aria-label="WEB password">
+        <h3>{guest.online ? 'Reset WEB password' : 'Set WEB password'}</h3>
+        <p className="dialog-copy">The new password replaces the current one and signs out any active WEB sessions.</p>
+        <label className="field-label">New password<input className="field-input" type="password" autoComplete="new-password" minLength={8} maxLength={100} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
+        <label className="field-label">Confirm new password<input className="field-input" type="password" autoComplete="new-password" minLength={8} maxLength={100} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>
+        <button type="button" className="button small" data-testid="button-reset-guest-password" disabled={resetPassword.isPending || newPassword.length < 8 || newPassword.length > 100} onClick={() => {
+          if (newPassword !== confirmPassword) {
+            setError('The passwords do not match.');
+            return;
+          }
+          setError('');
+          resetPassword.mutate({ guestId: guest.id, data: { password: newPassword } }, {
+            onSuccess: (result) => onDone(result.message),
+            onError: (problem) => setError(errorText(problem)),
+          });
+        }}>{resetPassword.isPending ? 'Saving…' : guest.online ? 'Reset password' : 'Set password'}</button>
+      </section>
       <div className="dialog-actions">
         <button type="button" className="button" data-testid="button-delete-guest" disabled={remove.isPending} onClick={() => { if (window.confirm(`Delete ${guest.name}? Their name is also removed from past orders.`)) remove.mutate({ guestId: guest.id }, handlers); }}>Delete guest</button>
         <button className="button primary" data-testid="button-update-guest" disabled={update.isPending}>Save</button>

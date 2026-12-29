@@ -1,10 +1,11 @@
 // Guest lookup for phone orders, and guest records for managers and the Bell administrator.
 import { and, asc, eq } from "drizzle-orm";
 import { Router, type IRouter, type RequestHandler } from "express";
-import { SavePhoneGuestBody, UpdateGuestBody } from "@workspace/api-zod";
+import { ResetGuestPasswordBody, SavePhoneGuestBody, UpdateGuestBody } from "@workspace/api-zod";
 import { db, posGuests, posOrders, posStores } from "@workspace/db";
 import { audit, isAdmin, randomUUID, Refusal, requireStaff, shiftOf, staffOf } from "../lib/auth";
 import { currentStore } from "../lib/banner";
+import { resetGuestWebPassword } from "../lib/credentials";
 import { cleanPhone, cleanProfile, guestDetail, guestDto, isVisit, ordersOf, storeGuest } from "../lib/guests";
 
 const router: IRouter = Router();
@@ -100,6 +101,14 @@ router.put("/admin/guests/:guestId", async (req, res): Promise<void> => {
   await db.update(posGuests).set({ ...profile, notes: body.notes.trim() }).where(eq(posGuests.id, guest.id)).catch(taken);
   await audit(res.locals.actor, "guest-edit", guest.id, profile.name);
   res.json({ message: `${profile.name} saved.` });
+});
+
+router.put("/admin/guests/:guestId/password", async (req, res): Promise<void> => {
+  const body = valid(ResetGuestPasswordBody.safeParse(req.body));
+  const guest = await storeGuest(String(req.params.guestId), res.locals.storeId);
+  await resetGuestWebPassword(guest.id, res.locals.storeId, body.password);
+  await audit(res.locals.actor, "guest-password-reset", guest.id);
+  res.json({ message: "WEB password updated." });
 });
 
 // Removes the record and the guest's name from past orders; the sales themselves stay.

@@ -383,6 +383,8 @@ export const posGuests = pgTable("pos_guests", {
   notes: text("notes").notNull().default(""),
   // Set only for a guest with an online profile.
   passwordHash: text("password_hash"),
+  // Incremented on password reset to revoke every previously issued WEB session.
+  webSessionVersion: integer("web_session_version").notNull().default(0),
   // Stripe owns the actual card data; Bell stores only the Stripe customer reference.
   stripeCustomerId: text("stripe_customer_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

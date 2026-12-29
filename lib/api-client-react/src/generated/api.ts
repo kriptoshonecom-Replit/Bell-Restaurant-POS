@@ -48,6 +48,7 @@ import type {
   GuestInput,
   GuestList,
   GuestLookup,
+  GuestPasswordInput,
   HealthStatus,
   HeartbeatInput,
   ItemHoldInput,
@@ -78,6 +79,7 @@ import type {
   PosOrderItem,
   ProductGroupInput,
   QuickOrderInput,
+  ReceiveStripeWebhook200,
   Report,
   ReportRequest,
   ReportSummary,
@@ -88,7 +90,10 @@ import type {
   SettingsInput,
   Shift,
   StaffInput,
+  StaffPinInput,
+  StaffRecord,
   StoreSettings,
+  StripeWebhookEvent,
   TableGroupInput,
   TableOrderSnapshot,
   TakeOverInput,
@@ -3444,6 +3449,79 @@ export const useSetStaffActive = <TError = ErrorType<ApiError>,
       return useMutation(getSetStaffActiveMutationOptions(options), queryClient);
     }
 
+export const getResetStaffPinUrl = (staffId: string,) => {
+
+
+
+
+  return `/api/admin/staff/${staffId}/pin`
+}
+
+/**
+ * @summary Reset an employee PIN
+ */
+export const resetStaffPin = async (staffId: string,
+    staffPinInput: StaffPinInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getResetStaffPinUrl(staffId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(staffPinInput)
+  }
+);}
+
+
+
+
+
+export const getResetStaffPinMutationKey = () => ['resetStaffPin'] as const;
+
+export const getResetStaffPinMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetStaffPin>>, TError,ResetStaffPinMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetStaffPin>>, TError,ResetStaffPinMutationVariables, TContext> => {
+
+const mutationKey = getResetStaffPinMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetStaffPin>>, ResetStaffPinMutationVariables> = (props) => {
+          const {staffId,data} = props ?? {};
+
+          return  resetStaffPin(staffId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetStaffPinMutationResult = NonNullable<Awaited<ReturnType<typeof resetStaffPin>>>
+    export type ResetStaffPinMutationBody = BodyType<StaffPinInput>
+    export type ResetStaffPinMutationError = ErrorType<ApiError>
+    export type ResetStaffPinMutationVariables = {staffId: string;data: BodyType<StaffPinInput>}
+
+    /** @summary Reset an employee PIN */
+export const useResetStaffPin = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetStaffPin>>, TError,ResetStaffPinMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetStaffPin>>,
+        TError,
+        ResetStaffPinMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetStaffPinMutationOptions(options), queryClient);
+    }
+
 export const getUpdateSettingsUrl = () => {
 
 
@@ -4975,6 +5053,182 @@ export const useSaveStoreSettings = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getSaveStoreSettingsMutationOptions(options), queryClient);
+    }
+
+export const getGetOfficeStoreStaffUrl = (storeId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/staff`
+}
+
+/**
+ * @summary List staff for the current store
+ */
+export const getOfficeStoreStaff = async (storeId: string, options?: Parameters<typeof customFetch>[1]): Promise<StaffRecord[]> => {
+
+  return customFetch<StaffRecord[]>(getGetOfficeStoreStaffUrl(storeId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOfficeStoreStaffQueryKey = (storeId: string,) => {
+    return [
+    `/api/office/stores/${storeId}/staff`
+    ] as const;
+    }
+
+
+export const getGetOfficeStoreStaffQueryOptions = <TData = Awaited<ReturnType<typeof getOfficeStoreStaff>>, TError = ErrorType<ApiError>>(storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficeStoreStaff>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOfficeStoreStaffQueryKey(storeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOfficeStoreStaff>>> = ({ signal }) => getOfficeStoreStaff(storeId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: storeId !== null && storeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOfficeStoreStaff>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOfficeStoreStaffQueryResult = NonNullable<Awaited<ReturnType<typeof getOfficeStoreStaff>>>
+export type GetOfficeStoreStaffQueryError = ErrorType<ApiError>
+
+
+/** @summary List staff for the current store */
+export function useGetOfficeStoreStaff<TData = Awaited<ReturnType<typeof getOfficeStoreStaff>>, TError = ErrorType<ApiError>>(
+ storeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficeStoreStaff>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOfficeStoreStaff>>,
+          TError,
+          Awaited<ReturnType<typeof getOfficeStoreStaff>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List staff for the current store */
+export function useGetOfficeStoreStaff<TData = Awaited<ReturnType<typeof getOfficeStoreStaff>>, TError = ErrorType<ApiError>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficeStoreStaff>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOfficeStoreStaff>>,
+          TError,
+          Awaited<ReturnType<typeof getOfficeStoreStaff>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List staff for the current store */
+export function useGetOfficeStoreStaff<TData = Awaited<ReturnType<typeof getOfficeStoreStaff>>, TError = ErrorType<ApiError>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficeStoreStaff>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List staff for the current store */
+export function useGetOfficeStoreStaff<TData = Awaited<ReturnType<typeof getOfficeStoreStaff>>, TError = ErrorType<ApiError>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficeStoreStaff>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOfficeStoreStaffQueryOptions(storeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getResetOfficeStaffPinUrl = (storeId: string,
+    staffId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/staff/${staffId}/pin`
+}
+
+/**
+ * @summary Reset a current-store employee PIN
+ */
+export const resetOfficeStaffPin = async (storeId: string,
+    staffId: string,
+    staffPinInput: StaffPinInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getResetOfficeStaffPinUrl(storeId,staffId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(staffPinInput)
+  }
+);}
+
+
+
+
+
+export const getResetOfficeStaffPinMutationKey = () => ['resetOfficeStaffPin'] as const;
+
+export const getResetOfficeStaffPinMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetOfficeStaffPin>>, TError,ResetOfficeStaffPinMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetOfficeStaffPin>>, TError,ResetOfficeStaffPinMutationVariables, TContext> => {
+
+const mutationKey = getResetOfficeStaffPinMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetOfficeStaffPin>>, ResetOfficeStaffPinMutationVariables> = (props) => {
+          const {storeId,staffId,data} = props ?? {};
+
+          return  resetOfficeStaffPin(storeId,staffId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetOfficeStaffPinMutationResult = NonNullable<Awaited<ReturnType<typeof resetOfficeStaffPin>>>
+    export type ResetOfficeStaffPinMutationBody = BodyType<StaffPinInput>
+    export type ResetOfficeStaffPinMutationError = ErrorType<ApiError>
+    export type ResetOfficeStaffPinMutationVariables = {storeId: string;staffId: string;data: BodyType<StaffPinInput>}
+
+    /** @summary Reset a current-store employee PIN */
+export const useResetOfficeStaffPin = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetOfficeStaffPin>>, TError,ResetOfficeStaffPinMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetOfficeStaffPin>>,
+        TError,
+        ResetOfficeStaffPinMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetOfficeStaffPinMutationOptions(options), queryClient);
     }
 
 export const getRegisterNodeUrl = (storeId: string,) => {
@@ -7233,6 +7487,79 @@ export const useDeleteGuest = <TError = ErrorType<ApiError>,
       return useMutation(getDeleteGuestMutationOptions(options), queryClient);
     }
 
+export const getResetGuestPasswordUrl = (guestId: string,) => {
+
+
+
+
+  return `/api/admin/guests/${guestId}/password`
+}
+
+/**
+ * @summary Set or reset a guest's WEB password
+ */
+export const resetGuestPassword = async (guestId: string,
+    guestPasswordInput: GuestPasswordInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getResetGuestPasswordUrl(guestId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(guestPasswordInput)
+  }
+);}
+
+
+
+
+
+export const getResetGuestPasswordMutationKey = () => ['resetGuestPassword'] as const;
+
+export const getResetGuestPasswordMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetGuestPassword>>, TError,ResetGuestPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetGuestPassword>>, TError,ResetGuestPasswordMutationVariables, TContext> => {
+
+const mutationKey = getResetGuestPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetGuestPassword>>, ResetGuestPasswordMutationVariables> = (props) => {
+          const {guestId,data} = props ?? {};
+
+          return  resetGuestPassword(guestId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetGuestPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof resetGuestPassword>>>
+    export type ResetGuestPasswordMutationBody = BodyType<GuestPasswordInput>
+    export type ResetGuestPasswordMutationError = ErrorType<ApiError>
+    export type ResetGuestPasswordMutationVariables = {guestId: string;data: BodyType<GuestPasswordInput>}
+
+    /** @summary Set or reset a guest's WEB password */
+export const useResetGuestPassword = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetGuestPassword>>, TError,ResetGuestPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetGuestPassword>>,
+        TError,
+        ResetGuestPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetGuestPasswordMutationOptions(options), queryClient);
+    }
+
 export const getGetWebSettingsUrl = () => {
 
 
@@ -7506,6 +7833,82 @@ export function useGetWebStore<TData = Awaited<ReturnType<typeof getWebStore>>, 
 
 
 
+
+export const getReceiveStripeWebhookUrl = () => {
+
+
+
+
+  return `/api/webhooks/stripe`
+}
+
+/**
+ * Accepts signed Stripe test-mode events; successful WEB PaymentIntents are matched to their pending orders.
+ * @summary Reconcile test-mode WEB card payments
+ */
+export const receiveStripeWebhook = async (stripeWebhookEvent: StripeWebhookEvent, options?: Parameters<typeof customFetch>[1]): Promise<ReceiveStripeWebhook200> => {
+
+  return customFetch<ReceiveStripeWebhook200>(getReceiveStripeWebhookUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(stripeWebhookEvent)
+  }
+);}
+
+
+
+
+
+export const getReceiveStripeWebhookMutationKey = () => ['receiveStripeWebhook'] as const;
+
+export const getReceiveStripeWebhookMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveStripeWebhook>>, TError,ReceiveStripeWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof receiveStripeWebhook>>, TError,ReceiveStripeWebhookMutationVariables, TContext> => {
+
+const mutationKey = getReceiveStripeWebhookMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof receiveStripeWebhook>>, ReceiveStripeWebhookMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  receiveStripeWebhook(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReceiveStripeWebhookMutationResult = NonNullable<Awaited<ReturnType<typeof receiveStripeWebhook>>>
+    export type ReceiveStripeWebhookMutationBody = BodyType<StripeWebhookEvent>
+    export type ReceiveStripeWebhookMutationError = ErrorType<ApiError>
+    export type ReceiveStripeWebhookMutationVariables = {data: BodyType<StripeWebhookEvent>}
+
+    /**
+ * Accepts signed Stripe test-mode events; successful WEB PaymentIntents are matched to their pending orders.
+ * @summary Reconcile test-mode WEB card payments
+ */
+export const useReceiveStripeWebhook = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveStripeWebhook>>, TError,ReceiveStripeWebhookMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof receiveStripeWebhook>>,
+        TError,
+        ReceiveStripeWebhookMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReceiveStripeWebhookMutationOptions(options), queryClient);
+    }
 
 export const getRegisterWebGuestUrl = () => {
 

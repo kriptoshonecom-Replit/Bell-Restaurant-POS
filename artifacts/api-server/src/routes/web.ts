@@ -1,5 +1,5 @@
 // The online ordering page: its settings, guest profiles and the orders guests place.
-import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type RequestHandler } from "express";
@@ -30,6 +30,7 @@ import {
 import { db, posGuests, posOrderItems, posOrders, posPayments, posStores } from "@workspace/db";
 import { audit, randomUUID, Refusal, requireStaff, signValue, staffOf } from "../lib/auth";
 import { currentStore } from "../lib/banner";
+import { hashWebPassword } from "../lib/credentials";
 import { cleanPhone, cleanProfile, ordersOf, type Guest } from "../lib/guests";
 import {
   cancelWebCardCheckout,
@@ -132,19 +133,25 @@ router.get("/web/store", async (_req, res): Promise<void> => {
 });
 
 const tokenFor = (guest: Guest) => {
-  const payload = `${guest.id}.${Date.now() + SESSION_MS}`;
+  const payload = `${guest.id}.${Date.now() + SESSION_MS}.${guest.webSessionVersion}`;
   return `${payload}.${signValue(`web:${payload}`)}`;
 };
 
 async function signedInGuest(req: Request, requirePublished = true): Promise<Guest> {
   const store = await currentStore();
   if (requirePublished && !store.web.published) throw new Refusal("Online ordering is not open.", 404);
-  const [id, expires, signature] = (req.headers.authorization?.replace(/^Bearer /, "") ?? "").split(".");
-  const expected = Buffer.from(signValue(`web:${id}.${expires}`));
+  const parts = (req.headers.authorization?.replace(/^Bearer /, "") ?? "").split(".");
+  const legacy = parts.length === 3;
+  const [id, expires, version, signature] = legacy
+    ? [parts[0], parts[1], "0", parts[2]]
+    : [parts[0], parts[1], parts[2], parts[3]];
+  const payload = legacy ? `${id}.${expires}` : `${id}.${expires}.${version}`;
+  const expected = Buffer.from(signValue(`web:${payload}`));
   const given = Buffer.from(signature ?? "");
-  const ok = given.length === expected.length && timingSafeEqual(given, expected) && Number(expires) > Date.now();
-  const [guest] = ok ? await db.select().from(posGuests).where(and(eq(posGuests.id, id), eq(posGuests.storeId, store.id), isNotNull(posGuests.passwordHash))) : [];
-  if (!guest) throw new Refusal("Sign in again.", 401);
+  const signed = (legacy || parts.length === 4) && given.length === expected.length && timingSafeEqual(given, expected) && Number(expires) > Date.now();
+  const [guest] = signed ? await db.select().from(posGuests).where(and(eq(posGuests.id, id), eq(posGuests.storeId, store.id), isNotNull(posGuests.passwordHash))) : [];
+  const versionMatches = guest && (legacy ? guest.webSessionVersion === 0 : Number(version) === guest.webSessionVersion);
+  if (!guest || !versionMatches) throw new Refusal("Sign in again.", 401);
   return guest;
 }
 
@@ -158,8 +165,7 @@ router.post("/web/register", async (req, res): Promise<void> => {
   const profile = cleanProfile(body);
   if (!profile.email) throw new Refusal("Enter your email address.", 400);
   if (await profileWith(store.id, profile.phone)) throw new Refusal("There is already a profile with that phone number. Sign in instead.");
-  const salt = randomBytes(16).toString("base64url");
-  const passwordHash = `${salt}.${(await hashWith(body.password, salt, 32)).toString("base64url")}`;
+  const passwordHash = await hashWebPassword(body.password);
   // Always a new record: the number is not verified, so records staff made stay private.
   const [guest] = await db.insert(posGuests).values({ id: `guest-${randomUUID()}`, storeId: store.id, ...profile, passwordHash }).onConflictDoNothing().returning();
   if (!guest) throw new Refusal("There is already a profile with that phone number. Sign in instead.");
