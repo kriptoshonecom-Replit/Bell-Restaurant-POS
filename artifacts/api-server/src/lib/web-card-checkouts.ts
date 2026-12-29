@@ -15,6 +15,7 @@ import { loadOrder, storeTaxBps } from "./orders";
 import { failure, testStripe } from "./stripe";
 import { storeMenu } from "./menu";
 import type { Guest } from "./guests";
+import { validateWebPaymentMethod } from "./web-saved-cards";
 
 type WebLineInput = {
   menuItemId: string;
@@ -105,6 +106,11 @@ async function orderForGuest(guest: Guest, orderId: string) {
 }
 
 function verifyIntent(intent: Stripe.PaymentIntent, orderId: string, guest: Guest, storeId: string, checkoutId: string | null, amountCents: number) {
+  const savedPaymentMethodId = intent.metadata.savedPaymentMethodId;
+  const customerId = typeof intent.customer === "string" ? intent.customer : intent.customer?.id ?? null;
+  const paymentMethodId = typeof intent.payment_method === "string"
+    ? intent.payment_method
+    : intent.payment_method?.id ?? null;
   if (
     intent.livemode ||
     intent.metadata.orderId !== orderId ||
@@ -113,7 +119,12 @@ function verifyIntent(intent: Stripe.PaymentIntent, orderId: string, guest: Gues
     intent.metadata.source !== "web" ||
     intent.metadata.checkoutId !== checkoutId ||
     intent.amount !== amountCents ||
-    intent.currency.toLowerCase() !== currency
+    intent.currency.toLowerCase() !== currency ||
+    (savedPaymentMethodId && (
+      paymentMethodId !== savedPaymentMethodId ||
+      !intent.metadata.customerId ||
+      customerId !== intent.metadata.customerId
+    ))
   ) {
     throw new Refusal("The card payment does not match this order. Contact the store before retrying.", 409);
   }
@@ -236,6 +247,7 @@ async function checkoutFor(order: typeof posOrders.$inferSelect, guest: Guest, s
       currency: paymentCurrency,
       publishableKey,
       clientSecret: null,
+      paymentMethodId: null,
       status: "paid" as const,
     };
   }
@@ -248,6 +260,7 @@ async function checkoutFor(order: typeof posOrders.$inferSelect, guest: Guest, s
       currency: paymentCurrency,
       publishableKey,
       clientSecret: null,
+      paymentMethodId: null,
       status: "canceled" as const,
     };
   }
@@ -262,6 +275,7 @@ async function checkoutFor(order: typeof posOrders.$inferSelect, guest: Guest, s
       currency: paymentCurrency,
       publishableKey,
       clientSecret: null,
+      paymentMethodId: null,
       status: "paid" as const,
     };
   }
@@ -273,14 +287,21 @@ async function checkoutFor(order: typeof posOrders.$inferSelect, guest: Guest, s
     currency: paymentCurrency,
     publishableKey,
     clientSecret: intent?.client_secret ?? null,
+    paymentMethodId: intent?.metadata.savedPaymentMethodId || null,
     status: intent ? checkoutStatus(intent) : "ready" as const,
   };
 }
 
-export async function createWebCardCheckout(guest: Guest, input: { checkoutId: string; items: WebLineInput[] }) {
+export async function createWebCardCheckout(
+  guest: Guest,
+  input: { checkoutId: string; items: WebLineInput[]; paymentMethodId?: string },
+) {
   const { stripe } = stripeConfig();
   const store = await currentStore();
   if (!store.web.published) throw new Refusal("Online ordering is not open.", 404);
+  const customerId = input.paymentMethodId
+    ? await validateWebPaymentMethod(guest, stripe, input.paymentMethodId)
+    : null;
   const drafts = await webOrderLineDrafts(input.items);
   const taxRateBps = await storeTaxBps();
   const orderId = `order-${randomUUID()}`;
@@ -324,6 +345,14 @@ export async function createWebCardCheckout(guest: Guest, input: { checkoutId: s
     return created;
   });
 
+  if (order.pendingIntentId) {
+    const intent = await intentFor(order, guest, store.id, stripe);
+    const existingSavedPaymentMethodId = intent?.metadata.savedPaymentMethodId || null;
+    if (existingSavedPaymentMethodId !== (input.paymentMethodId ?? null)) {
+      throw new Refusal("This checkout already uses another payment choice. Cancel it and start a new checkout.", 409);
+    }
+  }
+
   if (order.status === paymentPendingStatus && !order.pendingIntentId) {
     const { dto } = await loadOrder(order.id);
     if (dto.totalCents < 50) throw new Refusal("Online card payments must be at least $0.50.", 409);
@@ -333,12 +362,17 @@ export async function createWebCardCheckout(guest: Guest, input: { checkoutId: s
         currency,
         allowed_payment_method_types: ["card"],
         capture_method: "automatic",
+        ...(input.paymentMethodId && customerId
+          ? { customer: customerId, payment_method: input.paymentMethodId }
+          : {}),
         metadata: {
           orderId: order.id,
           guestId: guest.id,
           storeId: store.id,
           source: "web",
           checkoutId: input.checkoutId,
+          savedPaymentMethodId: input.paymentMethodId ?? "",
+          customerId: customerId ?? "",
         },
       }, { idempotencyKey: `bell-web-${guest.id}-${order.id}` });
       await db.update(posOrders).set({ pendingIntentId: intent.id }).where(and(

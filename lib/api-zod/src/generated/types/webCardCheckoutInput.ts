@@ -14,4 +14,5 @@ export interface WebCardCheckoutInput {
      * @maxItems 30
      */
   items: WebOrderLine[];
+  paymentMethodId?: string;
 }

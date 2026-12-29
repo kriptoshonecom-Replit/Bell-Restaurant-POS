@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { WebPastOrder } from './webPastOrder';
+import type { WebPaymentActivity } from './webPaymentActivity';
 
 export interface WebAccount {
   name: string;
@@ -13,4 +14,5 @@ export interface WebAccount {
   email: string;
   birthDate: string;
   orders: WebPastOrder[];
+  payments: WebPaymentActivity[];
 }

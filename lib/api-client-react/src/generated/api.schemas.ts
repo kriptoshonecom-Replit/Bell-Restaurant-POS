@@ -194,12 +194,55 @@ export interface WebPastOrder {
   pickupStatus: WebPastOrderPickupStatus;
 }
 
+export interface WebPaymentActivity {
+  number: string;
+  at: string;
+  amountCents: number;
+  tipCents: number;
+  method: string;
+  status: string;
+}
+
 export interface WebAccount {
   name: string;
   phone: string;
   email: string;
   birthDate: string;
   orders: WebPastOrder[];
+  payments: WebPaymentActivity[];
+}
+
+export interface WebSavedPaymentMethod {
+  id: string;
+  brand: string;
+  last4: string;
+  expMonth: number;
+  expYear: number;
+  isDefault: boolean;
+}
+
+export interface WebSavedPaymentMethods {
+  enabled: boolean;
+  /** @nullable */
+  defaultPaymentMethodId: string | null;
+  cards: WebSavedPaymentMethod[];
+}
+
+export interface WebCardSetupInput {
+  requestId: string;
+}
+
+export interface WebCardSetup {
+  clientSecret: string;
+  publishableKey: string;
+}
+
+export interface WebCardSetupConfirmInput {
+  setupIntentId: string;
+}
+
+export interface WebPaymentMethodInput {
+  paymentMethodId: string;
 }
 
 export interface WebOrderLine {
@@ -235,6 +278,7 @@ export interface WebCardCheckoutInput {
      * @maxItems 30
      */
   items: WebOrderLine[];
+  paymentMethodId?: string;
 }
 
 export type WebCardCheckoutStatus = typeof WebCardCheckoutStatus[keyof typeof WebCardCheckoutStatus];
@@ -256,6 +300,8 @@ export interface WebCardCheckout {
   publishableKey: string;
   /** @nullable */
   clientSecret: string | null;
+  /** @nullable */
+  paymentMethodId: string | null;
   status: WebCardCheckoutStatus;
 }
 

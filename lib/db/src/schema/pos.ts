@@ -383,8 +383,11 @@ export const posGuests = pgTable("pos_guests", {
   notes: text("notes").notNull().default(""),
   // Set only for a guest with an online profile.
   passwordHash: text("password_hash"),
+  // Stripe owns the actual card data; Bell stores only the Stripe customer reference.
+  stripeCustomerId: text("stripe_customer_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index("pos_guests_phone_idx").on(table.storeId, table.phone),
   uniqueIndex("pos_guests_web_phone_idx").on(table.storeId, table.phone).where(sql`password_hash is not null`),
+  uniqueIndex("pos_guests_stripe_customer_idx").on(table.stripeCustomerId),
 ]);

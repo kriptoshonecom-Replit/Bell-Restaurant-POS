@@ -68,6 +68,11 @@ test("WEB pickup progress is visible only to the signed-in order owner", async (
        values ($1, $2, $3, $4, 1, 1, 0, 'new')`,
       [itemId, orderId, menuItem.id, itemName],
     );
+    await pool.query(
+      `insert into pos_payments (id, order_id, provider, status, tender_type, amount_cents, tip_cents, message)
+       values ($1, $2, 'simulator', 'approved', 'card', 1234, 200, 'Privacy fixture')`,
+      [`payment-privacy-${orderMarker}`, orderId],
+    );
 
     const expected = [
       { pickupStatus: "received", status: "Received" },
@@ -97,6 +102,14 @@ test("WEB pickup progress is visible only to the signed-in order owner", async (
       assert.ok(ownOrder, `Owner did not receive the WEB order at ${expected[index].pickupStatus}`);
       assert.equal(ownOrder.pickupStatus, expected[index].pickupStatus);
       assert.equal(ownOrder.status, expected[index].status);
+      assert.deepEqual(ownProfile.payments[0], {
+        number: orderId.slice(-4).toUpperCase(),
+        at: ownProfile.payments[0].at,
+        amountCents: 1234,
+        tipCents: 200,
+        method: "Card",
+        status: "Paid",
+      });
 
       const otherProfile = await requestJson("/web/me", profiles[1].token);
       assert.equal(
@@ -104,6 +117,16 @@ test("WEB pickup progress is visible only to the signed-in order owner", async (
         false,
         `A different customer received the order or its ${expected[index].pickupStatus} state`,
       );
+      assert.equal(
+        otherProfile.payments.some((payment) => payment.number === orderId.slice(-4).toUpperCase()),
+        false,
+        "A different customer received another customer's payment history",
+      );
+
+      const ownCards = await requestJson("/web/me/payment-methods", owner.token);
+      const otherCards = await requestJson("/web/me/payment-methods", profiles[1].token);
+      assert.deepEqual(ownCards.cards, [], "A new guest unexpectedly has a saved card");
+      assert.deepEqual(otherCards.cards, [], "A different guest received saved cards");
     }
   } finally {
     try {

@@ -16,5 +16,7 @@ export interface WebCardCheckout {
   publishableKey: string;
   /** @nullable */
   clientSecret: string | null;
+  /** @nullable */
+  paymentMethodId: string | null;
   status: WebCardCheckoutStatus;
 }

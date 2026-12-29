@@ -2583,6 +2583,107 @@ export const GetWebGuestResponse = zod.object({
   "totalCents": zod.int(),
   "status": zod.string(),
   "pickupStatus": zod.enum(['received', 'preparing', 'ready', 'picked_up', 'payment_pending', 'complete', 'not_applicable'])
+})),
+  "payments": zod.array(zod.object({
+  "number": zod.string(),
+  "at": zod.string(),
+  "amountCents": zod.int(),
+  "tipCents": zod.int(),
+  "method": zod.string(),
+  "status": zod.string()
+}))
+})
+
+
+/**
+ * @summary getWebPaymentMethods
+ */
+export const GetWebPaymentMethodsResponse = zod.object({
+  "enabled": zod.boolean(),
+  "defaultPaymentMethodId": zod.string().nullable(),
+  "cards": zod.array(zod.object({
+  "id": zod.string(),
+  "brand": zod.string(),
+  "last4": zod.string(),
+  "expMonth": zod.int(),
+  "expYear": zod.int(),
+  "isDefault": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary createWebCardSetup
+ */
+export const CreateWebCardSetupBody = zod.object({
+  "requestId": zod.uuid()
+})
+
+export const CreateWebCardSetupResponse = zod.object({
+  "clientSecret": zod.string(),
+  "publishableKey": zod.string()
+})
+
+
+/**
+ * @summary confirmWebCardSetup
+ */
+export const ConfirmWebCardSetupBody = zod.object({
+  "setupIntentId": zod.string()
+})
+
+export const ConfirmWebCardSetupResponse = zod.object({
+  "enabled": zod.boolean(),
+  "defaultPaymentMethodId": zod.string().nullable(),
+  "cards": zod.array(zod.object({
+  "id": zod.string(),
+  "brand": zod.string(),
+  "last4": zod.string(),
+  "expMonth": zod.int(),
+  "expYear": zod.int(),
+  "isDefault": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary setWebDefaultPaymentMethod
+ */
+export const SetWebDefaultPaymentMethodBody = zod.object({
+  "paymentMethodId": zod.string()
+})
+
+export const SetWebDefaultPaymentMethodResponse = zod.object({
+  "enabled": zod.boolean(),
+  "defaultPaymentMethodId": zod.string().nullable(),
+  "cards": zod.array(zod.object({
+  "id": zod.string(),
+  "brand": zod.string(),
+  "last4": zod.string(),
+  "expMonth": zod.int(),
+  "expYear": zod.int(),
+  "isDefault": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary removeWebPaymentMethod
+ */
+export const RemoveWebPaymentMethodParams = zod.object({
+  "paymentMethodId": zod.coerce.string()
+})
+
+export const RemoveWebPaymentMethodResponse = zod.object({
+  "enabled": zod.boolean(),
+  "defaultPaymentMethodId": zod.string().nullable(),
+  "cards": zod.array(zod.object({
+  "id": zod.string(),
+  "brand": zod.string(),
+  "last4": zod.string(),
+  "expMonth": zod.int(),
+  "expYear": zod.int(),
+  "isDefault": zod.boolean()
 }))
 })
 
@@ -2636,7 +2737,8 @@ export const CreateWebCardCheckoutBody = zod.object({
   "quantity": zod.int().min(createWebCardCheckoutBodyItemsItemQuantityMin).max(createWebCardCheckoutBodyItemsItemQuantityMax),
   "modifierOptionIds": zod.array(zod.string()),
   "notes": zod.string().max(createWebCardCheckoutBodyItemsItemNotesMax).optional()
-})).min(createWebCardCheckoutBodyItemsMin).max(createWebCardCheckoutBodyItemsMax)
+})).min(createWebCardCheckoutBodyItemsMin).max(createWebCardCheckoutBodyItemsMax),
+  "paymentMethodId": zod.string().optional()
 })
 
 export const CreateWebCardCheckoutResponse = zod.object({
@@ -2647,6 +2749,7 @@ export const CreateWebCardCheckoutResponse = zod.object({
   "currency": zod.string(),
   "publishableKey": zod.string(),
   "clientSecret": zod.string().nullable(),
+  "paymentMethodId": zod.string().nullable(),
   "status": zod.enum(['ready', 'processing', 'paid', 'canceled'])
 })
 
@@ -2666,6 +2769,7 @@ export const GetWebCardCheckoutResponse = zod.object({
   "currency": zod.string(),
   "publishableKey": zod.string(),
   "clientSecret": zod.string().nullable(),
+  "paymentMethodId": zod.string().nullable(),
   "status": zod.enum(['ready', 'processing', 'paid', 'canceled'])
 })
 

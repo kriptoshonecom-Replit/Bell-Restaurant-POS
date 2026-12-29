@@ -1818,6 +1818,111 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /web/me/payment-methods:
+    get:
+      operationId: getWebPaymentMethods
+      tags: [pos]
+      summary: getWebPaymentMethods
+      responses:
+        "200":
+          description: Saved cards for the signed-in guest
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebSavedPaymentMethods" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/me/payment-methods/setup:
+    post:
+      operationId: createWebCardSetup
+      tags: [pos]
+      summary: createWebCardSetup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebCardSetupInput" }
+      responses:
+        "200":
+          description: Stripe setup session for adding a card
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebCardSetup" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/me/payment-methods/setup/confirm:
+    post:
+      operationId: confirmWebCardSetup
+      tags: [pos]
+      summary: confirmWebCardSetup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebCardSetupConfirmInput" }
+      responses:
+        "200":
+          description: Setup completed and saved cards returned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebSavedPaymentMethods" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/me/payment-methods/default:
+    put:
+      operationId: setWebDefaultPaymentMethod
+      tags: [pos]
+      summary: setWebDefaultPaymentMethod
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebPaymentMethodInput" }
+      responses:
+        "200":
+          description: Default card updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebSavedPaymentMethods" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/me/payment-methods/{paymentMethodId}:
+    delete:
+      operationId: removeWebPaymentMethod
+      tags: [pos]
+      summary: removeWebPaymentMethod
+      parameters:
+        - name: paymentMethodId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Card removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebSavedPaymentMethods" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /web/orders:
     post:
       operationId: placeWebOrder
@@ -2108,7 +2213,56 @@ components:
         email: { type: string }
         birthDate: { type: string }
         orders: { type: array, items: { $ref: "#/components/schemas/WebPastOrder" } }
-      required: [name, phone, email, birthDate, orders]
+        payments: { type: array, items: { $ref: "#/components/schemas/WebPaymentActivity" } }
+      required: [name, phone, email, birthDate, orders, payments]
+    WebPaymentActivity:
+      type: object
+      properties:
+        number: { type: string }
+        at: { type: string }
+        amountCents: { type: integer }
+        tipCents: { type: integer }
+        method: { type: string }
+        status: { type: string }
+      required: [number, at, amountCents, tipCents, method, status]
+    WebSavedPaymentMethod:
+      type: object
+      properties:
+        id: { type: string }
+        brand: { type: string }
+        last4: { type: string }
+        expMonth: { type: integer }
+        expYear: { type: integer }
+        isDefault: { type: boolean }
+      required: [id, brand, last4, expMonth, expYear, isDefault]
+    WebSavedPaymentMethods:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        defaultPaymentMethodId: { type: ["string", "null"] }
+        cards: { type: array, items: { $ref: "#/components/schemas/WebSavedPaymentMethod" } }
+      required: [enabled, defaultPaymentMethodId, cards]
+    WebCardSetupInput:
+      type: object
+      properties:
+        requestId: { type: string, format: uuid }
+      required: [requestId]
+    WebCardSetup:
+      type: object
+      properties:
+        clientSecret: { type: string }
+        publishableKey: { type: string }
+      required: [clientSecret, publishableKey]
+    WebCardSetupConfirmInput:
+      type: object
+      properties:
+        setupIntentId: { type: string }
+      required: [setupIntentId]
+    WebPaymentMethodInput:
+      type: object
+      properties:
+        paymentMethodId: { type: string }
+      required: [paymentMethodId]
     WebOrderLine:
       type: object
       properties:
@@ -2134,6 +2288,7 @@ components:
       properties:
         checkoutId: { type: string, format: uuid }
         items: { type: array, minItems: 1, maxItems: 30, items: { $ref: "#/components/schemas/WebOrderLine" } }
+        paymentMethodId: { type: string }
       required: [checkoutId, items]
     WebCardCheckout:
       type: object
@@ -2145,8 +2300,9 @@ components:
         currency: { type: string }
         publishableKey: { type: string }
         clientSecret: { type: ["string", "null"] }
+        paymentMethodId: { type: ["string", "null"] }
         status: { type: string, enum: [ready, processing, paid, canceled] }
-      required: [orderId, number, totalCents, pickupMinutes, currency, publishableKey, clientSecret, status]
+      required: [orderId, number, totalCents, pickupMinutes, currency, publishableKey, clientSecret, paymentMethodId, status]
     WebCardPaymentResult:
       type: object
       properties:

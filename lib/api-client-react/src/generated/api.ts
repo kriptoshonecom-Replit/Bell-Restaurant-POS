@@ -103,9 +103,14 @@ import type {
   WebCardCheckout,
   WebCardCheckoutInput,
   WebCardPaymentResult,
+  WebCardSetup,
+  WebCardSetupConfirmInput,
+  WebCardSetupInput,
   WebOrderInput,
   WebOrderPlaced,
+  WebPaymentMethodInput,
   WebRegistration,
+  WebSavedPaymentMethods,
   WebSession,
   WebSettings,
   WebSignIn,
@@ -7746,6 +7751,395 @@ export function useGetWebGuest<TData = Awaited<ReturnType<typeof getWebGuest>>, 
 
 
 
+
+export const getGetWebPaymentMethodsUrl = () => {
+
+
+
+
+  return `/api/web/me/payment-methods`
+}
+
+/**
+ * @summary getWebPaymentMethods
+ */
+export const getWebPaymentMethods = async ( options?: Parameters<typeof customFetch>[1]): Promise<WebSavedPaymentMethods> => {
+
+  return customFetch<WebSavedPaymentMethods>(getGetWebPaymentMethodsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWebPaymentMethodsQueryKey = () => {
+    return [
+    `/api/web/me/payment-methods`
+    ] as const;
+    }
+
+
+export const getGetWebPaymentMethodsQueryOptions = <TData = Awaited<ReturnType<typeof getWebPaymentMethods>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebPaymentMethods>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWebPaymentMethodsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWebPaymentMethods>>> = ({ signal }) => getWebPaymentMethods({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWebPaymentMethods>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWebPaymentMethodsQueryResult = NonNullable<Awaited<ReturnType<typeof getWebPaymentMethods>>>
+export type GetWebPaymentMethodsQueryError = ErrorType<ApiError>
+
+
+/** @summary getWebPaymentMethods */
+export function useGetWebPaymentMethods<TData = Awaited<ReturnType<typeof getWebPaymentMethods>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebPaymentMethods>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWebPaymentMethods>>,
+          TError,
+          Awaited<ReturnType<typeof getWebPaymentMethods>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebPaymentMethods */
+export function useGetWebPaymentMethods<TData = Awaited<ReturnType<typeof getWebPaymentMethods>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebPaymentMethods>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWebPaymentMethods>>,
+          TError,
+          Awaited<ReturnType<typeof getWebPaymentMethods>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebPaymentMethods */
+export function useGetWebPaymentMethods<TData = Awaited<ReturnType<typeof getWebPaymentMethods>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebPaymentMethods>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebPaymentMethods */
+export function useGetWebPaymentMethods<TData = Awaited<ReturnType<typeof getWebPaymentMethods>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebPaymentMethods>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetWebPaymentMethodsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateWebCardSetupUrl = () => {
+
+
+
+
+  return `/api/web/me/payment-methods/setup`
+}
+
+/**
+ * @summary createWebCardSetup
+ */
+export const createWebCardSetup = async (webCardSetupInput: WebCardSetupInput, options?: Parameters<typeof customFetch>[1]): Promise<WebCardSetup> => {
+
+  return customFetch<WebCardSetup>(getCreateWebCardSetupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(webCardSetupInput)
+  }
+);}
+
+
+
+
+
+export const getCreateWebCardSetupMutationKey = () => ['createWebCardSetup'] as const;
+
+export const getCreateWebCardSetupMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWebCardSetup>>, TError,CreateWebCardSetupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createWebCardSetup>>, TError,CreateWebCardSetupMutationVariables, TContext> => {
+
+const mutationKey = getCreateWebCardSetupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWebCardSetup>>, CreateWebCardSetupMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createWebCardSetup(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateWebCardSetupMutationResult = NonNullable<Awaited<ReturnType<typeof createWebCardSetup>>>
+    export type CreateWebCardSetupMutationBody = BodyType<WebCardSetupInput>
+    export type CreateWebCardSetupMutationError = ErrorType<ApiError>
+    export type CreateWebCardSetupMutationVariables = {data: BodyType<WebCardSetupInput>}
+
+    /** @summary createWebCardSetup */
+export const useCreateWebCardSetup = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWebCardSetup>>, TError,CreateWebCardSetupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createWebCardSetup>>,
+        TError,
+        CreateWebCardSetupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateWebCardSetupMutationOptions(options), queryClient);
+    }
+
+export const getConfirmWebCardSetupUrl = () => {
+
+
+
+
+  return `/api/web/me/payment-methods/setup/confirm`
+}
+
+/**
+ * @summary confirmWebCardSetup
+ */
+export const confirmWebCardSetup = async (webCardSetupConfirmInput: WebCardSetupConfirmInput, options?: Parameters<typeof customFetch>[1]): Promise<WebSavedPaymentMethods> => {
+
+  return customFetch<WebSavedPaymentMethods>(getConfirmWebCardSetupUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(webCardSetupConfirmInput)
+  }
+);}
+
+
+
+
+
+export const getConfirmWebCardSetupMutationKey = () => ['confirmWebCardSetup'] as const;
+
+export const getConfirmWebCardSetupMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmWebCardSetup>>, TError,ConfirmWebCardSetupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmWebCardSetup>>, TError,ConfirmWebCardSetupMutationVariables, TContext> => {
+
+const mutationKey = getConfirmWebCardSetupMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmWebCardSetup>>, ConfirmWebCardSetupMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmWebCardSetup(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmWebCardSetupMutationResult = NonNullable<Awaited<ReturnType<typeof confirmWebCardSetup>>>
+    export type ConfirmWebCardSetupMutationBody = BodyType<WebCardSetupConfirmInput>
+    export type ConfirmWebCardSetupMutationError = ErrorType<ApiError>
+    export type ConfirmWebCardSetupMutationVariables = {data: BodyType<WebCardSetupConfirmInput>}
+
+    /** @summary confirmWebCardSetup */
+export const useConfirmWebCardSetup = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmWebCardSetup>>, TError,ConfirmWebCardSetupMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmWebCardSetup>>,
+        TError,
+        ConfirmWebCardSetupMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmWebCardSetupMutationOptions(options), queryClient);
+    }
+
+export const getSetWebDefaultPaymentMethodUrl = () => {
+
+
+
+
+  return `/api/web/me/payment-methods/default`
+}
+
+/**
+ * @summary setWebDefaultPaymentMethod
+ */
+export const setWebDefaultPaymentMethod = async (webPaymentMethodInput: WebPaymentMethodInput, options?: Parameters<typeof customFetch>[1]): Promise<WebSavedPaymentMethods> => {
+
+  return customFetch<WebSavedPaymentMethods>(getSetWebDefaultPaymentMethodUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(webPaymentMethodInput)
+  }
+);}
+
+
+
+
+
+export const getSetWebDefaultPaymentMethodMutationKey = () => ['setWebDefaultPaymentMethod'] as const;
+
+export const getSetWebDefaultPaymentMethodMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setWebDefaultPaymentMethod>>, TError,SetWebDefaultPaymentMethodMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setWebDefaultPaymentMethod>>, TError,SetWebDefaultPaymentMethodMutationVariables, TContext> => {
+
+const mutationKey = getSetWebDefaultPaymentMethodMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setWebDefaultPaymentMethod>>, SetWebDefaultPaymentMethodMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setWebDefaultPaymentMethod(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetWebDefaultPaymentMethodMutationResult = NonNullable<Awaited<ReturnType<typeof setWebDefaultPaymentMethod>>>
+    export type SetWebDefaultPaymentMethodMutationBody = BodyType<WebPaymentMethodInput>
+    export type SetWebDefaultPaymentMethodMutationError = ErrorType<ApiError>
+    export type SetWebDefaultPaymentMethodMutationVariables = {data: BodyType<WebPaymentMethodInput>}
+
+    /** @summary setWebDefaultPaymentMethod */
+export const useSetWebDefaultPaymentMethod = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setWebDefaultPaymentMethod>>, TError,SetWebDefaultPaymentMethodMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setWebDefaultPaymentMethod>>,
+        TError,
+        SetWebDefaultPaymentMethodMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetWebDefaultPaymentMethodMutationOptions(options), queryClient);
+    }
+
+export const getRemoveWebPaymentMethodUrl = (paymentMethodId: string,) => {
+
+
+
+
+  return `/api/web/me/payment-methods/${paymentMethodId}`
+}
+
+/**
+ * @summary removeWebPaymentMethod
+ */
+export const removeWebPaymentMethod = async (paymentMethodId: string, options?: Parameters<typeof customFetch>[1]): Promise<WebSavedPaymentMethods> => {
+
+  return customFetch<WebSavedPaymentMethods>(getRemoveWebPaymentMethodUrl(paymentMethodId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveWebPaymentMethodMutationKey = () => ['removeWebPaymentMethod'] as const;
+
+export const getRemoveWebPaymentMethodMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeWebPaymentMethod>>, TError,RemoveWebPaymentMethodMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeWebPaymentMethod>>, TError,RemoveWebPaymentMethodMutationVariables, TContext> => {
+
+const mutationKey = getRemoveWebPaymentMethodMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeWebPaymentMethod>>, RemoveWebPaymentMethodMutationVariables> = (props) => {
+          const {paymentMethodId} = props ?? {};
+
+          return  removeWebPaymentMethod(paymentMethodId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveWebPaymentMethodMutationResult = NonNullable<Awaited<ReturnType<typeof removeWebPaymentMethod>>>
+
+    export type RemoveWebPaymentMethodMutationError = ErrorType<ApiError>
+    export type RemoveWebPaymentMethodMutationVariables = {paymentMethodId: string}
+
+    /** @summary removeWebPaymentMethod */
+export const useRemoveWebPaymentMethod = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeWebPaymentMethod>>, TError,RemoveWebPaymentMethodMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeWebPaymentMethod>>,
+        TError,
+        RemoveWebPaymentMethodMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveWebPaymentMethodMutationOptions(options), queryClient);
+    }
 
 export const getPlaceWebOrderUrl = () => {
 

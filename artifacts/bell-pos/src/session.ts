@@ -3,7 +3,13 @@ import { setAuthTokenGetter } from '@workspace/api-client-react';
 
 // Kept for the life of the browser tab, so a reload stays on the same page. Scoped by
 // path so the kitchen display and the terminal never share a sign-in.
-const key = (name: string) => `bell:${window.location.pathname}:${name}`;
+const webSessionPath = () => {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  return path === '/order' || path === '/account';
+};
+const key = (name: string) => webSessionPath() && (name === 'token' || name === 'signedIn')
+  ? `bell:web:${name}`
+  : `bell:${window.location.pathname}:${name}`;
 const read = <T>(name: string, fallback: T): T => {
   const stored = sessionStorage.getItem(key(name));
   return stored === null ? fallback : JSON.parse(stored) as T;

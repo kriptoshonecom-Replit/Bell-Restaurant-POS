@@ -1,7 +1,7 @@
 // The online ordering page: its settings, guest profiles and the orders guests place.
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type RequestHandler } from "express";
 import {
   CancelWebCardCheckoutParams,
@@ -10,14 +10,24 @@ import {
   ConfirmWebCardCheckoutResponse,
   CreateWebCardCheckoutBody,
   CreateWebCardCheckoutResponse,
+  CreateWebCardSetupBody,
+  CreateWebCardSetupResponse,
+  ConfirmWebCardSetupBody,
+  ConfirmWebCardSetupResponse,
+  GetWebGuestResponse,
   GetWebCardCheckoutParams,
   GetWebCardCheckoutResponse,
+  GetWebPaymentMethodsResponse,
   PlaceWebOrderBody,
   RegisterWebGuestBody,
+  RemoveWebPaymentMethodParams,
+  RemoveWebPaymentMethodResponse,
   SaveWebSettingsBody,
+  SetWebDefaultPaymentMethodBody,
+  SetWebDefaultPaymentMethodResponse,
   SignInWebGuestBody,
 } from "@workspace/api-zod";
-import { db, posGuests, posOrderItems, posOrders, posStores } from "@workspace/db";
+import { db, posGuests, posOrderItems, posOrders, posPayments, posStores } from "@workspace/db";
 import { audit, randomUUID, Refusal, requireStaff, signValue, staffOf } from "../lib/auth";
 import { currentStore } from "../lib/banner";
 import { cleanPhone, cleanProfile, ordersOf, type Guest } from "../lib/guests";
@@ -29,6 +39,13 @@ import {
   webCardPaymentsEnabled,
   webOrderLineDrafts,
 } from "../lib/web-card-checkouts";
+import {
+  confirmWebCardSetup,
+  createWebCardSetup,
+  getWebSavedCards,
+  removeWebPaymentMethod,
+  setWebDefaultPaymentMethod,
+} from "../lib/web-saved-cards";
 import { storeMenu } from "../lib/menu";
 import { activeStatuses, loadOrder } from "../lib/orders";
 import { webPickupStatus } from "../lib/web-order-status";
@@ -166,9 +183,25 @@ router.post("/web/sign-in", async (req, res): Promise<void> => {
 const numberOf = (orderId: string) => orderId.slice(-4).toUpperCase();
 
 router.get("/web/me", async (req, res): Promise<void> => {
-  const guest = await signedInGuest(req);
-  const orders = await ordersOf([guest.id], { limit: 10, includeActiveWeb: true });
-  res.json({
+  const guest = await signedInGuest(req, false);
+  const [orders, payments] = await Promise.all([
+    ordersOf([guest.id], { limit: 10, includeActiveWeb: true }),
+    db.select({
+      orderId: posOrders.id,
+      createdAt: posPayments.createdAt,
+      amountCents: posPayments.amountCents,
+      tipCents: posPayments.tipCents,
+      tenderType: posPayments.tenderType,
+      status: posPayments.status,
+      held: posPayments.held,
+    })
+      .from(posPayments)
+      .innerJoin(posOrders, eq(posPayments.orderId, posOrders.id))
+      .where(eq(posOrders.guestId, guest.id))
+      .orderBy(desc(posPayments.createdAt))
+      .limit(20),
+  ]);
+  res.json(GetWebGuestResponse.parse({
     name: guest.name, phone: guest.phone, email: guest.email, birthDate: guest.birthDate,
     orders: orders.map(({ order, lines, summary, totalCents }) => {
       const pickupStatus = webPickupStatus(order, lines);
@@ -186,7 +219,49 @@ router.get("/web/me", async (req, res): Promise<void> => {
         number: numberOf(order.id), at: order.openedAt.toISOString(), summary, totalCents, status, pickupStatus,
       };
     }),
-  });
+    payments: payments.map((payment) => ({
+      number: numberOf(payment.orderId),
+      at: payment.createdAt.toISOString(),
+      amountCents: payment.amountCents,
+      tipCents: payment.tipCents,
+      method: payment.tenderType === "card" ? "Card" : payment.tenderType === "cash" ? "Cash" : "Payment",
+      status: payment.held ? "Authorized"
+        : payment.status === "approved" ? "Paid"
+        : payment.status === "refunded" ? "Refunded"
+        : payment.status === "voided" ? "Voided"
+        : payment.status === "expired" ? "Expired"
+        : payment.status,
+    })),
+  }));
+});
+
+router.get("/web/me/payment-methods", async (req, res): Promise<void> => {
+  const guest = await signedInGuest(req, false);
+  res.json(GetWebPaymentMethodsResponse.parse(await getWebSavedCards(guest)));
+});
+
+router.post("/web/me/payment-methods/setup", async (req, res): Promise<void> => {
+  const guest = await signedInGuest(req, false);
+  const body = valid(CreateWebCardSetupBody.safeParse(req.body));
+  res.json(CreateWebCardSetupResponse.parse(await createWebCardSetup(guest, body)));
+});
+
+router.post("/web/me/payment-methods/setup/confirm", async (req, res): Promise<void> => {
+  const guest = await signedInGuest(req, false);
+  const body = valid(ConfirmWebCardSetupBody.safeParse(req.body));
+  res.json(ConfirmWebCardSetupResponse.parse(await confirmWebCardSetup(guest, body.setupIntentId)));
+});
+
+router.put("/web/me/payment-methods/default", async (req, res): Promise<void> => {
+  const guest = await signedInGuest(req, false);
+  const body = valid(SetWebDefaultPaymentMethodBody.safeParse(req.body));
+  res.json(SetWebDefaultPaymentMethodResponse.parse(await setWebDefaultPaymentMethod(guest, body.paymentMethodId)));
+});
+
+router.delete("/web/me/payment-methods/:paymentMethodId", async (req, res): Promise<void> => {
+  const guest = await signedInGuest(req, false);
+  const params = valid(RemoveWebPaymentMethodParams.safeParse(req.params));
+  res.json(RemoveWebPaymentMethodResponse.parse(await removeWebPaymentMethod(guest, params.paymentMethodId)));
 });
 
 router.post("/web/orders", async (req, res): Promise<void> => {
