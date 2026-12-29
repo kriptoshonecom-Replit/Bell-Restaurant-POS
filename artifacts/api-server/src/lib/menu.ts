@@ -48,7 +48,7 @@ export async function ensureMenu() {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('bell-menu'))`);
     const menus = await tx.select().from(posMenus).orderBy(asc(posMenus.sortOrder), asc(posMenus.name));
     const categories = await tx.select().from(posCategories)
-      .orderBy(asc(posCategories.menuId), asc(posCategories.parentId), asc(posCategories.sortOrder), asc(posCategories.name));
+      .orderBy(asc(posCategories.menuId), asc(posCategories.sortOrder), asc(posCategories.name));
     const groups = await tx.select().from(posProductGroups).orderBy(asc(posProductGroups.name));
     const items = await tx.select().from(posMenuItems).orderBy(asc(posMenuItems.category), asc(posMenuItems.name));
     if (!menus.length) menus.push(...await tx.insert(posMenus).values({ id: `menu-${randomUUID()}`, name: "Main menu" }).returning());
@@ -61,7 +61,7 @@ export async function ensureMenu() {
         await tx.update(posMenuItems).set({ imageUrl: item.imageUrl }).where(eq(posMenuItems.id, item.id));
       }
       if (item.archived || (item.sku && item.categoryId && item.groupId)) continue;
-      let category = categories.find((entry) => entry.id === item.categoryId) ?? categories.find((entry) => !entry.parentId && entry.name === item.category);
+      let category = categories.find((entry) => entry.id === item.categoryId) ?? categories.find((entry) => entry.name === item.category);
       if (!category) {
         [category] = await tx.insert(posCategories).values({ id: `category-${randomUUID()}`, menuId: (menus.find((entry) => !entry.bannerId) ?? menus[0]).id, name: item.category }).returning();
         categories.push(category);
@@ -79,7 +79,9 @@ export async function ensureMenu() {
 /** The menus one set of screens may see, with their categories and items. */
 function only(all: Awaited<ReturnType<typeof ensureMenu>>, keep: (bannerId: string | null) => boolean) {
   const menus = all.menus.filter((menu) => keep(menu.bannerId)).map((menu) => ({ ...menu, shared: Boolean(menu.bannerId) }));
-  const categories = all.categories.filter((category) => menus.some((menu) => menu.id === category.menuId));
+  const categories = all.categories
+    .filter((category) => menus.some((menu) => menu.id === category.menuId))
+    .map(({ parentId: _legacyParentId, ...category }) => category);
   const items = all.items.filter((item) => categories.some((category) => category.id === item.categoryId));
   return { menus, categories, groups: all.groups, items };
 }

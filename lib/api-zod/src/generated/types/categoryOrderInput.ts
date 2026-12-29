@@ -8,8 +8,6 @@
 
 export interface CategoryOrderInput {
   menuId: string;
-  /** @nullable */
-  parentId: string | null;
   /**
      * @minItems 1
      * @maxItems 100

@@ -8,8 +8,6 @@
 
 export interface CategoryInput {
   menuId: string;
-  /** @nullable */
-  parentId: string | null;
   /**
      * @minLength 1
      * @maxLength 50

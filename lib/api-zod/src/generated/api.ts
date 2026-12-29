@@ -84,7 +84,6 @@ export const GetPosBootstrapResponse = zod.object({
   "categories": zod.array(zod.object({
   "id": zod.string(),
   "menuId": zod.string(),
-  "parentId": zod.string().nullable(),
   "name": zod.string(),
   "sortOrder": zod.int().min(getPosBootstrapResponseCategoriesItemSortOrderMin)
 })),
@@ -2116,7 +2115,6 @@ export const GetMenuSetupResponse = zod.object({
   "categories": zod.array(zod.object({
   "id": zod.string(),
   "menuId": zod.string(),
-  "parentId": zod.string().nullable(),
   "name": zod.string(),
   "sortOrder": zod.int().min(getMenuSetupResponseCategoriesItemSortOrderMin)
 })),
@@ -2219,7 +2217,6 @@ export const createCategoryBodyNameMax = 50;
 
 export const CreateCategoryBody = zod.object({
   "menuId": zod.string(),
-  "parentId": zod.string().nullable(),
   "name": zod.string().min(createCategoryBodyNameMin).max(createCategoryBodyNameMax)
 })
 
@@ -2239,7 +2236,6 @@ export const reorderMenuCategoriesBodyCategoryIdsMax = 100;
 
 export const ReorderMenuCategoriesBody = zod.object({
   "menuId": zod.string(),
-  "parentId": zod.string().nullable(),
   "categoryIds": zod.array(zod.string()).min(reorderMenuCategoriesBodyCategoryIdsMin).max(reorderMenuCategoriesBodyCategoryIdsMax)
 })
 
@@ -2263,7 +2259,6 @@ export const updateCategoryBodyNameMax = 50;
 
 export const UpdateCategoryBody = zod.object({
   "menuId": zod.string(),
-  "parentId": zod.string().nullable(),
   "name": zod.string().min(updateCategoryBodyNameMin).max(updateCategoryBodyNameMax)
 })
 

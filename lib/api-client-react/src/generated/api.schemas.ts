@@ -400,8 +400,6 @@ export interface Menu {
 export interface MenuCategory {
   id: string;
   menuId: string;
-  /** @nullable */
-  parentId: string | null;
   name: string;
   /** @minimum 0 */
   sortOrder: number;
@@ -473,8 +471,6 @@ export interface MenuInput {
 
 export interface CategoryInput {
   menuId: string;
-  /** @nullable */
-  parentId: string | null;
   /**
      * @minLength 1
      * @maxLength 50
@@ -484,8 +480,6 @@ export interface CategoryInput {
 
 export interface CategoryOrderInput {
   menuId: string;
-  /** @nullable */
-  parentId: string | null;
   /**
      * @minItems 1
      * @maxItems 100

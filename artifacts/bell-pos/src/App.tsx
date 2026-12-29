@@ -239,10 +239,10 @@ function Home() {
   const sections = floors.map((floor) => floor.name);
   const menus = data?.menus ?? [];
   const activeMenu = menus.find((menu) => menu.id === menuChoice) ?? menus[0];
-  const menuCategories = (data?.categories ?? []).filter((entry) => entry.menuId === activeMenu?.id);
+  const menuCategories = (data?.categories ?? [])
+    .filter((entry) => entry.menuId === activeMenu?.id)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
   const chosenCategory = menuCategories.find((entry) => entry.id === category);
-  const topCategory = chosenCategory?.parentId ?? chosenCategory?.id;
-  const subCategories = menuCategories.filter((entry) => entry.parentId === topCategory && topCategory);
   // The first floor when nothing, or a floor that no longer exists, was chosen.
   const activeFloor = floors.find((floor) => floor.name === section) ?? floors[0];
   const visibleTables = tables.filter((table) => table.section === activeFloor?.name);
@@ -310,7 +310,7 @@ function Home() {
   const menuItems = (data?.menuItems ?? []).filter((item) => {
     if (query) return `${item.name} ${item.description} ${item.category} ${item.sku}`.toLowerCase().includes(query);
     const own = menuCategories.find((entry) => entry.id === item.categoryId);
-    return Boolean(own) && (!chosenCategory || own!.id === chosenCategory.id || own!.parentId === chosenCategory.id);
+    return Boolean(own) && (!chosenCategory || own!.id === chosenCategory.id);
   });
   const subtotal = currentOrder?.subtotalCents ?? 0;
   const grandTotal = currentOrder?.totalCents ?? 0;
@@ -1060,12 +1060,8 @@ function Home() {
               {menus.length > 1 && <div className="category-scroll menu-categories" aria-label="Menus">{menus.map((menu) => <button key={menu.id} className={`category-chip ${activeMenu?.id === menu.id ? 'active' : ''}`} data-testid={`filter-menu-${menu.name.toLowerCase().replace(/\W+/g, '-')}`} aria-pressed={activeMenu?.id === menu.id} onClick={() => { setMenuChoice(menu.id); setCategory(''); }}>{menu.name}</button>)}</div>}
               <div className="category-scroll menu-categories" aria-label="Menu categories">
                 <button className={`category-chip ${!chosenCategory ? 'active' : ''}`} data-testid="filter-category-all-items" aria-pressed={!chosenCategory} onClick={() => setCategory('')}>All items</button>
-                {menuCategories.filter((entry) => !entry.parentId).map((entry) => <button key={entry.id} className={`category-chip ${topCategory === entry.id ? 'active' : ''}`} data-testid={`filter-category-${entry.name.toLowerCase().replace(/\W+/g, '-')}`} aria-pressed={topCategory === entry.id} onClick={() => setCategory(entry.id)}>{entry.name}</button>)}
+                {menuCategories.map((entry) => <button key={entry.id} className={`category-chip ${chosenCategory?.id === entry.id ? 'active' : ''}`} data-testid={`filter-category-${entry.name.toLowerCase().replace(/\W+/g, '-')}`} aria-pressed={chosenCategory?.id === entry.id} onClick={() => setCategory(entry.id)}>{entry.name}</button>)}
               </div>
-              {subCategories.length > 0 && <div className="category-scroll menu-categories menu-subcategories" aria-label="Sub-categories">
-                <button className={`category-chip ${category === topCategory ? 'active' : ''}`} aria-pressed={category === topCategory} onClick={() => setCategory(topCategory!)}>All</button>
-                {subCategories.map((entry) => <button key={entry.id} className={`category-chip ${category === entry.id ? 'active' : ''}`} data-testid={`filter-subcategory-${entry.name.toLowerCase().replace(/\W+/g, '-')}`} aria-pressed={category === entry.id} onClick={() => setCategory(entry.id)}>{entry.name}</button>)}
-              </div>}
               {waiting ? <div className="menu-grid-loading" aria-label="Loading menu">{Array.from({ length: 12 }, (_, index) => <div className="menu-skeleton" key={index} />)}</div> :
                 loadError ? <div className="menu-error" role="alert">Menu couldn't load. <button className="button small" data-testid="button-retry-menu" onClick={() => void bootstrap.refetch()}>Retry</button></div> :
                 <div className="menu-grid" data-testid="menu-list">{menuItems.map((item, index) => {

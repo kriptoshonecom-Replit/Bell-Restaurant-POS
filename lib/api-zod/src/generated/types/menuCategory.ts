@@ -9,8 +9,6 @@
 export interface MenuCategory {
   id: string;
   menuId: string;
-  /** @nullable */
-  parentId: string | null;
   name: string;
   /** @minimum 0 */
   sortOrder: number;

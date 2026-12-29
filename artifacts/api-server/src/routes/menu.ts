@@ -102,13 +102,13 @@ router.post("/admin/menu-setup/categories", async (req, res): Promise<void> => {
   const { menus, categories } = setup;
   found(menus.find((entry) => entry.id === body.menuId));
   ownMenu(setup, res, body.menuId);
-  if (body.parentId && !categories.some((entry) => entry.id === body.parentId && entry.menuId === body.menuId && !entry.parentId)) throw new Refusal("Sub-categories go one level deep.", 400);
   const id = `category-${randomUUID()}`;
-  const name = named(body.name, categories.filter((entry) => entry.menuId === body.menuId && entry.parentId === body.parentId), null);
+  const siblings = categories.filter((entry) => entry.menuId === body.menuId);
+  const name = named(body.name, siblings, null);
   const sortOrder = categories
-    .filter((entry) => entry.menuId === body.menuId && entry.parentId === body.parentId)
+    .filter((entry) => entry.menuId === body.menuId)
     .reduce((highest, entry) => Math.max(highest, entry.sortOrder), -1) + 1;
-  await db.insert(posCategories).values({ id, menuId: body.menuId, parentId: body.parentId, name, sortOrder });
+  await db.insert(posCategories).values({ id, menuId: body.menuId, parentId: null, name, sortOrder });
   res.json({ message: `${name} added.`, id });
 });
 router.post("/admin/menu-setup/categories/reorder", async (req, res): Promise<void> => {
@@ -116,11 +116,8 @@ router.post("/admin/menu-setup/categories/reorder", async (req, res): Promise<vo
   const setup = await scoped(res);
   found(setup.menus.find((entry) => entry.id === body.menuId));
   ownMenu(setup, res, body.menuId);
-  if (body.parentId && !setup.categories.some((entry) => entry.id === body.parentId && entry.menuId === body.menuId && !entry.parentId)) {
-    throw new Refusal("Sub-categories must belong to a top-level category.", 400);
-  }
   const siblings = setup.categories
-    .filter((entry) => entry.menuId === body.menuId && entry.parentId === body.parentId)
+    .filter((entry) => entry.menuId === body.menuId)
     .map((entry) => entry.id);
   if (new Set(body.categoryIds).size !== body.categoryIds.length ||
       body.categoryIds.length !== siblings.length ||
@@ -132,7 +129,7 @@ router.post("/admin/menu-setup/categories/reorder", async (req, res): Promise<vo
       await tx.update(posCategories).set({ sortOrder }).where(eq(posCategories.id, id));
     }
   });
-  await audit(actorOf(res), "menu-category-reorder", body.menuId, `${body.parentId ?? "top-level"}: ${body.categoryIds.join(",")}`);
+  await audit(actorOf(res), "menu-category-reorder", body.menuId, body.categoryIds.join(","));
   res.json({ message: "Category order saved.", id: body.menuId });
 });
 router.post("/admin/menu-setup/categories/:id", async (req, res): Promise<void> => {
@@ -141,8 +138,8 @@ router.post("/admin/menu-setup/categories/:id", async (req, res): Promise<void> 
   const { categories } = setup;
   const category = found(categories.find((entry) => entry.id === req.params.id));
   ownMenu(setup, res, category.menuId);
-  const name = named(body.name, categories.filter((entry) => entry.menuId === category.menuId && entry.parentId === category.parentId), category.id);
-  await db.update(posCategories).set({ name }).where(eq(posCategories.id, category.id));
+  const name = named(body.name, categories.filter((entry) => entry.menuId === category.menuId), category.id);
+  await db.update(posCategories).set({ name, parentId: null }).where(eq(posCategories.id, category.id));
   await db.update(posMenuItems).set({ category: name }).where(eq(posMenuItems.categoryId, category.id));
   res.json({ message: `${name} saved.`, id: category.id });
 });
@@ -151,7 +148,6 @@ router.post("/admin/menu-setup/categories/:id/delete", async (req, res): Promise
   const { categories, items } = setup;
   const category = found(categories.find((entry) => entry.id === req.params.id));
   ownMenu(setup, res, category.menuId);
-  if (categories.some((entry) => entry.parentId === category.id)) throw new Refusal("Remove its sub-categories first.");
   if (items.some((item) => item.categoryId === category.id)) throw new Refusal("Move or remove its items first.");
   await db.delete(posCategories).where(eq(posCategories.id, category.id));
   res.json({ message: `${category.name} removed.`, id: category.id });
