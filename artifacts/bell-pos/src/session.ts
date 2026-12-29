@@ -27,6 +27,7 @@ export function useKept<T>(name: string, initial: T) {
 let token = read<string | null>('token', null);
 setAuthTokenGetter(() => token);
 export const setToken = (next: string | null) => { token = next; write('token', next); };
+export const getToken = () => token;
 
 export const errorText = (error: unknown, fallback = 'That did not work. Try again.') => {
   const { data, status } = (error ?? {}) as { data?: { error?: string }; status?: number };

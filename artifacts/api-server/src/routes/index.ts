@@ -9,6 +9,7 @@ import officeRouter from "./office";
 import posRouter from "./pos";
 import terminalRouter from "./terminal";
 import webRouter from "./web";
+import storageRouter from "./storage";
 
 const router: IRouter = Router();
 
@@ -21,6 +22,7 @@ router.use(menuRouter);
 router.use(posRouter);
 router.use(guestsRouter);
 router.use(webRouter);
+router.use(storageRouter);
 router.use(terminalRouter);
 
 export default router;

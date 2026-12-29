@@ -19,4 +19,6 @@ export interface MenuItem {
   sku: string;
   categoryId: string;
   groupId: string;
+  /** @nullable */
+  imageUrl: string | null;
 }

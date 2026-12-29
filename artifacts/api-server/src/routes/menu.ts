@@ -172,7 +172,7 @@ function checkedModifiers(groups: PosMenuModifierGroup[]): PosMenuModifierGroup[
 async function itemRow(res: Response, input: ReturnType<typeof CreateMenuItemBody.parse>, id: string | null) {
   const setup = await scoped(res);
   const { categories, groups, items } = setup;
-  if (id) found(items.find((item) => item.id === id));
+  const existing = id ? found(items.find((item) => item.id === id)) : undefined;
   const category = found(categories.find((entry) => entry.id === input.categoryId));
   ownMenu(setup, res, category.menuId);
   found(groups.find((entry) => entry.id === input.groupId));
@@ -182,10 +182,15 @@ async function itemRow(res: Response, input: ReturnType<typeof CreateMenuItemBod
   if (!/^[A-Z0-9._-]+$/.test(sku)) throw new Refusal("A SKU uses letters, numbers, dots, dashes or underscores.", 400);
   if (all.some((item) => item.id !== id && item.sku === sku)) throw new Refusal(`SKU ${sku} is already used.`);
   if (!input.name.trim() || !input.station.trim()) throw new Refusal("An item needs a name and a station.", 400);
+  const imageUrl = input.imageUrl === undefined ? existing?.imageUrl ?? null : input.imageUrl;
+  if (imageUrl !== null && !/^menu\/[a-z0-9-]+\.jpg$|^\/objects\/uploads\/[a-f0-9-]{36}$/.test(imageUrl)) {
+    throw new Refusal("Choose a JPEG uploaded for this menu item.", 400);
+  }
   return {
     name: input.name.trim(), sku, categoryId: category.id, category: category.name, groupId: input.groupId,
     description: input.description.trim(), priceCents: input.priceCents, station: input.station.trim(),
     available: input.available, modifierGroups: checkedModifiers(input.modifierGroups),
+    imageUrl,
   };
 }
 

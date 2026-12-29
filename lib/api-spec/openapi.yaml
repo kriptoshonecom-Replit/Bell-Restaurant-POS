@@ -1612,6 +1612,58 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Saved" }
+  /storage/uploads/request-url:
+    post:
+      operationId: requestMenuImageUpload
+      tags: [pos]
+      summary: Request a menu product image upload URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MenuImageUploadInput" }
+      responses:
+        "200":
+          description: Presigned upload URL
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MenuImageUpload" }
+        "400":
+          description: Invalid image metadata
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "401":
+          description: Sign in required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /storage/objects/{objectPath}:
+    get:
+      operationId: getMenuImageObject
+      tags: [pos]
+      summary: Serve an uploaded product photo
+      parameters:
+        - in: path
+          name: objectPath
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Public JPEG product photo
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        "404":
+          description: Image not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "500":
+          description: Image could not be loaded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /admin/menu-setup/items/{id}:
     post:
       operationId: updateMenuItem
@@ -2454,8 +2506,9 @@ components:
         description: { type: string }
         priceCents: { type: integer }
         category: { type: string }
+        imageUrl: { type: ["string", "null"] }
         modifierGroups: { type: array, items: { $ref: "#/components/schemas/WebModifier" } }
-      required: [id, name, description, priceCents, category, modifierGroups]
+      required: [id, name, description, priceCents, category, imageUrl, modifierGroups]
     WebStore:
       type: object
       properties:
@@ -2978,7 +3031,8 @@ components:
         sku: { type: string }
         categoryId: { type: string }
         groupId: { type: string }
-      required: [id, name, category, description, priceCents, station, available, modifierGroups, sku, categoryId, groupId]
+        imageUrl: { type: ["string", "null"] }
+      required: [id, name, category, description, priceCents, station, available, modifierGroups, sku, categoryId, groupId, imageUrl]
     MenuModifierOption:
       type: object
       properties:
@@ -3524,7 +3578,21 @@ components:
         station: { type: string, minLength: 1, maxLength: 60 }
         available: { type: boolean }
         modifierGroups: { type: array, items: { $ref: "#/components/schemas/MenuModifierGroup" } }
+        imageUrl: { type: ["string", "null"], maxLength: 200, pattern: "^(menu/[a-z0-9-]+\\.jpg|/objects/uploads/[a-f0-9-]{36})$" }
       required: [name, sku, categoryId, groupId, description, priceCents, station, available, modifierGroups]
+    MenuImageUploadInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        size: { type: integer, minimum: 1, maximum: 200000 }
+        contentType: { type: string, enum: [image/jpeg] }
+      required: [name, size, contentType]
+    MenuImageUpload:
+      type: object
+      properties:
+        uploadURL: { type: string, format: uri }
+        objectPath: { type: string }
+      required: [uploadURL, objectPath]
     StaffInput:
       type: object
       properties:

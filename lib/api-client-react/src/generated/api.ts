@@ -57,6 +57,8 @@ import type {
   LoginInput,
   LookupGuestParams,
   ManagerInput,
+  MenuImageUpload,
+  MenuImageUploadInput,
   MenuInput,
   MenuSetup,
   Message,
@@ -6742,6 +6744,179 @@ export const useCreateMenuItem = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getCreateMenuItemMutationOptions(options), queryClient);
     }
+
+export const getRequestMenuImageUploadUrl = () => {
+
+
+
+
+  return `/api/storage/uploads/request-url`
+}
+
+/**
+ * @summary Request a menu product image upload URL
+ */
+export const requestMenuImageUpload = async (menuImageUploadInput: MenuImageUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<MenuImageUpload> => {
+
+  return customFetch<MenuImageUpload>(getRequestMenuImageUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(menuImageUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestMenuImageUploadMutationKey = () => ['requestMenuImageUpload'] as const;
+
+export const getRequestMenuImageUploadMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestMenuImageUpload>>, TError,RequestMenuImageUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestMenuImageUpload>>, TError,RequestMenuImageUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestMenuImageUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestMenuImageUpload>>, RequestMenuImageUploadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestMenuImageUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestMenuImageUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestMenuImageUpload>>>
+    export type RequestMenuImageUploadMutationBody = BodyType<MenuImageUploadInput>
+    export type RequestMenuImageUploadMutationError = ErrorType<ApiError>
+    export type RequestMenuImageUploadMutationVariables = {data: BodyType<MenuImageUploadInput>}
+
+    /** @summary Request a menu product image upload URL */
+export const useRequestMenuImageUpload = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestMenuImageUpload>>, TError,RequestMenuImageUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestMenuImageUpload>>,
+        TError,
+        RequestMenuImageUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestMenuImageUploadMutationOptions(options), queryClient);
+    }
+
+export const getGetMenuImageObjectUrl = (objectPath: string,) => {
+
+
+
+
+  return `/api/storage/objects/${objectPath}`
+}
+
+/**
+ * @summary Serve an uploaded product photo
+ */
+export const getMenuImageObject = async (objectPath: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetMenuImageObjectUrl(objectPath),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMenuImageObjectQueryKey = (objectPath: string,) => {
+    return [
+    `/api/storage/objects/${objectPath}`
+    ] as const;
+    }
+
+
+export const getGetMenuImageObjectQueryOptions = <TData = Awaited<ReturnType<typeof getMenuImageObject>>, TError = ErrorType<ApiError>>(objectPath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMenuImageObject>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMenuImageObjectQueryKey(objectPath);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMenuImageObject>>> = ({ signal }) => getMenuImageObject(objectPath, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: objectPath !== null && objectPath !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMenuImageObject>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMenuImageObjectQueryResult = NonNullable<Awaited<ReturnType<typeof getMenuImageObject>>>
+export type GetMenuImageObjectQueryError = ErrorType<ApiError>
+
+
+/** @summary Serve an uploaded product photo */
+export function useGetMenuImageObject<TData = Awaited<ReturnType<typeof getMenuImageObject>>, TError = ErrorType<ApiError>>(
+ objectPath: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMenuImageObject>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMenuImageObject>>,
+          TError,
+          Awaited<ReturnType<typeof getMenuImageObject>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Serve an uploaded product photo */
+export function useGetMenuImageObject<TData = Awaited<ReturnType<typeof getMenuImageObject>>, TError = ErrorType<ApiError>>(
+ objectPath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMenuImageObject>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMenuImageObject>>,
+          TError,
+          Awaited<ReturnType<typeof getMenuImageObject>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Serve an uploaded product photo */
+export function useGetMenuImageObject<TData = Awaited<ReturnType<typeof getMenuImageObject>>, TError = ErrorType<ApiError>>(
+ objectPath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMenuImageObject>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Serve an uploaded product photo */
+export function useGetMenuImageObject<TData = Awaited<ReturnType<typeof getMenuImageObject>>, TError = ErrorType<ApiError>>(
+ objectPath: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMenuImageObject>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMenuImageObjectQueryOptions(objectPath,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getUpdateMenuItemUrl = (id: string,) => {
 

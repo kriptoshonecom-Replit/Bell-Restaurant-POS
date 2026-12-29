@@ -113,7 +113,8 @@ export const GetPosBootstrapResponse = zod.object({
 })),
   "sku": zod.string(),
   "categoryId": zod.string(),
-  "groupId": zod.string()
+  "groupId": zod.string(),
+  "imageUrl": zod.string().nullable()
 })),
   "summary": zod.object({
   "openTables": zod.int(),
@@ -2024,7 +2025,8 @@ export const GetMenuSetupResponse = zod.object({
 })),
   "sku": zod.string(),
   "categoryId": zod.string(),
-  "groupId": zod.string()
+  "groupId": zod.string(),
+  "imageUrl": zod.string().nullable()
 })),
   "editable": zod.boolean().optional()
 })
@@ -2221,6 +2223,10 @@ export const createMenuItemBodyStationMax = 60;
 
 export const createMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin = 0;
 
+export const createMenuItemBodyImageUrlMax = 200;
+
+
+export const createMenuItemBodyImageUrlRegExp = new RegExp('^(menu/[a-z0-9-]+\\.jpg|/objects/uploads/[a-f0-9-]{36})$');
 
 
 export const CreateMenuItemBody = zod.object({
@@ -2243,13 +2249,47 @@ export const CreateMenuItemBody = zod.object({
   "name": zod.string(),
   "priceCents": zod.int().min(createMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin)
 }))
-}))
+})),
+  "imageUrl": zod.string().max(createMenuItemBodyImageUrlMax).regex(createMenuItemBodyImageUrlRegExp).nullish()
 })
 
 export const CreateMenuItemResponse = zod.object({
   "message": zod.string(),
   "id": zod.string()
 })
+
+
+/**
+ * @summary Request a menu product image upload URL
+ */
+export const requestMenuImageUploadBodyNameMin = 1;
+export const requestMenuImageUploadBodyNameMax = 120;
+
+export const requestMenuImageUploadBodySizeMin = 1;
+export const requestMenuImageUploadBodySizeMax = 200000;
+
+
+
+export const RequestMenuImageUploadBody = zod.object({
+  "name": zod.string().min(requestMenuImageUploadBodyNameMin).max(requestMenuImageUploadBodyNameMax),
+  "size": zod.int().min(requestMenuImageUploadBodySizeMin).max(requestMenuImageUploadBodySizeMax),
+  "contentType": zod.enum(['image/jpeg'])
+})
+
+export const RequestMenuImageUploadResponse = zod.object({
+  "uploadURL": zod.url(),
+  "objectPath": zod.string()
+})
+
+
+/**
+ * @summary Serve an uploaded product photo
+ */
+export const GetMenuImageObjectParams = zod.object({
+  "objectPath": zod.coerce.string()
+})
+
+export const GetMenuImageObjectResponse = zod.unknown()
 
 
 /**
@@ -2274,6 +2314,10 @@ export const updateMenuItemBodyStationMax = 60;
 
 export const updateMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin = 0;
 
+export const updateMenuItemBodyImageUrlMax = 200;
+
+
+export const updateMenuItemBodyImageUrlRegExp = new RegExp('^(menu/[a-z0-9-]+\\.jpg|/objects/uploads/[a-f0-9-]{36})$');
 
 
 export const UpdateMenuItemBody = zod.object({
@@ -2296,7 +2340,8 @@ export const UpdateMenuItemBody = zod.object({
   "name": zod.string(),
   "priceCents": zod.int().min(updateMenuItemBodyModifierGroupsItemOptionsItemPriceCentsMin)
 }))
-}))
+})),
+  "imageUrl": zod.string().max(updateMenuItemBodyImageUrlMax).regex(updateMenuItemBodyImageUrlRegExp).nullish()
 })
 
 export const UpdateMenuItemResponse = zod.object({
@@ -2687,6 +2732,7 @@ export const GetWebStoreResponse = zod.object({
   "description": zod.string(),
   "priceCents": zod.int(),
   "category": zod.string(),
+  "imageUrl": zod.string().nullable(),
   "modifierGroups": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),

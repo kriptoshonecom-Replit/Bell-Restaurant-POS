@@ -3,6 +3,35 @@ import { db, posBanners, posCategories, posMenuItems, posMenus, posProductGroups
 import { randomUUID } from "./auth";
 
 const DRINKS = /drink|cocktail|wine|beer|coffee|beverage/i;
+const DEFAULT_IMAGES: Record<string, string> = {
+  "item-lager": "menu/item-lager.jpg",
+  "item-espresso": "menu/item-espresso.jpg",
+  "item-negroni": "menu/item-negroni.jpg",
+  "item-cheesecake": "menu/item-cheesecake.jpg",
+  "item-panna-cotta": "menu/item-panna-cotta.jpg",
+  "item-cappuccino": "menu/item-cappuccino.jpg",
+  "item-lemonade": "menu/item-lemonade.jpg",
+  "item-soda": "menu/item-soda.jpg",
+  "item-sparkling": "menu/item-sparkling.jpg",
+  "item-ribeye": "menu/item-ribeye.jpg",
+  "item-chicken": "menu/item-chicken.jpg",
+  "item-salmon": "menu/item-salmon.jpg",
+  "item-risotto": "menu/item-risotto.jpg",
+  "item-pasta": "menu/item-pasta.jpg",
+  "item-lasagna": "menu/item-lasagna.jpg",
+  "item-carbonara": "menu/item-carbonara.jpg",
+  "item-garden-salad": "menu/item-garden-salad.jpg",
+  "item-caesar": "menu/item-caesar.jpg",
+  "item-mash": "menu/item-mash.jpg",
+  "item-fries": "menu/item-fries.jpg",
+  "item-side-salad": "menu/item-side-salad.jpg",
+  "item-soup": "menu/item-soup.jpg",
+  "item-meatballs": "menu/item-meatballs.jpg",
+  "item-burrata": "menu/item-burrata.jpg",
+  "item-calamari": "menu/item-calamari.jpg",
+  "item-sourdough": "menu/item-sourdough.jpg",
+  "item-house-white": "menu/item-house-white.jpg",
+};
 
 export function nextSku(taken: Set<string>): string {
   let n = 1;
@@ -26,6 +55,10 @@ export async function ensureMenu() {
 
     const taken = new Set(items.flatMap((item) => item.sku ?? []));
     for (const item of items) {
+      if (!item.imageUrl && DEFAULT_IMAGES[item.id]) {
+        item.imageUrl = DEFAULT_IMAGES[item.id];
+        await tx.update(posMenuItems).set({ imageUrl: item.imageUrl }).where(eq(posMenuItems.id, item.id));
+      }
       if (item.archived || (item.sku && item.categoryId && item.groupId)) continue;
       let category = categories.find((entry) => entry.id === item.categoryId) ?? categories.find((entry) => !entry.parentId && entry.name === item.category);
       if (!category) {

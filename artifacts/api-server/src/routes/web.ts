@@ -140,7 +140,7 @@ router.get("/web/store", async (_req, res): Promise<void> => {
     address: store.address,
     phone: store.phone,
     items: setup.items.filter((item) => item.available && categories.has(item.categoryId!)).map((item) => ({
-      id: item.id, name: item.name, description: item.description, priceCents: item.priceCents, category: categories.get(item.categoryId!)!, modifierGroups: item.modifierGroups,
+      id: item.id, name: item.name, description: item.description, priceCents: item.priceCents, category: categories.get(item.categoryId!)!, imageUrl: item.imageUrl, modifierGroups: item.modifierGroups,
     })),
   });
 });

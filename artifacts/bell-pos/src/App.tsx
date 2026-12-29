@@ -39,6 +39,7 @@ import { BrandTheme, useBrand } from '@/brand';
 import Office from '@/office';
 import { FloorDesigner } from '@/floor-designer';
 import { MenuManagement } from '@/menu-manager';
+import { menuImageSrc } from '@/menu-images';
 import '@/floor.css';
 import { ElementArt, elementStyle, FloorStage, tableStyle } from '@/floor';
 import { NodeHeartbeat, PairUnit, useNode } from '@/node';
@@ -1033,9 +1034,13 @@ function Home() {
               </div>}
               {waiting ? <div className="menu-grid-loading" aria-label="Loading menu">{Array.from({ length: 12 }, (_, index) => <div className="menu-skeleton" key={index} />)}</div> :
                 loadError ? <div className="menu-error" role="alert">Menu couldn't load. <button className="button small" data-testid="button-retry-menu" onClick={() => void bootstrap.refetch()}>Retry</button></div> :
-                <div className="menu-grid" data-testid="menu-list">{menuItems.map((item, index) => <button key={item.id} className="menu-tile" disabled={!item.available || busy || currentOrder.status === 'paid'} data-testid={`menu-item-${item.id}`} onClick={() => addMenuItem(item)}>
+                <div className="menu-grid" data-testid="menu-list">{menuItems.map((item, index) => {
+                  const image = menuImageSrc(item.imageUrl);
+                  return <button key={item.id} className={`menu-tile ${image ? 'has-image' : ''}`} disabled={!item.available || busy || currentOrder.status === 'paid'} data-testid={`menu-item-${item.id}`} onClick={() => addMenuItem(item)}>
+                  {image && <img className="menu-tile-image" src={image} alt="" loading="lazy" />}
                   <span className="menu-tile-index">{String(index + 1).padStart(2, '0')}</span><span className="menu-tile-category">{item.category}</span><span className="menu-tile-name">{item.name}</span><span className="menu-tile-description">{item.description}</span><span className="menu-tile-bottom"><span>{item.station}</span><strong>{money(item.priceCents)}</strong></span>
-                </button>)}{menuItems.length === 0 && <div className="menu-empty">No items match this view.<br />Try a different category or search.</div>}</div>}
+                </button>;
+                })}{menuItems.length === 0 && <div className="menu-empty">No items match this view.<br />Try a different category or search.</div>}</div>}
             </section>
           </div>
         </section>}

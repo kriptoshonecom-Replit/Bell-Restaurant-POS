@@ -139,6 +139,8 @@ export interface WebItem {
   description: string;
   priceCents: number;
   category: string;
+  /** @nullable */
+  imageUrl: string | null;
   modifierGroups: WebModifier[];
 }
 
@@ -446,6 +448,8 @@ export interface MenuItem {
   sku: string;
   categoryId: string;
   groupId: string;
+  /** @nullable */
+  imageUrl: string | null;
 }
 
 export interface MenuSetup {
@@ -1519,6 +1523,38 @@ export interface AdminMenuItemInput {
   station: string;
   available: boolean;
   modifierGroups: MenuModifierGroup[];
+  /**
+     * @maxLength 200
+     * @nullable
+     * @pattern ^(menu/[a-z0-9-]+\.jpg|/objects/uploads/[a-f0-9-]{36})$
+     */
+  imageUrl?: string | null;
+}
+
+export type MenuImageUploadInputContentType = typeof MenuImageUploadInputContentType[keyof typeof MenuImageUploadInputContentType];
+
+
+export const MenuImageUploadInputContentType = {
+  'image/jpeg': 'image/jpeg',
+} as const;
+
+export interface MenuImageUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 200000
+     */
+  size: number;
+  contentType: MenuImageUploadInputContentType;
+}
+
+export interface MenuImageUpload {
+  uploadURL: string;
+  objectPath: string;
 }
 
 export interface StaffInput {

@@ -34,4 +34,10 @@ export interface AdminMenuItemInput {
   station: string;
   available: boolean;
   modifierGroups: MenuModifierGroup[];
+  /**
+     * @maxLength 200
+     * @nullable
+     * @pattern ^(menu/[a-z0-9-]+\.jpg|/objects/uploads/[a-f0-9-]{36})$
+     */
+  imageUrl?: string | null;
 }

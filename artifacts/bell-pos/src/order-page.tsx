@@ -12,6 +12,7 @@ import {
 import { errorText, money, setToken, useKept } from '@/session';
 import { useBrand } from '@/brand';
 import { Cloche } from '@/ready-alert';
+import { menuImageSrc } from '@/menu-images';
 
 type Line = { key: string; menuItemId: string; name: string; priceCents: number; choices: string; modifierOptionIds: string[]; quantity: number };
 
@@ -242,11 +243,17 @@ function MenuPages({ items, onAdd }: { items: WebItem[]; onAdd: (item: WebItem) 
   const go = (to: number) => track.current?.scrollTo({ left: to * (track.current.clientWidth + 12), behavior: 'smooth' });
   return <>
     <div className="web-menu-track" ref={track} onScroll={(event) => setPage(Math.round(event.currentTarget.scrollLeft / (event.currentTarget.clientWidth + 12)))}>
-      {pages.map((entries, pageIndex) => <div className="web-product-grid" key={pageIndex}>{entries.map((item, index) => <article className="web-product-card" key={item.id} data-testid={`card-product-${item.id}`}>
-        <div className="web-product-index"><span>FROM THE KITCHEN</span><span>{String(pageIndex * size + index + 1).padStart(2, '0')}</span></div>
-        <div className="web-product-content"><h3 data-testid={`text-product-${item.id}`}>{item.name}</h3>{item.description && <p>{item.description}</p>}</div>
-        <div className="web-product-bottom"><strong data-testid={`text-price-${item.id}`}>{money(item.priceCents)}</strong><button type="button" className="web-add-button" aria-label={`Add ${item.name}`} onClick={() => onAdd(item)} data-testid={`button-add-${item.id}`}><Plus size={17}/><span>Add</span></button></div>
-      </article>)}</div>)}
+      {pages.map((entries, pageIndex) => <div className="web-product-grid" key={pageIndex}>{entries.map((item, index) => {
+        const image = menuImageSrc(item.imageUrl);
+        return <article className={`web-product-card ${image ? 'has-image' : ''}`} key={item.id} data-testid={`card-product-${item.id}`}>
+          {image && <img className="web-product-image" src={image} alt="" loading="lazy" />}
+          <div className="web-product-details">
+            <div className="web-product-index"><span>FROM THE KITCHEN</span><span>{String(pageIndex * size + index + 1).padStart(2, '0')}</span></div>
+            <div className="web-product-content"><h3 data-testid={`text-product-${item.id}`}>{item.name}</h3>{item.description && <p>{item.description}</p>}</div>
+            <div className="web-product-bottom"><strong data-testid={`text-price-${item.id}`}>{money(item.priceCents)}</strong><button type="button" className="web-add-button" aria-label={`Add ${item.name}`} onClick={() => onAdd(item)} data-testid={`button-add-${item.id}`}><Plus size={17}/><span>Add</span></button></div>
+          </div>
+        </article>;
+      })}</div>)}
     </div>
     {pages.length > 1 && <nav className="web-pager" aria-label="Menu pages">
       <button type="button" className="web-pager-arrow" aria-label="Previous page" disabled={page === 0} onClick={() => go(page - 1)}><ChevronLeft size={17}/></button>

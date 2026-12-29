@@ -100,6 +100,7 @@ export const posMenuItems = pgTable("pos_menu_items", {
   sku: text("sku"),
   categoryId: text("category_id"),
   groupId: text("group_id"),
+  imageUrl: text("image_url"),
   // Removed from the menu but kept for past orders.
   archived: boolean("archived").notNull().default(false),
 }, (table) => [uniqueIndex("pos_menu_items_sku_idx").on(table.sku)]);

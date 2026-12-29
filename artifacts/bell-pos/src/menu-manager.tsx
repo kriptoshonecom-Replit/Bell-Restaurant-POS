@@ -1,5 +1,5 @@
 // Menu management: menus, categories and sub-categories, product groups and items.
-import { FormEvent, useState } from 'react';
+import { FormEvent, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Plus, Search, Trash2 } from 'lucide-react';
 import {
@@ -9,18 +9,19 @@ import {
   useSetMenuItemActive, useUpdateCategory, useUpdateMenu, useUpdateMenuItem, useUpdateProductGroup,
 } from '@workspace/api-client-react';
 import type { MenuItem, MenuModifierGroup, MenuSetup, ProductGroup, Saved } from '@workspace/api-client-react';
-import { errorText, money } from '@/session';
+import { errorText, getToken, money } from '@/session';
+import { menuImageSrc } from '@/menu-images';
 
 type Draft = {
   id: string | null; name: string; sku: string; categoryId: string; groupId: string; price: string;
-  station: string; description: string; available: boolean;
+  station: string; description: string; available: boolean; imageUrl: string | null;
   modifiers: (Omit<MenuModifierGroup, 'options'> & { options: { id: string; name: string; price: string }[] })[];
 };
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 const draftOf = (item: MenuItem): Draft => ({
   id: item.id, name: item.name, sku: item.sku ?? '', categoryId: item.categoryId ?? '', groupId: item.groupId ?? '',
-  price: (item.priceCents / 100).toFixed(2), station: item.station, description: item.description, available: item.available,
+  price: (item.priceCents / 100).toFixed(2), station: item.station, description: item.description, available: item.available, imageUrl: item.imageUrl,
   modifiers: item.modifierGroups.map((group) => ({ ...group, options: group.options.map((option) => ({ id: option.id, name: option.name, price: (option.priceCents / 100).toFixed(2) })) })),
 });
 const rate = (group: ProductGroup) => group.taxRateBps === null ? 'store tax rate' : `${(group.taxRateBps / 100).toFixed(2)}% tax`;
@@ -93,7 +94,7 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
   const open = (next: Draft | null) => { if (!discardOk()) return; setDraft(next); setClean(JSON.stringify(next)); setMessage(''); };
   const addItem = () => open({
     id: null, name: '', sku: '', categoryId: category?.id ?? inMenu[0]?.id ?? '', groupId: data.groups[0]?.id ?? '',
-    price: '', station: 'Kitchen', description: '', available: true, modifiers: [],
+    price: '', station: 'Kitchen', description: '', available: true, imageUrl: null, modifiers: [],
   });
   const ask = (title: string, current: string, then: (name: string) => void) => {
     const name = window.prompt(title, current)?.trim();
@@ -168,6 +169,7 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
                 defaultOptionId: group.options.some((option) => option.id === group.defaultOptionId) ? group.defaultOptionId : undefined,
                 options: group.options.map((option) => ({ id: option.id, name: option.name.trim(), priceCents: Math.round(Number(option.price || 0) * 100) })),
               })),
+              imageUrl: draft.imageUrl,
             };
             const done = handlers(() => setDraft(null));
             if (draft.id) updateItem.mutate({ id: draft.id, data: input }, done);
@@ -195,9 +197,50 @@ function ItemForm({ draft, data, shared, editable, pathOf, change, busy, onSave,
   shared: boolean; editable: boolean; draft: Draft; data: MenuSetup; pathOf: (id: string) => string; change: (draft: Draft) => void;
   busy: boolean; onSave: () => void; onCancel: () => void; onRemove: () => void;
 }) {
+  const imageInput = useRef<HTMLInputElement>(null);
+  const [imageBusy, setImageBusy] = useState(false);
+  const [imageError, setImageError] = useState('');
   const set = (patch: Partial<Draft>) => change({ ...draft, ...patch });
   const setGroup = (id: string, patch: Partial<Draft['modifiers'][number]>) => set({ modifiers: draft.modifiers.map((group) => group.id === id ? { ...group, ...patch } : group) });
   const submit = (event: FormEvent) => { event.preventDefault(); onSave(); };
+  const uploadImage = async (file?: File) => {
+    if (!file) return;
+    setImageError('');
+    setImageBusy(true);
+    let bitmap: ImageBitmap | undefined;
+    try {
+      if (file.size > 12_000_000) throw new Error('Choose an image smaller than 12 MB.');
+      bitmap = await createImageBitmap(file);
+      if (bitmap.width * bitmap.height > 40_000_000) throw new Error('Choose an image with fewer than 40 megapixels.');
+      const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('This browser could not prepare the image.');
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((result) => result ? resolve(result) : reject(new Error('Could not convert the image to JPEG.')), 'image/jpeg', 0.78));
+      if (blob.size > 200_000) throw new Error('This photo is still too large. Choose a smaller image.');
+      const jpeg = new File([blob], 'menu-item.jpg', { type: 'image/jpeg' });
+      const response = await fetch(`${import.meta.env.BASE_URL}api/storage/uploads/request-url`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(getToken() ? { authorization: `Bearer ${getToken()}` } : {}) },
+        body: JSON.stringify({ name: jpeg.name, size: jpeg.size, contentType: jpeg.type }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? 'Could not prepare the upload.');
+      const put = await fetch(data.uploadURL, { method: 'PUT', headers: { 'Content-Type': jpeg.type }, body: jpeg });
+      if (!put.ok) throw new Error('The photo could not be uploaded. Try again.');
+      set({ imageUrl: data.objectPath });
+    } catch (error) {
+      setImageError(error instanceof Error ? error.message : 'The photo could not be uploaded.');
+    } finally {
+      bitmap?.close();
+      setImageBusy(false);
+      if (imageInput.current) imageInput.current.value = '';
+    }
+  };
+  const image = menuImageSrc(draft.imageUrl);
   return <form className="menu-admin-panel" aria-label="Item" onSubmit={submit}>
     <h2>{draft.id ? 'Edit item' : 'New item'}</h2>
     {shared && <p>{editable ? 'Banner item: only the price and “Available to order” are saved for this store.' : 'Banner item: it can only be changed in the back office.'}</p>}
@@ -211,6 +254,15 @@ function ItemForm({ draft, data, shared, editable, pathOf, change, busy, onSave,
     <label>Kitchen station<input className="field-input" required maxLength={60} list="menu-stations" value={draft.station} onChange={(event) => set({ station: event.target.value })} /></label>
     <datalist id="menu-stations">{[...new Set(data.items.map((item) => item.station))].map((station) => <option key={station} value={station} />)}</datalist>
     <label>Description<textarea className="field-input" maxLength={240} value={draft.description} onChange={(event) => set({ description: event.target.value })} /></label>
+    <div className="menu-image-editor">
+      <span className="menu-image-label">Product photo <small>JPEG · up to 480px · max 200 KB</small></span>
+      {image && <img className="menu-image-preview" src={image} alt={`Photo of ${draft.name || 'menu item'}`} />}
+      <input ref={imageInput} className="menu-image-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose product photo" disabled={shared || imageBusy} onChange={(event) => void uploadImage(event.currentTarget.files?.[0])} />
+      {imageBusy && <span role="status">Preparing and uploading photo…</span>}
+      {imageError && <span className="menu-image-error" role="alert">{imageError}</span>}
+      {image && <button type="button" className="button small" disabled={shared || imageBusy} onClick={() => set({ imageUrl: null })}>Remove photo</button>}
+      {shared && <span className="menu-image-help">Photos for banner items are managed with the banner menu.</span>}
+    </div>
     <label className="check"><input type="checkbox" checked={draft.available} onChange={(event) => set({ available: event.target.checked })} /> Available to order</label>
 
     <h3>Modifiers</h3>

@@ -13,5 +13,7 @@ export interface WebItem {
   description: string;
   priceCents: number;
   category: string;
+  /** @nullable */
+  imageUrl: string | null;
   modifierGroups: WebModifier[];
 }
