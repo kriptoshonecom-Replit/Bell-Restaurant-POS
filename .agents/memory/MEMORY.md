@@ -1,0 +1,1 @@
+- [WEB pickup alerts](web-pickup-alerts.md) — customers see ready-for-pickup status on the open WEB page only; no SMS, email, or push for now.
