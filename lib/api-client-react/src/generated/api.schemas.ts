@@ -473,6 +473,10 @@ export interface OfficeNode {
   use: string;
   status: OfficeNodeStatus;
   /** @nullable */
+  macAddress: string | null;
+  /** @nullable */
+  ipAddress: string | null;
+  /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */
   pairedAt: string | null;
@@ -535,6 +539,14 @@ export interface NodeNameInput {
      * @maxLength 28
      */
   name: string;
+}
+
+export interface NodeMacAddressInput {
+  /**
+     * @maxLength 17
+     * @pattern ^(?:[0-9A-Fa-f]{12}|(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}|(?:[0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2})?$
+     */
+  macAddress: string;
 }
 
 export interface PairingCode {

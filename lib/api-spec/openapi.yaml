@@ -1240,6 +1240,34 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /office/nodes/{nodeId}/mac-address:
+    post:
+      operationId: saveNodeMacAddress
+      tags: [pos]
+      summary: saveNodeMacAddress
+      parameters:
+        - { in: path, name: nodeId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NodeMacAddressInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "400":
+          description: Invalid MAC address
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "404":
+          description: Node not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /office/nodes/{nodeId}/code:
     post:
       operationId: renewNodeCode
@@ -2117,9 +2145,11 @@ components:
         name: { type: string }
         use: { type: string }
         status: { type: string, enum: [waiting, online, offline] }
+        macAddress: { type: ["string", "null"] }
+        ipAddress: { type: ["string", "null"] }
         lastSeenAt: { type: [string, "null"] }
         pairedAt: { type: [string, "null"] }
-      required: [id, type, name, use, status, lastSeenAt, pairedAt]
+      required: [id, type, name, use, status, macAddress, ipAddress, lastSeenAt, pairedAt]
     OfficeStore:
       type: object
       properties:
@@ -2163,6 +2193,14 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 28 }
       required: [name]
+    NodeMacAddressInput:
+      type: object
+      properties:
+        macAddress:
+          type: string
+          maxLength: 17
+          pattern: '^(?:[0-9A-Fa-f]{12}|(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}|(?:[0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2})?$'
+      required: [macAddress]
     PairingCode:
       type: object
       properties:

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, Plus, Search, SlidersHorizontal, WifiOff } from "lucide-react";
-import { useRenameNode, useRenewNodeCode, useUnpairNode } from "@workspace/api-client-react";
+import { useRenameNode, useRenewNodeCode, useSaveNodeMacAddress, useUnpairNode } from "@workspace/api-client-react";
 import type { NodeType, OfficeNode, PairingCode } from "@workspace/api-client-react";
 import { errorText } from "@/session";
 import { Shell, TYPE_ICON, TYPE_LABEL } from "./shell";
@@ -14,6 +14,7 @@ const TYPES: { id: NodeType; label: string }[] = [
 ];
 
 const STATUS = { online: "Online", offline: "Offline", waiting: "Waiting to pair" };
+const MAC_PATTERN = /^(?:[0-9a-f]{12}|(?:[0-9a-f]{2}:){5}[0-9a-f]{2}|(?:[0-9a-f]{2}-){5}[0-9a-f]{2})?$/i;
 const seen = (at: string | null) => {
   if (!at) return "Never";
   const mins = Math.floor((Date.now() - new Date(at).getTime()) / 60000);
@@ -28,11 +29,13 @@ export function Navigator(props: PageProps) {
   const [offlineOnly, setOfflineOnly] = useState(false);
   const [type, setType] = useState<NodeType | "all">("all");
   const [openId, setOpenId] = useState<string | null>(props.nodeId);
-  const [mode, setMode] = useState<"view" | "rename" | "unpair">("view");
+  const [mode, setMode] = useState<"view" | "rename" | "mac" | "unpair">("view");
   const [draft, setDraft] = useState("");
+  const [macDraft, setMacDraft] = useState("");
   const [code, setCode] = useState<PairingCode | null>(null);
   const [error, setError] = useState("");
   const rename = useRenameNode();
+  const saveMac = useSaveNodeMacAddress();
   const unpair = useUnpairNode();
   const renew = useRenewNodeCode();
   const done = { onSuccess: () => { setMode("view"); setError(""); refresh(); }, onError: (e: unknown) => setError(errorText(e)) };
@@ -67,6 +70,7 @@ export function Navigator(props: PageProps) {
 
   const name = draft.trim();
   const taken = store.nodes.some((n) => n.id !== openId && n.name.toLowerCase() === name.toLowerCase());
+  const macValid = MAC_PATTERN.test(macDraft.trim());
 
   return (
     <Shell {...props} page="Navigator" store={store}>
@@ -218,12 +222,31 @@ export function Navigator(props: PageProps) {
                               <dt>Paired</dt>
                               <dd>{n.pairedAt ? new Date(n.pairedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Not yet"}</dd>
                             </div>
+                            <div>
+                              <dt>MAC address</dt>
+                              <dd className="mono">{n.macAddress || "Not entered"}</dd>
+                            </div>
+                            <div>
+                              <dt>Public IP (last connection)</dt>
+                              <dd className="mono">{n.ipAddress || "Not reported yet"}</dd>
+                            </div>
                           </dl>
+                          <p className="small muted">This is the store network’s public IP. Devices on the same network can share it; it is not the node’s local DHCP address.</p>
                           {error && <p className="bo-error" role="alert">{error}</p>}
                           {code?.nodeId === n.id && n.status === "waiting" && <p role="status">Pairing code <strong className="mono">{code.code}</strong>, valid for 15 minutes.</p>}
                           {mode === "view" && (
                             <div className="bo-inline">
                               {n.status === "waiting" && <button type="button" className="bo-btn" onClick={() => renew.mutate({ nodeId: n.id }, { onSuccess: setCode, onError: done.onError })}>New pairing code</button>}
+                              <button
+                                type="button"
+                                className="bo-btn"
+                                onClick={() => {
+                                  setMacDraft(n.macAddress ?? "");
+                                  setMode("mac");
+                                }}
+                              >
+                                Edit MAC
+                              </button>
                               <button
                                 type="button"
                                 className="bo-btn"
@@ -264,6 +287,35 @@ export function Navigator(props: PageProps) {
                                 </button>
                               </div>
                               {taken && <p className="bo-error">Another node in {store.name} already has this name.</p>}
+                            </form>
+                          )}
+                          {mode === "mac" && (
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                if (macValid) saveMac.mutate({ nodeId: n.id, data: { macAddress: macDraft.trim() } }, done);
+                              }}
+                            >
+                              <div className="bo-inline">
+                                <input
+                                  autoFocus
+                                  className="bo-input"
+                                  aria-label="Node MAC address"
+                                  aria-invalid={!macValid}
+                                  maxLength={17}
+                                  placeholder="AA:BB:CC:DD:EE:FF"
+                                  value={macDraft}
+                                  onChange={(e) => setMacDraft(e.target.value)}
+                                />
+                                <button className="bo-btn primary" disabled={!macValid || saveMac.isPending}>
+                                  Save MAC
+                                </button>
+                                <button type="button" className="bo-btn quiet" onClick={() => setMode("view")}>
+                                  Cancel
+                                </button>
+                              </div>
+                              <p className="small muted">Enter 12 hexadecimal digits, with optional colons or hyphens. Leave blank to clear.</p>
+                              {!macValid && <p className="bo-error" role="alert">Use a valid 48-bit MAC address.</p>}
                             </form>
                           )}
                           {mode === "unpair" && (

@@ -7,6 +7,9 @@ import { logger } from "./lib/logger";
 
 const app: Express = express();
 
+// The API is reached through the Replit reverse proxy; trust its forwarded client IP.
+app.set("trust proxy", 1);
+
 app.use(
   pinoHttp({
     logger,

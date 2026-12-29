@@ -15,6 +15,10 @@ export interface OfficeNode {
   use: string;
   status: OfficeNodeStatus;
   /** @nullable */
+  macAddress: string | null;
+  /** @nullable */
+  ipAddress: string | null;
+  /** @nullable */
   lastSeenAt: string | null;
   /** @nullable */
   pairedAt: string | null;

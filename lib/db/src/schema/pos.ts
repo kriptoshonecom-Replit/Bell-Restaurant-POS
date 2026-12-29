@@ -336,6 +336,8 @@ export const posNodes = pgTable("pos_nodes", {
   type: text("type").notNull(),
   name: text("name").notNull(),
   config: jsonb("config").$type<Record<string, unknown>>().notNull().default({}),
+  macAddress: text("mac_address"),
+  ipAddress: text("ip_address"),
   // Keyed hashes; the pairing code and the unit's token are never stored.
   pairCodeHash: text("pair_code_hash"),
   pairExpiresAt: timestamp("pair_expires_at", { withTimezone: true }),

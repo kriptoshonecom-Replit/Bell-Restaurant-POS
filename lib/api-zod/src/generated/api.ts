@@ -1388,6 +1388,8 @@ export const GetOfficeResponse = zod.object({
   "name": zod.string(),
   "use": zod.string(),
   "status": zod.enum(['waiting', 'online', 'offline']),
+  "macAddress": zod.string().nullable(),
+  "ipAddress": zod.string().nullable(),
   "lastSeenAt": zod.string().nullable(),
   "pairedAt": zod.string().nullable()
 }))
@@ -1648,6 +1650,28 @@ export const RenameNodeBody = zod.object({
 })
 
 export const RenameNodeResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary saveNodeMacAddress
+ */
+export const SaveNodeMacAddressParams = zod.object({
+  "nodeId": zod.coerce.string()
+})
+
+export const saveNodeMacAddressBodyMacAddressMax = 17;
+
+
+export const saveNodeMacAddressBodyMacAddressRegExp = new RegExp('^(?:[0-9A-Fa-f]{12}|(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}|(?:[0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2})?$');
+
+
+export const SaveNodeMacAddressBody = zod.object({
+  "macAddress": zod.string().max(saveNodeMacAddressBodyMacAddressMax).regex(saveNodeMacAddressBodyMacAddressRegExp)
+})
+
+export const SaveNodeMacAddressResponse = zod.object({
   "message": zod.string()
 })
 

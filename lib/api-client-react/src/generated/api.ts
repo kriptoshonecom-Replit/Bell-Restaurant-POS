@@ -62,6 +62,7 @@ import type {
   ModifierChangeInput,
   NodeIdentity,
   NodeInput,
+  NodeMacAddressInput,
   NodeNameInput,
   Office,
   OpenTableInput,
@@ -5112,6 +5113,79 @@ export const useRenameNode = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getRenameNodeMutationOptions(options), queryClient);
+    }
+
+export const getSaveNodeMacAddressUrl = (nodeId: string,) => {
+
+
+
+
+  return `/api/office/nodes/${nodeId}/mac-address`
+}
+
+/**
+ * @summary saveNodeMacAddress
+ */
+export const saveNodeMacAddress = async (nodeId: string,
+    nodeMacAddressInput: NodeMacAddressInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getSaveNodeMacAddressUrl(nodeId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nodeMacAddressInput)
+  }
+);}
+
+
+
+
+
+export const getSaveNodeMacAddressMutationKey = () => ['saveNodeMacAddress'] as const;
+
+export const getSaveNodeMacAddressMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveNodeMacAddress>>, TError,SaveNodeMacAddressMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveNodeMacAddress>>, TError,SaveNodeMacAddressMutationVariables, TContext> => {
+
+const mutationKey = getSaveNodeMacAddressMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveNodeMacAddress>>, SaveNodeMacAddressMutationVariables> = (props) => {
+          const {nodeId,data} = props ?? {};
+
+          return  saveNodeMacAddress(nodeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveNodeMacAddressMutationResult = NonNullable<Awaited<ReturnType<typeof saveNodeMacAddress>>>
+    export type SaveNodeMacAddressMutationBody = BodyType<NodeMacAddressInput>
+    export type SaveNodeMacAddressMutationError = ErrorType<ApiError>
+    export type SaveNodeMacAddressMutationVariables = {nodeId: string;data: BodyType<NodeMacAddressInput>}
+
+    /** @summary saveNodeMacAddress */
+export const useSaveNodeMacAddress = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveNodeMacAddress>>, TError,SaveNodeMacAddressMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveNodeMacAddress>>,
+        TError,
+        SaveNodeMacAddressMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveNodeMacAddressMutationOptions(options), queryClient);
     }
 
 export const getRenewNodeCodeUrl = (nodeId: string,) => {

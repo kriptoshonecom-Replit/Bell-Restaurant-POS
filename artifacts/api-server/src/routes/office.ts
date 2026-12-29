@@ -1,8 +1,9 @@
 // Back office (stores, settings, nodes) and the calls a physical unit makes.
 import { createHash, randomBytes, randomInt } from "node:crypto";
+import { isIP } from "node:net";
 import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type RequestHandler } from "express";
-import { NodeHeartbeatBody, OfficeSignInBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveBannerBody, SaveBrandBody, SaveFloorPlanBody, SaveStoreSettingsBody } from "@workspace/api-zod";
+import { NodeHeartbeatBody, OfficeSignInBody, PairNodeBody, RegisterNodeBody, RenameNodeBody, SaveBannerBody, SaveBrandBody, SaveFloorPlanBody, SaveNodeMacAddressBody, SaveStoreSettingsBody } from "@workspace/api-zod";
 import { db, posBanners, posFloors, posNodes, posOrders, posTables, type PosFloorElement, posSettings, posStores } from "@workspace/db";
 import { defaultArea, problem, SETTINGS, type Locals } from "@workspace/db/store-settings";
 import { adminSignIn, audit, credentialHash, isAdmin, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
@@ -19,6 +20,10 @@ const COLUMNS = ["name", "address", "phone"] as const;
 const valid = <T>(result: { success: boolean; data?: T }): T => {
   if (!result.success) throw new Refusal("Check the details and try again.", 400);
   return result.data as T;
+};
+const observedIp = (req: Request) => {
+  const value = req.ip?.trim();
+  return value && isIP(value) ? value : null;
 };
 
 // name, address, phone, areas the store does not have
@@ -151,6 +156,8 @@ router.get("/office", async (_req, res): Promise<void> => {
           nodes: nodes.filter((node) => node.storeId === store.id).map((node) => ({
             id: node.id, type: node.type, name: node.name, use: useOf(node),
             status: !node.tokenHash ? "waiting" : node.lastSeenAt && Date.now() - node.lastSeenAt.getTime() < ONLINE_MS ? "online" : "offline",
+            macAddress: node.macAddress,
+            ipAddress: node.ipAddress,
             lastSeenAt: node.lastSeenAt?.toISOString() ?? null,
             pairedAt: node.pairedAt?.toISOString() ?? null,
           })),
@@ -299,6 +306,16 @@ router.post("/office/nodes/:nodeId/rename", async (req, res): Promise<void> => {
   res.json({ message: `Renamed to ${name}.` });
 });
 
+router.post("/office/nodes/:nodeId/mac-address", async (req, res): Promise<void> => {
+  const body = valid(SaveNodeMacAddressBody.safeParse(req.body));
+  const node = await findNode(String(req.params.nodeId));
+  const compact = body.macAddress.trim().replace(/[:-]/g, "").toUpperCase();
+  const macAddress = compact ? compact.match(/.{2}/g)!.join(":") : null;
+  await db.update(posNodes).set({ macAddress }).where(eq(posNodes.id, node.id));
+  await audit(String(res.locals.actor), "node-mac-address", node.id, "MAC address updated");
+  res.json({ message: macAddress ? "MAC address saved." : "MAC address cleared." });
+});
+
 router.post("/office/nodes/:nodeId/code", async (req, res): Promise<void> => {
   const node = await findNode(String(req.params.nodeId));
   if (node.tokenHash) throw new Refusal("This node is already paired. Unpair it first.");
@@ -346,7 +363,7 @@ router.post("/nodes/pair", async (req, res): Promise<void> => {
   const token = randomBytes(32).toString("base64url");
   const now = new Date();
   const [node] = await db.update(posNodes)
-    .set({ tokenHash: credentialHash(token), pairCodeHash: null, pairExpiresAt: null, pairedAt: now, lastSeenAt: now })
+    .set({ tokenHash: credentialHash(token), pairCodeHash: null, pairExpiresAt: null, pairedAt: now, lastSeenAt: now, ipAddress: observedIp(req) })
     .where(live)
     .returning();
   if (!node) throw new Refusal("That code was just used.");
@@ -355,7 +372,8 @@ router.post("/nodes/pair", async (req, res): Promise<void> => {
 
 router.post("/nodes/heartbeat", async (req, res): Promise<void> => {
   const { token } = valid(NodeHeartbeatBody.safeParse(req.body));
-  const [node] = await db.update(posNodes).set({ lastSeenAt: new Date() }).where(eq(posNodes.tokenHash, credentialHash(token))).returning();
+  const ipAddress = observedIp(req);
+  const [node] = await db.update(posNodes).set({ lastSeenAt: new Date(), ...(ipAddress ? { ipAddress } : {}) }).where(eq(posNodes.tokenHash, credentialHash(token))).returning();
   if (!node) throw new Refusal("This unit is no longer paired.", 404);
   res.json(identity(node, (await findStore(node.storeId)).name));
 });

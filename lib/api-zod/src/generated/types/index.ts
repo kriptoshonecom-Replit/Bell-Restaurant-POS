@@ -69,6 +69,7 @@ export * from './modifierSelection';
 export * from './nodeIdentity';
 export * from './nodeInput';
 export * from './nodeInputConfig';
+export * from './nodeMacAddressInput';
 export * from './nodeNameInput';
 export * from './nodeType';
 export * from './office';
