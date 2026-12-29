@@ -1046,8 +1046,7 @@ function Home() {
                 <button className="button discount-action" data-testid="button-discount" onClick={() => setApproval({ kind: 'discount' })} disabled={liveItems.length === 0 || partPaid}><Percent size={18} /> Discount</button>
                 {!hasNewItems && !heldCount && grandTotal === 0
                   ? <button className="button primary checkout-action" data-testid="button-release" onClick={releaseOrder} disabled={releaseMutation.isPending}>{currentOrder.tableId ? 'Release table' : 'Close order'}</button>
-                  : <button className="button primary checkout-action" data-testid="button-checkout" onClick={openCheckout} disabled={!canUsePermission('checkout') || hasNewItems || heldCount > 0 || balance <= 0} title={!canUsePermission('checkout') ? 'This role does not allow checkout.' : undefined}><CreditCard size={18} /> Checkout <span>{money(balance)}</span></button>}
-                <button className="ticket-clear" data-testid="button-clear-order" onClick={() => setScreen('floor')}><ChevronDown size={15} /> Back to floor · keep ticket</button>
+                  : <button className="button primary checkout-action" data-testid="button-checkout" onClick={openCheckout} disabled={!canUsePermission('checkout') || hasNewItems || heldCount > 0 || balance <= 0} title={!canUsePermission('checkout') ? 'This role does not allow checkout.' : undefined}><CreditCard size={18} /> Checkout</button>}
               </div>
             </aside>
 
