@@ -73,7 +73,7 @@ type ReceiptSnapshot = {
   quick: boolean;
 };
 
-const staffRoles = ['Server', 'Bartender', 'Cashier', 'Floor lead'] as const;
+const staffRoles = ['Server', 'Bartender', 'Cashier'] as const;
 type Role = typeof staffRoles[number] | 'Manager';
 // Pale floor colors, handed out in clock-in order.
 const serverColors = ['#d9c9f5', '#c5eac4', '#fad3a8', '#bfdcf7', '#f7c6dc', '#f3e8a6', '#bde8e2', '#f5c1bb'];

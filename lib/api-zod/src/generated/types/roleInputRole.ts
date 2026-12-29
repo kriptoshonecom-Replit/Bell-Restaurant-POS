@@ -14,5 +14,4 @@ export const RoleInputRole = {
   Server: 'Server',
   Bartender: 'Bartender',
   Cashier: 'Cashier',
-  Floor_lead: 'Floor lead',
 } as const;

@@ -723,7 +723,7 @@ export const SignInResponse = zod.object({
  * @summary clockIn
  */
 export const ClockInBody = zod.object({
-  "role": zod.enum(['Manager', 'Server', 'Bartender', 'Cashier', 'Floor lead'])
+  "role": zod.enum(['Manager', 'Server', 'Bartender', 'Cashier'])
 })
 
 export const ClockInResponse = zod.object({
@@ -741,7 +741,7 @@ export const changeRoleBodyManagerCodeMax = 40;
 
 
 export const ChangeRoleBody = zod.object({
-  "role": zod.enum(['Manager', 'Server', 'Bartender', 'Cashier', 'Floor lead']),
+  "role": zod.enum(['Manager', 'Server', 'Bartender', 'Cashier']),
   "managerCode": zod.string().min(changeRoleBodyManagerCodeMin).max(changeRoleBodyManagerCodeMax)
 })
 
