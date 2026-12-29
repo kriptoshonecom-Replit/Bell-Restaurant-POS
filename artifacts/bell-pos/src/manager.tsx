@@ -11,6 +11,7 @@ import { TipsPanel } from '@/tips';
 import { CustomizationPanel } from '@/customization';
 import { ClosedChecksPanel } from '@/closed-checks';
 import { StaffPinResetDialog, type ResettableStaff } from '@/staff-pin-reset';
+import { ProviderSettingsPanel } from '@/provider-settings';
 import { errorText, useKept } from '@/session';
 
 const kinds: Record<DeviceInputKind, string> = {
@@ -35,7 +36,7 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
   const deviceActive = useSetDeviceActive();
   const testDevice = useTestDevice();
   const resetPin = useResetStaffPin();
-  const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'devices' | 'staff' | 'store' | 'brand' | 'terminal'>('managerTab', 'reports');
+  const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'devices' | 'staff' | 'store' | 'brand' | 'terminal' | 'payments' | 'email'>('managerTab', 'reports');
   const [message, setMessage] = useState('');
   const [resetStaff, setResetStaff] = useState<ResettableStaff | null>(null);
   const [resetPinError, setResetPinError] = useState('');
@@ -76,7 +77,7 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
         </div></div>
         <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
       </div>
-      <div className="section-tabs">{(['reports', 'tips', 'checks', 'devices', 'staff', 'store', 'brand', 'terminal'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'store' ? 'Tax' : name === 'brand' ? 'Customization' : 'Terminal'}</button>)}</div>
+      <div className="section-tabs">{(['reports', 'tips', 'checks', 'devices', 'staff', 'store', 'brand', 'terminal', 'payments', 'email'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'store' ? 'Tax' : name === 'brand' ? 'Customization' : name === 'payments' ? 'Payments' : name === 'email' ? 'Email' : 'Terminal'}</button>)}</div>
       {message && <div className="status-message" role="status" data-testid="manager-message">{message}</div>}
       {overview.isError && <div className="error-banner" role="alert">{errorText(overview.error)}</div>}
 
@@ -131,6 +132,10 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
         <input className="field-input" aria-label="Tax rate percent" placeholder="Tax rate %" type="number" min={0} max={40} step={0.01} required data-testid="input-tax-rate" value={tax} onChange={(event) => setTax(event.target.value)} />
         <button className="button primary" data-testid="button-save-tax">Save tax rate</button>
       </form>}
+
+      {tab === 'payments' && <ProviderSettingsPanel key="stripe" provider="stripe" />}
+
+      {tab === 'email' && <ProviderSettingsPanel key="resend" provider="resend" />}
 
       {tab === 'terminal' && <form className="manager-form terminal-manager-form" onSubmit={saveTerminal}>
         <div className="dialog-copy">Each browser keeps its own terminal identity, so the same POS can identify separate service stations.</div>

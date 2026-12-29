@@ -122,7 +122,7 @@ router.get("/web/store", async (_req, res): Promise<void> => {
   const categories = new Map(setup.categories.filter((category) => menus.has(category.menuId)).map((category) => [category.id, category.name]));
   res.json({
     ...settings,
-    cardPaymentsEnabled: webCardPaymentsEnabled(),
+    cardPaymentsEnabled: await webCardPaymentsEnabled(),
     name: store.name,
     address: store.address,
     phone: store.phone,

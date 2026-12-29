@@ -90,6 +90,7 @@
 .bo-step button:disabled { opacity: .35; }
 .bo-step output { min-width: 62px; text-align: center; }
 .bo-panel { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 14px; }
+.bo-provider { max-width: 640px; padding: 18px; }
 .bo-staff-list { padding: 0 18px; }
 .bo-staff-row { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid hsl(var(--border)); }
 .bo-staff-row:last-child { border-bottom: 0; }

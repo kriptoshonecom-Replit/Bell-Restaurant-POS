@@ -1486,6 +1486,77 @@ export interface StaffPinInput {
   pin: string;
 }
 
+export type ProviderSettingsStripeSecretKey = typeof ProviderSettingsStripeSecretKey[keyof typeof ProviderSettingsStripeSecretKey];
+
+
+export const ProviderSettingsStripeSecretKey = {
+  missing: 'missing',
+  ready: 'ready',
+  invalid: 'invalid',
+} as const;
+
+export type ProviderSettingsStripeWebhookSecret = typeof ProviderSettingsStripeWebhookSecret[keyof typeof ProviderSettingsStripeWebhookSecret];
+
+
+export const ProviderSettingsStripeWebhookSecret = {
+  missing: 'missing',
+  ready: 'ready',
+  invalid: 'invalid',
+} as const;
+
+export type ProviderSettingsStripePublishableKeySource = typeof ProviderSettingsStripePublishableKeySource[keyof typeof ProviderSettingsStripePublishableKeySource];
+
+
+export const ProviderSettingsStripePublishableKeySource = {
+  saved: 'saved',
+  environment: 'environment',
+  none: 'none',
+} as const;
+
+export type ProviderSettingsStripe = {
+  secretKey: ProviderSettingsStripeSecretKey;
+  webhookSecret: ProviderSettingsStripeWebhookSecret;
+  publishableKey: string;
+  publishableKeySource: ProviderSettingsStripePublishableKeySource;
+};
+
+export type ProviderSettingsResendApiKey = typeof ProviderSettingsResendApiKey[keyof typeof ProviderSettingsResendApiKey];
+
+
+export const ProviderSettingsResendApiKey = {
+  missing: 'missing',
+  ready: 'ready',
+  invalid: 'invalid',
+} as const;
+
+export type ProviderSettingsResend = {
+  apiKey: ProviderSettingsResendApiKey;
+  fromEmail: string;
+  fromName: string;
+};
+
+export interface ProviderSettings {
+  stripe: ProviderSettingsStripe;
+  resend: ProviderSettingsResend;
+}
+
+export interface StripeSettingsInput {
+  /** @maxLength 255 */
+  publishableKey: string;
+}
+
+export interface ResendSettingsInput {
+  /** @maxLength 120 */
+  fromEmail: string;
+  /** @maxLength 60 */
+  fromName: string;
+}
+
+export interface TestEmailInput {
+  /** @maxLength 120 */
+  to: string;
+}
+
 export interface StripeWebhookEvent { [key: string]: unknown }
 
 export interface ActiveInput {

@@ -267,6 +267,14 @@ export const posSettings = pgTable("pos_settings", {
   taxRateBps: integer("tax_rate_bps").notNull().default(0),
 });
 
+// Non-secret Stripe and Resend settings. Secret keys stay in environment secrets.
+export const posProviderSettings = pgTable("pos_provider_settings", {
+  id: text("id").primaryKey(),
+  stripePublishableKey: text("stripe_publishable_key").notNull().default(""),
+  resendFromEmail: text("resend_from_email").notNull().default(""),
+  resendFromName: text("resend_from_name").notNull().default(""),
+});
+
 export const posDevices = pgTable("pos_devices", {
   id: text("id").primaryKey(),
   kind: text("kind").notNull(),

@@ -2563,6 +2563,83 @@ export const SaveWebSettingsResponse = zod.object({
 
 
 /**
+ * @summary getProviderSettings
+ */
+export const GetProviderSettingsResponse = zod.object({
+  "stripe": zod.object({
+  "secretKey": zod.enum(['missing', 'ready', 'invalid']),
+  "webhookSecret": zod.enum(['missing', 'ready', 'invalid']),
+  "publishableKey": zod.string(),
+  "publishableKeySource": zod.enum(['saved', 'environment', 'none'])
+}),
+  "resend": zod.object({
+  "apiKey": zod.enum(['missing', 'ready', 'invalid']),
+  "fromEmail": zod.string(),
+  "fromName": zod.string()
+})
+})
+
+
+/**
+ * @summary saveStripeSettings
+ */
+export const saveStripeSettingsBodyPublishableKeyMax = 255;
+
+
+
+export const SaveStripeSettingsBody = zod.object({
+  "publishableKey": zod.string().max(saveStripeSettingsBodyPublishableKeyMax)
+})
+
+export const SaveStripeSettingsResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary testStripeConnection
+ */
+export const TestStripeConnectionResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary saveResendSettings
+ */
+export const saveResendSettingsBodyFromEmailMax = 120;
+
+export const saveResendSettingsBodyFromNameMax = 60;
+
+
+
+export const SaveResendSettingsBody = zod.object({
+  "fromEmail": zod.string().max(saveResendSettingsBodyFromEmailMax),
+  "fromName": zod.string().max(saveResendSettingsBodyFromNameMax)
+})
+
+export const SaveResendSettingsResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary sendTestEmail
+ */
+export const sendTestEmailBodyToMax = 120;
+
+
+
+export const SendTestEmailBody = zod.object({
+  "to": zod.string().max(sendTestEmailBodyToMax)
+})
+
+export const SendTestEmailResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
  * @summary getWebStore
  */
 export const GetWebStoreResponse = zod.object({

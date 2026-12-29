@@ -1834,6 +1834,96 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/providers:
+    get:
+      operationId: getProviderSettings
+      tags: [pos]
+      summary: getProviderSettings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderSettings" }
+  /admin/providers/stripe:
+    put:
+      operationId: saveStripeSettings
+      tags: [pos]
+      summary: saveStripeSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StripeSettingsInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/providers/stripe/test:
+    post:
+      operationId: testStripeConnection
+      tags: [pos]
+      summary: testStripeConnection
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/providers/resend:
+    put:
+      operationId: saveResendSettings
+      tags: [pos]
+      summary: saveResendSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResendSettingsInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/providers/resend/test:
+    post:
+      operationId: sendTestEmail
+      tags: [pos]
+      summary: sendTestEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TestEmailInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /web/store:
     get:
       operationId: getWebStore
@@ -3326,6 +3416,41 @@ components:
       properties:
         pin: { type: string, pattern: "^[0-9]{4,8}$" }
       required: [pin]
+    ProviderSettings:
+      type: object
+      properties:
+        stripe:
+          type: object
+          properties:
+            secretKey: { type: string, enum: [missing, ready, invalid] }
+            webhookSecret: { type: string, enum: [missing, ready, invalid] }
+            publishableKey: { type: string }
+            publishableKeySource: { type: string, enum: [saved, environment, none] }
+          required: [secretKey, webhookSecret, publishableKey, publishableKeySource]
+        resend:
+          type: object
+          properties:
+            apiKey: { type: string, enum: [missing, ready, invalid] }
+            fromEmail: { type: string }
+            fromName: { type: string }
+          required: [apiKey, fromEmail, fromName]
+      required: [stripe, resend]
+    StripeSettingsInput:
+      type: object
+      properties:
+        publishableKey: { type: string, maxLength: 255 }
+      required: [publishableKey]
+    ResendSettingsInput:
+      type: object
+      properties:
+        fromEmail: { type: string, maxLength: 120 }
+        fromName: { type: string, maxLength: 60 }
+      required: [fromEmail, fromName]
+    TestEmailInput:
+      type: object
+      properties:
+        to: { type: string, maxLength: 120 }
+      required: [to]
     StripeWebhookEvent:
       type: object
       additionalProperties: true

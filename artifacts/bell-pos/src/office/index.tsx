@@ -14,6 +14,7 @@ import { MenuManagement } from '@/menu-manager';
 import { NodeSetup } from './node-setup';
 import { GuestManager } from '@/guests';
 import { OfficeStaff } from './staff';
+import { ProviderSettingsPanel } from '@/provider-settings';
 import './office.css';
 
 export type PageProps = { banners: OfficeBanner[]; banner: OfficeBanner; store: OfficeStore; nodeId: string | null; go: Go; refresh: () => void; onSignOut: () => void };
@@ -50,6 +51,7 @@ export default function Office() {
   if (at.page === 'FloorPlans') return <FloorPage {...props} />;
   if (at.page === 'Guests') return <Shell {...props} page="Guests"><GuestManager key={store.id} storeId={store.id} /></Shell>;
   if (at.page === 'Staff') return <OfficeStaff key={store.id} {...props} />;
+  if (at.page === 'Payments' || at.page === 'Email') return <Shell {...props} page={at.page}><section className="bo-panel bo-provider"><ProviderSettingsPanel key={at.page} provider={at.page === 'Payments' ? 'stripe' : 'resend'} /></section></Shell>;
   return <Navigator {...props} />;
 }
 

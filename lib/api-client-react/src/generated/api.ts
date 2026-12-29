@@ -78,11 +78,13 @@ import type {
   PosOrder,
   PosOrderItem,
   ProductGroupInput,
+  ProviderSettings,
   QuickOrderInput,
   ReceiveStripeWebhook200,
   Report,
   ReportRequest,
   ReportSummary,
+  ResendSettingsInput,
   RoleChangeInput,
   RoleInput,
   Saved,
@@ -93,6 +95,7 @@ import type {
   StaffPinInput,
   StaffRecord,
   StoreSettings,
+  StripeSettingsInput,
   StripeWebhookEvent,
   TableGroupInput,
   TableOrderSnapshot,
@@ -101,6 +104,7 @@ import type {
   TerminalPaymentInput,
   TerminalStatus,
   TestCardInput,
+  TestEmailInput,
   TipInput,
   TransferInput,
   VoidInput,
@@ -7731,6 +7735,395 @@ export const useSaveWebSettings = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getSaveWebSettingsMutationOptions(options), queryClient);
+    }
+
+export const getGetProviderSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/providers`
+}
+
+/**
+ * @summary getProviderSettings
+ */
+export const getProviderSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProviderSettings> => {
+
+  return customFetch<ProviderSettings>(getGetProviderSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProviderSettingsQueryKey = () => {
+    return [
+    `/api/admin/providers`
+    ] as const;
+    }
+
+
+export const getGetProviderSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProviderSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProviderSettings>>> = ({ signal }) => getProviderSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProviderSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getProviderSettings>>>
+export type GetProviderSettingsQueryError = ErrorType<unknown>
+
+
+/** @summary getProviderSettings */
+export function useGetProviderSettings<TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProviderSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getProviderSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getProviderSettings */
+export function useGetProviderSettings<TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProviderSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getProviderSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getProviderSettings */
+export function useGetProviderSettings<TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getProviderSettings */
+export function useGetProviderSettings<TData = Awaited<ReturnType<typeof getProviderSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProviderSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProviderSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveStripeSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/providers/stripe`
+}
+
+/**
+ * @summary saveStripeSettings
+ */
+export const saveStripeSettings = async (stripeSettingsInput: StripeSettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getSaveStripeSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(stripeSettingsInput)
+  }
+);}
+
+
+
+
+
+export const getSaveStripeSettingsMutationKey = () => ['saveStripeSettings'] as const;
+
+export const getSaveStripeSettingsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStripeSettings>>, TError,SaveStripeSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveStripeSettings>>, TError,SaveStripeSettingsMutationVariables, TContext> => {
+
+const mutationKey = getSaveStripeSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveStripeSettings>>, SaveStripeSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveStripeSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveStripeSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof saveStripeSettings>>>
+    export type SaveStripeSettingsMutationBody = BodyType<StripeSettingsInput>
+    export type SaveStripeSettingsMutationError = ErrorType<ApiError>
+    export type SaveStripeSettingsMutationVariables = {data: BodyType<StripeSettingsInput>}
+
+    /** @summary saveStripeSettings */
+export const useSaveStripeSettings = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStripeSettings>>, TError,SaveStripeSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveStripeSettings>>,
+        TError,
+        SaveStripeSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveStripeSettingsMutationOptions(options), queryClient);
+    }
+
+export const getTestStripeConnectionUrl = () => {
+
+
+
+
+  return `/api/admin/providers/stripe/test`
+}
+
+/**
+ * @summary testStripeConnection
+ */
+export const testStripeConnection = async ( options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getTestStripeConnectionUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getTestStripeConnectionMutationKey = () => ['testStripeConnection'] as const;
+
+export const getTestStripeConnectionMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testStripeConnection>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof testStripeConnection>>, TError,void, TContext> => {
+
+const mutationKey = getTestStripeConnectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof testStripeConnection>>, void> = () => {
+
+
+          return  testStripeConnection(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TestStripeConnectionMutationResult = NonNullable<Awaited<ReturnType<typeof testStripeConnection>>>
+
+    export type TestStripeConnectionMutationError = ErrorType<ApiError>
+
+
+    /** @summary testStripeConnection */
+export const useTestStripeConnection = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testStripeConnection>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof testStripeConnection>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getTestStripeConnectionMutationOptions(options), queryClient);
+    }
+
+export const getSaveResendSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/providers/resend`
+}
+
+/**
+ * @summary saveResendSettings
+ */
+export const saveResendSettings = async (resendSettingsInput: ResendSettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getSaveResendSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(resendSettingsInput)
+  }
+);}
+
+
+
+
+
+export const getSaveResendSettingsMutationKey = () => ['saveResendSettings'] as const;
+
+export const getSaveResendSettingsMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveResendSettings>>, TError,SaveResendSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveResendSettings>>, TError,SaveResendSettingsMutationVariables, TContext> => {
+
+const mutationKey = getSaveResendSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveResendSettings>>, SaveResendSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveResendSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveResendSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof saveResendSettings>>>
+    export type SaveResendSettingsMutationBody = BodyType<ResendSettingsInput>
+    export type SaveResendSettingsMutationError = ErrorType<ApiError>
+    export type SaveResendSettingsMutationVariables = {data: BodyType<ResendSettingsInput>}
+
+    /** @summary saveResendSettings */
+export const useSaveResendSettings = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveResendSettings>>, TError,SaveResendSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveResendSettings>>,
+        TError,
+        SaveResendSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveResendSettingsMutationOptions(options), queryClient);
+    }
+
+export const getSendTestEmailUrl = () => {
+
+
+
+
+  return `/api/admin/providers/resend/test`
+}
+
+/**
+ * @summary sendTestEmail
+ */
+export const sendTestEmail = async (testEmailInput: TestEmailInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getSendTestEmailUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(testEmailInput)
+  }
+);}
+
+
+
+
+
+export const getSendTestEmailMutationKey = () => ['sendTestEmail'] as const;
+
+export const getSendTestEmailMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendTestEmail>>, TError,SendTestEmailMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendTestEmail>>, TError,SendTestEmailMutationVariables, TContext> => {
+
+const mutationKey = getSendTestEmailMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendTestEmail>>, SendTestEmailMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendTestEmail(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendTestEmailMutationResult = NonNullable<Awaited<ReturnType<typeof sendTestEmail>>>
+    export type SendTestEmailMutationBody = BodyType<TestEmailInput>
+    export type SendTestEmailMutationError = ErrorType<ApiError>
+    export type SendTestEmailMutationVariables = {data: BodyType<TestEmailInput>}
+
+    /** @summary sendTestEmail */
+export const useSendTestEmail = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendTestEmail>>, TError,SendTestEmailMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendTestEmail>>,
+        TError,
+        SendTestEmailMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendTestEmailMutationOptions(options), queryClient);
     }
 
 export const getGetWebStoreUrl = () => {

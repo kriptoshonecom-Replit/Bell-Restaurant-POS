@@ -246,6 +246,13 @@ button { cursor: pointer; }
 .guest-number { font-size:26px;font-weight:800;min-width:35px;text-align:center; }
 .dialog-actions { display:flex;gap:8px;margin-top:17px; }
 .dialog-actions .button { flex:1; }
+.provider-settings h3 { margin:16px 0 6px; font-size:13px; font-weight:700; }
+.provider-state { font-size:11px; font-weight:700; color:hsl(var(--muted-foreground)); }
+.provider-state.ready { color:hsl(var(--primary)); }
+.provider-state.invalid { color:hsl(var(--destructive)); }
+.setup-steps { list-style:decimal; padding-left:18px; display:grid; gap:8px; font-size:12px; line-height:1.55; }
+.setup-steps a { color:hsl(var(--primary)); text-decoration:underline; }
+.setup-steps code { overflow-wrap:anywhere; }
 .credential-reset-section { display:grid; gap:8px; margin-top:18px; padding-top:16px; border-top:1px solid hsl(var(--border)); }
 .credential-reset-section h3 { margin:0; font-size:14px; }
 .credential-reset-section .dialog-copy { margin:0; }

@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db, posGuests } from "@workspace/db";
 import { Refusal } from "./auth";
 import { failure, testStripe } from "./stripe";
+import { stripePublishableKey } from "./providers";
 import type { Guest } from "./guests";
 
 type SetupInput = { requestId: string };
@@ -15,19 +16,17 @@ type SavedCard = {
   isDefault: boolean;
 };
 
-const publishableKey = () => process.env.STRIPE_PUBLISHABLE_KEY ?? "";
-
-function stripeConfig() {
+async function stripeConfig() {
   const stripe = testStripe();
-  const key = publishableKey();
+  const key = await stripePublishableKey();
   if (!stripe || !key.startsWith("pk_test_")) {
     throw new Refusal("Saved cards are only available in Stripe test mode.", 409);
   }
   return { stripe, publishableKey: key };
 }
 
-export function webSavedCardsEnabled(): boolean {
-  return Boolean(testStripe() && publishableKey().startsWith("pk_test_"));
+export async function webSavedCardsEnabled(): Promise<boolean> {
+  return Boolean(testStripe() && (await stripePublishableKey()).startsWith("pk_test_"));
 }
 
 function customerIdOf(
@@ -138,10 +137,10 @@ async function listForCustomer(
 }
 
 export async function getWebSavedCards(guest: Guest) {
-  if (!webSavedCardsEnabled()) {
+  if (!(await webSavedCardsEnabled())) {
     return { enabled: false, defaultPaymentMethodId: null, cards: [] as SavedCard[] };
   }
-  const { stripe } = stripeConfig();
+  const { stripe } = await stripeConfig();
   if (!guest.stripeCustomerId) {
     return { enabled: true, defaultPaymentMethodId: null, cards: [] as SavedCard[] };
   }
@@ -150,7 +149,7 @@ export async function getWebSavedCards(guest: Guest) {
 }
 
 export async function createWebCardSetup(guest: Guest, input: SetupInput) {
-  const { stripe, publishableKey: key } = stripeConfig();
+  const { stripe, publishableKey: key } = await stripeConfig();
   const customer = await customerForGuest(guest, stripe);
   try {
     const setupIntent = await stripe.setupIntents.create(
@@ -173,7 +172,7 @@ export async function createWebCardSetup(guest: Guest, input: SetupInput) {
 }
 
 export async function confirmWebCardSetup(guest: Guest, setupIntentId: string) {
-  const { stripe } = stripeConfig();
+  const { stripe } = await stripeConfig();
   const customer = await customerForGuest(guest, stripe);
   let setupIntent: Stripe.SetupIntent;
   try {
@@ -211,7 +210,7 @@ export async function confirmWebCardSetup(guest: Guest, setupIntentId: string) {
 }
 
 export async function setWebDefaultPaymentMethod(guest: Guest, paymentMethodId: string) {
-  const { stripe } = stripeConfig();
+  const { stripe } = await stripeConfig();
   const customer = await customerForGuest(guest, stripe);
   await ownedCard(stripe, customer.id, paymentMethodId);
   try {
@@ -227,7 +226,7 @@ export async function setWebDefaultPaymentMethod(guest: Guest, paymentMethodId: 
 }
 
 export async function removeWebPaymentMethod(guest: Guest, paymentMethodId: string) {
-  const { stripe } = stripeConfig();
+  const { stripe } = await stripeConfig();
   if (!guest.stripeCustomerId) throw new Refusal("Saved card not found.", 404);
   const customer = await customerForGuest(guest, stripe);
   await ownedCard(stripe, customer.id, paymentMethodId);

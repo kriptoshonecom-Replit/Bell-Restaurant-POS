@@ -14,6 +14,7 @@ import { randomUUID, Refusal } from "./auth";
 import { chooseModifiers } from "./modifiers";
 import { loadOrder, storeTaxBps } from "./orders";
 import { failure, testStripe } from "./stripe";
+import { stripePublishableKey } from "./providers";
 import { storeMenu } from "./menu";
 import type { Guest } from "./guests";
 import { validateWebPaymentMethod } from "./web-saved-cards";
@@ -41,9 +42,9 @@ type WebLineDraft = {
 const paymentPendingStatus = "payment_pending";
 const currency = (process.env.STRIPE_CURRENCY ?? "usd").toLowerCase();
 
-function stripeConfig() {
+async function stripeConfig() {
   const stripe = testStripe();
-  const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY ?? "";
+  const publishableKey = await stripePublishableKey();
   if (!stripe || !publishableKey.startsWith("pk_test_")) {
     throw new Refusal("Online card payment is not configured for test mode.", 409);
   }
@@ -53,10 +54,10 @@ function stripeConfig() {
   return { stripe, publishableKey, currency };
 }
 
-export function webCardPaymentsEnabled(): boolean {
+export async function webCardPaymentsEnabled(): Promise<boolean> {
   return Boolean(
     testStripe() &&
-      (process.env.STRIPE_PUBLISHABLE_KEY ?? "").startsWith("pk_test_") &&
+      (await stripePublishableKey()).startsWith("pk_test_") &&
       /^[a-z]{3}$/.test(currency),
   );
 }
@@ -314,7 +315,7 @@ async function intentFor(order: typeof posOrders.$inferSelect, guest: Guest, sto
 }
 
 async function checkoutFor(order: typeof posOrders.$inferSelect, guest: Guest, storeId: string) {
-  const { stripe, publishableKey, currency: paymentCurrency } = stripeConfig();
+  const { stripe, publishableKey, currency: paymentCurrency } = await stripeConfig();
   const { dto } = await loadOrder(order.id);
   const payment = await paidPayment(order.id);
   if (payment) {
@@ -375,7 +376,7 @@ export async function createWebCardCheckout(
   guest: Guest,
   input: { checkoutId: string; items: WebLineInput[]; paymentMethodId?: string },
 ) {
-  const { stripe } = stripeConfig();
+  const { stripe } = await stripeConfig();
   const store = await currentStore();
   if (!store.web.published) throw new Refusal("Online ordering is not open.", 404);
   const customerId = input.paymentMethodId
@@ -482,7 +483,7 @@ export async function confirmWebCardCheckout(guest: Guest, orderId: string) {
   if (existing) {
     return { status: "paid" as const, order: await placedFor(order.id), message: "Card payment confirmed." };
   }
-  const { stripe } = stripeConfig();
+  const { stripe } = await stripeConfig();
   const intent = await intentFor(order, guest, store.id, stripe);
   if (!intent) throw new Refusal("This checkout has no card payment request.", 409);
   if (intent.status === "succeeded") {
@@ -505,7 +506,7 @@ export async function cancelWebCardCheckout(guest: Guest, orderId: string) {
     return { status: "paid" as const, order: await placedFor(order.id), message: "The card payment already completed." };
   }
   if (order.status !== paymentPendingStatus) throw new Refusal("This card checkout can no longer be canceled.", 409);
-  const { stripe } = stripeConfig();
+  const { stripe } = await stripeConfig();
   const intent = await intentFor(order, guest, store.id, stripe);
   if (intent?.status === "succeeded") {
     const placed = await finalizePaidIntent(order.id, guest, store.id, intent);
