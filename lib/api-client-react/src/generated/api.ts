@@ -101,6 +101,8 @@ import type {
   StaffPinInput,
   StaffRecord,
   StaffRolesInput,
+  StoreSchedule,
+  StoreScheduleInput,
   StoreSettings,
   StoreSettingsInput,
   StripeSettingsInput,
@@ -3929,6 +3931,179 @@ export const useUpdateSettings = <TError = ErrorType<ApiError>,
       return useMutation(getUpdateSettingsMutationOptions(options), queryClient);
     }
 
+export const getGetAdminScheduleUrl = () => {
+
+
+
+
+  return `/api/admin/schedule`
+}
+
+/**
+ * @summary Get the current store schedule
+ */
+export const getAdminSchedule = async ( options?: Parameters<typeof customFetch>[1]): Promise<StoreSchedule> => {
+
+  return customFetch<StoreSchedule>(getGetAdminScheduleUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminScheduleQueryKey = () => {
+    return [
+    `/api/admin/schedule`
+    ] as const;
+    }
+
+
+export const getGetAdminScheduleQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSchedule>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSchedule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminScheduleQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSchedule>>> = ({ signal }) => getAdminSchedule({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSchedule>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdminScheduleQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSchedule>>>
+export type GetAdminScheduleQueryError = ErrorType<unknown>
+
+
+/** @summary Get the current store schedule */
+export function useGetAdminSchedule<TData = Awaited<ReturnType<typeof getAdminSchedule>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSchedule>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSchedule>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSchedule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the current store schedule */
+export function useGetAdminSchedule<TData = Awaited<ReturnType<typeof getAdminSchedule>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSchedule>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSchedule>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSchedule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the current store schedule */
+export function useGetAdminSchedule<TData = Awaited<ReturnType<typeof getAdminSchedule>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSchedule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get the current store schedule */
+export function useGetAdminSchedule<TData = Awaited<ReturnType<typeof getAdminSchedule>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSchedule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdminScheduleQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminScheduleUrl = () => {
+
+
+
+
+  return `/api/admin/schedule`
+}
+
+/**
+ * @summary Save the current store schedule
+ */
+export const updateAdminSchedule = async (storeScheduleInput: StoreScheduleInput, options?: Parameters<typeof customFetch>[1]): Promise<StoreSchedule> => {
+
+  return customFetch<StoreSchedule>(getUpdateAdminScheduleUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(storeScheduleInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminScheduleMutationKey = () => ['updateAdminSchedule'] as const;
+
+export const getUpdateAdminScheduleMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSchedule>>, TError,UpdateAdminScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminSchedule>>, TError,UpdateAdminScheduleMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminScheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminSchedule>>, UpdateAdminScheduleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminSchedule(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminSchedule>>>
+    export type UpdateAdminScheduleMutationBody = BodyType<StoreScheduleInput>
+    export type UpdateAdminScheduleMutationError = ErrorType<ApiError>
+    export type UpdateAdminScheduleMutationVariables = {data: BodyType<StoreScheduleInput>}
+
+    /** @summary Save the current store schedule */
+export const useUpdateAdminSchedule = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSchedule>>, TError,UpdateAdminScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminSchedule>>,
+        TError,
+        UpdateAdminScheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminScheduleMutationOptions(options), queryClient);
+    }
+
 export const getCreateDeviceUrl = () => {
 
 
@@ -5388,6 +5563,180 @@ export const useSaveStoreSettings = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getSaveStoreSettingsMutationOptions(options), queryClient);
+    }
+
+export const getGetOfficeStoreScheduleUrl = (storeId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/schedule`
+}
+
+/**
+ * @summary Get one store's schedule configuration
+ */
+export const getOfficeStoreSchedule = async (storeId: string, options?: Parameters<typeof customFetch>[1]): Promise<StoreSchedule> => {
+
+  return customFetch<StoreSchedule>(getGetOfficeStoreScheduleUrl(storeId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOfficeStoreScheduleQueryKey = (storeId: string,) => {
+    return [
+    `/api/office/stores/${storeId}/schedule`
+    ] as const;
+    }
+
+
+export const getGetOfficeStoreScheduleQueryOptions = <TData = Awaited<ReturnType<typeof getOfficeStoreSchedule>>, TError = ErrorType<unknown>>(storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficeStoreSchedule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOfficeStoreScheduleQueryKey(storeId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOfficeStoreSchedule>>> = ({ signal }) => getOfficeStoreSchedule(storeId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: storeId !== null && storeId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOfficeStoreSchedule>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOfficeStoreScheduleQueryResult = NonNullable<Awaited<ReturnType<typeof getOfficeStoreSchedule>>>
+export type GetOfficeStoreScheduleQueryError = ErrorType<unknown>
+
+
+/** @summary Get one store's schedule configuration */
+export function useGetOfficeStoreSchedule<TData = Awaited<ReturnType<typeof getOfficeStoreSchedule>>, TError = ErrorType<unknown>>(
+ storeId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficeStoreSchedule>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOfficeStoreSchedule>>,
+          TError,
+          Awaited<ReturnType<typeof getOfficeStoreSchedule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get one store's schedule configuration */
+export function useGetOfficeStoreSchedule<TData = Awaited<ReturnType<typeof getOfficeStoreSchedule>>, TError = ErrorType<unknown>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficeStoreSchedule>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOfficeStoreSchedule>>,
+          TError,
+          Awaited<ReturnType<typeof getOfficeStoreSchedule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get one store's schedule configuration */
+export function useGetOfficeStoreSchedule<TData = Awaited<ReturnType<typeof getOfficeStoreSchedule>>, TError = ErrorType<unknown>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficeStoreSchedule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get one store's schedule configuration */
+export function useGetOfficeStoreSchedule<TData = Awaited<ReturnType<typeof getOfficeStoreSchedule>>, TError = ErrorType<unknown>>(
+ storeId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfficeStoreSchedule>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOfficeStoreScheduleQueryOptions(storeId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveOfficeStoreScheduleUrl = (storeId: string,) => {
+
+
+
+
+  return `/api/office/stores/${storeId}/schedule`
+}
+
+/**
+ * @summary Save one store's schedule configuration
+ */
+export const saveOfficeStoreSchedule = async (storeId: string,
+    storeScheduleInput: StoreScheduleInput, options?: Parameters<typeof customFetch>[1]): Promise<StoreSchedule> => {
+
+  return customFetch<StoreSchedule>(getSaveOfficeStoreScheduleUrl(storeId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(storeScheduleInput)
+  }
+);}
+
+
+
+
+
+export const getSaveOfficeStoreScheduleMutationKey = () => ['saveOfficeStoreSchedule'] as const;
+
+export const getSaveOfficeStoreScheduleMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveOfficeStoreSchedule>>, TError,SaveOfficeStoreScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveOfficeStoreSchedule>>, TError,SaveOfficeStoreScheduleMutationVariables, TContext> => {
+
+const mutationKey = getSaveOfficeStoreScheduleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveOfficeStoreSchedule>>, SaveOfficeStoreScheduleMutationVariables> = (props) => {
+          const {storeId,data} = props ?? {};
+
+          return  saveOfficeStoreSchedule(storeId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveOfficeStoreScheduleMutationResult = NonNullable<Awaited<ReturnType<typeof saveOfficeStoreSchedule>>>
+    export type SaveOfficeStoreScheduleMutationBody = BodyType<StoreScheduleInput>
+    export type SaveOfficeStoreScheduleMutationError = ErrorType<ApiError>
+    export type SaveOfficeStoreScheduleMutationVariables = {storeId: string;data: BodyType<StoreScheduleInput>}
+
+    /** @summary Save one store's schedule configuration */
+export const useSaveOfficeStoreSchedule = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveOfficeStoreSchedule>>, TError,SaveOfficeStoreScheduleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveOfficeStoreSchedule>>,
+        TError,
+        SaveOfficeStoreScheduleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveOfficeStoreScheduleMutationOptions(options), queryClient);
     }
 
 export const getGetOfficeStoreStaffUrl = (storeId: string,) => {

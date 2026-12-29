@@ -1383,6 +1383,283 @@ export const UpdateSettingsResponse = zod.object({
 
 
 /**
+ * @summary Get the current store schedule
+ */
+export const getAdminScheduleResponseBannerDefaultsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseBannerDefaultsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseBannerDefaultsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseBannerDefaultsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseBannerDefaultsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseBannerDefaultsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseWeeklyOverridesItemWeekdayMin = 0;
+export const getAdminScheduleResponseWeeklyOverridesItemWeekdayMax = 6;
+
+export const getAdminScheduleResponseWeeklyOverridesItemShiftsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseWeeklyOverridesItemShiftsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseWeeklyOverridesItemShiftsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseWeeklyOverridesItemShiftsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseWeeklyOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseWeeklyOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseWeeklyOverridesMax = 7;
+
+export const getAdminScheduleResponseDateOverridesItemDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const getAdminScheduleResponseDateOverridesItemShiftsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseDateOverridesItemShiftsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseDateOverridesItemShiftsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseDateOverridesItemShiftsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseDateOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseDateOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getAdminScheduleResponseDateOverridesMax = 400;
+
+export const getAdminScheduleResponseRolesItemBreakRuleOneRoleIdMin = 1;
+
+export const getAdminScheduleResponseRolesItemBreakRuleOneDurationMinutesMin = 5;
+export const getAdminScheduleResponseRolesItemBreakRuleOneDurationMinutesMax = 180;
+
+export const getAdminScheduleResponseRolesItemBreakRuleOneAfterHoursMin = 1;
+export const getAdminScheduleResponseRolesItemBreakRuleOneAfterHoursMax = 24;
+export const getAdminScheduleResponseRolesItemBreakRuleOneAfterHoursMultipleOf = 0.25;
+
+
+
+export const GetAdminScheduleResponse = zod.object({
+  "bannerDefaults": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(getAdminScheduleResponseBannerDefaultsFirstFromRegExp),
+  "to": zod.string().regex(getAdminScheduleResponseBannerDefaultsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(getAdminScheduleResponseBannerDefaultsSecondFromRegExp),
+  "to": zod.string().regex(getAdminScheduleResponseBannerDefaultsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(getAdminScheduleResponseBannerDefaultsThirdFromRegExp),
+  "to": zod.string().regex(getAdminScheduleResponseBannerDefaultsThirdToRegExp)
+})
+}),
+  "weeklyOverrides": zod.array(zod.object({
+  "weekday": zod.int().min(getAdminScheduleResponseWeeklyOverridesItemWeekdayMin).max(getAdminScheduleResponseWeeklyOverridesItemWeekdayMax),
+  "shifts": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(getAdminScheduleResponseWeeklyOverridesItemShiftsFirstFromRegExp),
+  "to": zod.string().regex(getAdminScheduleResponseWeeklyOverridesItemShiftsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(getAdminScheduleResponseWeeklyOverridesItemShiftsSecondFromRegExp),
+  "to": zod.string().regex(getAdminScheduleResponseWeeklyOverridesItemShiftsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(getAdminScheduleResponseWeeklyOverridesItemShiftsThirdFromRegExp),
+  "to": zod.string().regex(getAdminScheduleResponseWeeklyOverridesItemShiftsThirdToRegExp)
+})
+})
+})).max(getAdminScheduleResponseWeeklyOverridesMax),
+  "dateOverrides": zod.array(zod.object({
+  "date": zod.string().regex(getAdminScheduleResponseDateOverridesItemDateRegExp),
+  "shifts": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(getAdminScheduleResponseDateOverridesItemShiftsFirstFromRegExp),
+  "to": zod.string().regex(getAdminScheduleResponseDateOverridesItemShiftsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(getAdminScheduleResponseDateOverridesItemShiftsSecondFromRegExp),
+  "to": zod.string().regex(getAdminScheduleResponseDateOverridesItemShiftsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(getAdminScheduleResponseDateOverridesItemShiftsThirdFromRegExp),
+  "to": zod.string().regex(getAdminScheduleResponseDateOverridesItemShiftsThirdToRegExp)
+})
+})
+})).max(getAdminScheduleResponseDateOverridesMax),
+  "roles": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "breakRule": zod.union([zod.object({
+  "roleId": zod.string().min(getAdminScheduleResponseRolesItemBreakRuleOneRoleIdMin),
+  "durationMinutes": zod.int().min(getAdminScheduleResponseRolesItemBreakRuleOneDurationMinutesMin).max(getAdminScheduleResponseRolesItemBreakRuleOneDurationMinutesMax),
+  "afterHours": zod.number().min(getAdminScheduleResponseRolesItemBreakRuleOneAfterHoursMin).max(getAdminScheduleResponseRolesItemBreakRuleOneAfterHoursMax).multipleOf(getAdminScheduleResponseRolesItemBreakRuleOneAfterHoursMultipleOf)
+}),zod.null()])
+}))
+})
+
+
+/**
+ * @summary Save the current store schedule
+ */
+export const updateAdminScheduleBodyWeeklyOverridesItemWeekdayMin = 0;
+export const updateAdminScheduleBodyWeeklyOverridesItemWeekdayMax = 6;
+
+export const updateAdminScheduleBodyWeeklyOverridesItemShiftsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleBodyWeeklyOverridesItemShiftsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleBodyWeeklyOverridesItemShiftsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleBodyWeeklyOverridesItemShiftsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleBodyWeeklyOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleBodyWeeklyOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleBodyWeeklyOverridesMax = 7;
+
+export const updateAdminScheduleBodyDateOverridesItemDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const updateAdminScheduleBodyDateOverridesItemShiftsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleBodyDateOverridesItemShiftsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleBodyDateOverridesItemShiftsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleBodyDateOverridesItemShiftsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleBodyDateOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleBodyDateOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleBodyDateOverridesMax = 400;
+
+export const updateAdminScheduleBodyBreakRulesItemRoleIdMin = 1;
+
+export const updateAdminScheduleBodyBreakRulesItemDurationMinutesMin = 5;
+export const updateAdminScheduleBodyBreakRulesItemDurationMinutesMax = 180;
+
+export const updateAdminScheduleBodyBreakRulesItemAfterHoursMin = 1;
+export const updateAdminScheduleBodyBreakRulesItemAfterHoursMax = 24;
+export const updateAdminScheduleBodyBreakRulesItemAfterHoursMultipleOf = 0.25;
+
+export const updateAdminScheduleBodyBreakRulesMax = 100;
+
+
+
+export const UpdateAdminScheduleBody = zod.object({
+  "weeklyOverrides": zod.array(zod.object({
+  "weekday": zod.int().min(updateAdminScheduleBodyWeeklyOverridesItemWeekdayMin).max(updateAdminScheduleBodyWeeklyOverridesItemWeekdayMax),
+  "shifts": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(updateAdminScheduleBodyWeeklyOverridesItemShiftsFirstFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleBodyWeeklyOverridesItemShiftsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(updateAdminScheduleBodyWeeklyOverridesItemShiftsSecondFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleBodyWeeklyOverridesItemShiftsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(updateAdminScheduleBodyWeeklyOverridesItemShiftsThirdFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleBodyWeeklyOverridesItemShiftsThirdToRegExp)
+})
+})
+})).max(updateAdminScheduleBodyWeeklyOverridesMax),
+  "dateOverrides": zod.array(zod.object({
+  "date": zod.string().regex(updateAdminScheduleBodyDateOverridesItemDateRegExp),
+  "shifts": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(updateAdminScheduleBodyDateOverridesItemShiftsFirstFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleBodyDateOverridesItemShiftsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(updateAdminScheduleBodyDateOverridesItemShiftsSecondFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleBodyDateOverridesItemShiftsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(updateAdminScheduleBodyDateOverridesItemShiftsThirdFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleBodyDateOverridesItemShiftsThirdToRegExp)
+})
+})
+})).max(updateAdminScheduleBodyDateOverridesMax),
+  "breakRules": zod.array(zod.object({
+  "roleId": zod.string().min(updateAdminScheduleBodyBreakRulesItemRoleIdMin),
+  "durationMinutes": zod.int().min(updateAdminScheduleBodyBreakRulesItemDurationMinutesMin).max(updateAdminScheduleBodyBreakRulesItemDurationMinutesMax),
+  "afterHours": zod.number().min(updateAdminScheduleBodyBreakRulesItemAfterHoursMin).max(updateAdminScheduleBodyBreakRulesItemAfterHoursMax).multipleOf(updateAdminScheduleBodyBreakRulesItemAfterHoursMultipleOf)
+})).max(updateAdminScheduleBodyBreakRulesMax)
+})
+
+export const updateAdminScheduleResponseBannerDefaultsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseBannerDefaultsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseBannerDefaultsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseBannerDefaultsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseBannerDefaultsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseBannerDefaultsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseWeeklyOverridesItemWeekdayMin = 0;
+export const updateAdminScheduleResponseWeeklyOverridesItemWeekdayMax = 6;
+
+export const updateAdminScheduleResponseWeeklyOverridesItemShiftsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseWeeklyOverridesItemShiftsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseWeeklyOverridesItemShiftsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseWeeklyOverridesItemShiftsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseWeeklyOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseWeeklyOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseWeeklyOverridesMax = 7;
+
+export const updateAdminScheduleResponseDateOverridesItemDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const updateAdminScheduleResponseDateOverridesItemShiftsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseDateOverridesItemShiftsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseDateOverridesItemShiftsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseDateOverridesItemShiftsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseDateOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseDateOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateAdminScheduleResponseDateOverridesMax = 400;
+
+export const updateAdminScheduleResponseRolesItemBreakRuleOneRoleIdMin = 1;
+
+export const updateAdminScheduleResponseRolesItemBreakRuleOneDurationMinutesMin = 5;
+export const updateAdminScheduleResponseRolesItemBreakRuleOneDurationMinutesMax = 180;
+
+export const updateAdminScheduleResponseRolesItemBreakRuleOneAfterHoursMin = 1;
+export const updateAdminScheduleResponseRolesItemBreakRuleOneAfterHoursMax = 24;
+export const updateAdminScheduleResponseRolesItemBreakRuleOneAfterHoursMultipleOf = 0.25;
+
+
+
+export const UpdateAdminScheduleResponse = zod.object({
+  "bannerDefaults": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(updateAdminScheduleResponseBannerDefaultsFirstFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleResponseBannerDefaultsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(updateAdminScheduleResponseBannerDefaultsSecondFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleResponseBannerDefaultsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(updateAdminScheduleResponseBannerDefaultsThirdFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleResponseBannerDefaultsThirdToRegExp)
+})
+}),
+  "weeklyOverrides": zod.array(zod.object({
+  "weekday": zod.int().min(updateAdminScheduleResponseWeeklyOverridesItemWeekdayMin).max(updateAdminScheduleResponseWeeklyOverridesItemWeekdayMax),
+  "shifts": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(updateAdminScheduleResponseWeeklyOverridesItemShiftsFirstFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleResponseWeeklyOverridesItemShiftsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(updateAdminScheduleResponseWeeklyOverridesItemShiftsSecondFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleResponseWeeklyOverridesItemShiftsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(updateAdminScheduleResponseWeeklyOverridesItemShiftsThirdFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleResponseWeeklyOverridesItemShiftsThirdToRegExp)
+})
+})
+})).max(updateAdminScheduleResponseWeeklyOverridesMax),
+  "dateOverrides": zod.array(zod.object({
+  "date": zod.string().regex(updateAdminScheduleResponseDateOverridesItemDateRegExp),
+  "shifts": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(updateAdminScheduleResponseDateOverridesItemShiftsFirstFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleResponseDateOverridesItemShiftsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(updateAdminScheduleResponseDateOverridesItemShiftsSecondFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleResponseDateOverridesItemShiftsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(updateAdminScheduleResponseDateOverridesItemShiftsThirdFromRegExp),
+  "to": zod.string().regex(updateAdminScheduleResponseDateOverridesItemShiftsThirdToRegExp)
+})
+})
+})).max(updateAdminScheduleResponseDateOverridesMax),
+  "roles": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "breakRule": zod.union([zod.object({
+  "roleId": zod.string().min(updateAdminScheduleResponseRolesItemBreakRuleOneRoleIdMin),
+  "durationMinutes": zod.int().min(updateAdminScheduleResponseRolesItemBreakRuleOneDurationMinutesMin).max(updateAdminScheduleResponseRolesItemBreakRuleOneDurationMinutesMax),
+  "afterHours": zod.number().min(updateAdminScheduleResponseRolesItemBreakRuleOneAfterHoursMin).max(updateAdminScheduleResponseRolesItemBreakRuleOneAfterHoursMax).multipleOf(updateAdminScheduleResponseRolesItemBreakRuleOneAfterHoursMultipleOf)
+}),zod.null()])
+}))
+})
+
+
+/**
  * @summary createDevice
  */
 export const createDeviceBodyNameMin = 1;
@@ -1666,6 +1943,12 @@ export const getBannerResponseBrandPrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$
 export const getBannerResponseBrandBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
 export const getBannerResponseBrandLogoMax = 420000;
 
+export const getBannerResponseShiftDefaultsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getBannerResponseShiftDefaultsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getBannerResponseShiftDefaultsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getBannerResponseShiftDefaultsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getBannerResponseShiftDefaultsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getBannerResponseShiftDefaultsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
 
 
 export const GetBannerResponse = zod.object({
@@ -1679,6 +1962,20 @@ export const GetBannerResponse = zod.object({
   "look": zod.boolean(),
   "menu": zod.boolean(),
   "tax": zod.boolean()
+}),
+  "shiftDefaults": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(getBannerResponseShiftDefaultsFirstFromRegExp),
+  "to": zod.string().regex(getBannerResponseShiftDefaultsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(getBannerResponseShiftDefaultsSecondFromRegExp),
+  "to": zod.string().regex(getBannerResponseShiftDefaultsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(getBannerResponseShiftDefaultsThirdFromRegExp),
+  "to": zod.string().regex(getBannerResponseShiftDefaultsThirdToRegExp)
+})
 })
 })
 
@@ -1694,6 +1991,12 @@ export const saveBannerBodyBrandPrimaryRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
 export const saveBannerBodyBrandBaseRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
 export const saveBannerBodyBrandLogoMax = 420000;
 
+export const saveBannerBodyShiftDefaultsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveBannerBodyShiftDefaultsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveBannerBodyShiftDefaultsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveBannerBodyShiftDefaultsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveBannerBodyShiftDefaultsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveBannerBodyShiftDefaultsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
 
 
 export const SaveBannerBody = zod.object({
@@ -1707,6 +2010,20 @@ export const SaveBannerBody = zod.object({
   "look": zod.boolean(),
   "menu": zod.boolean(),
   "tax": zod.boolean()
+}).optional(),
+  "shiftDefaults": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(saveBannerBodyShiftDefaultsFirstFromRegExp),
+  "to": zod.string().regex(saveBannerBodyShiftDefaultsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(saveBannerBodyShiftDefaultsSecondFromRegExp),
+  "to": zod.string().regex(saveBannerBodyShiftDefaultsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(saveBannerBodyShiftDefaultsThirdFromRegExp),
+  "to": zod.string().regex(saveBannerBodyShiftDefaultsThirdToRegExp)
+})
 }).optional()
 })
 
@@ -1757,6 +2074,291 @@ export const SaveStoreSettingsBody = zod.object({
 
 export const SaveStoreSettingsResponse = zod.object({
   "message": zod.string()
+})
+
+
+/**
+ * @summary Get one store's schedule configuration
+ */
+export const GetOfficeStoreScheduleParams = zod.object({
+  "storeId": zod.coerce.string()
+})
+
+export const getOfficeStoreScheduleResponseBannerDefaultsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseBannerDefaultsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseBannerDefaultsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseBannerDefaultsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseBannerDefaultsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseBannerDefaultsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseWeeklyOverridesItemWeekdayMin = 0;
+export const getOfficeStoreScheduleResponseWeeklyOverridesItemWeekdayMax = 6;
+
+export const getOfficeStoreScheduleResponseWeeklyOverridesItemShiftsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseWeeklyOverridesItemShiftsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseWeeklyOverridesItemShiftsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseWeeklyOverridesItemShiftsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseWeeklyOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseWeeklyOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseWeeklyOverridesMax = 7;
+
+export const getOfficeStoreScheduleResponseDateOverridesItemDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const getOfficeStoreScheduleResponseDateOverridesItemShiftsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseDateOverridesItemShiftsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseDateOverridesItemShiftsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseDateOverridesItemShiftsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseDateOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseDateOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const getOfficeStoreScheduleResponseDateOverridesMax = 400;
+
+export const getOfficeStoreScheduleResponseRolesItemBreakRuleOneRoleIdMin = 1;
+
+export const getOfficeStoreScheduleResponseRolesItemBreakRuleOneDurationMinutesMin = 5;
+export const getOfficeStoreScheduleResponseRolesItemBreakRuleOneDurationMinutesMax = 180;
+
+export const getOfficeStoreScheduleResponseRolesItemBreakRuleOneAfterHoursMin = 1;
+export const getOfficeStoreScheduleResponseRolesItemBreakRuleOneAfterHoursMax = 24;
+export const getOfficeStoreScheduleResponseRolesItemBreakRuleOneAfterHoursMultipleOf = 0.25;
+
+
+
+export const GetOfficeStoreScheduleResponse = zod.object({
+  "bannerDefaults": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(getOfficeStoreScheduleResponseBannerDefaultsFirstFromRegExp),
+  "to": zod.string().regex(getOfficeStoreScheduleResponseBannerDefaultsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(getOfficeStoreScheduleResponseBannerDefaultsSecondFromRegExp),
+  "to": zod.string().regex(getOfficeStoreScheduleResponseBannerDefaultsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(getOfficeStoreScheduleResponseBannerDefaultsThirdFromRegExp),
+  "to": zod.string().regex(getOfficeStoreScheduleResponseBannerDefaultsThirdToRegExp)
+})
+}),
+  "weeklyOverrides": zod.array(zod.object({
+  "weekday": zod.int().min(getOfficeStoreScheduleResponseWeeklyOverridesItemWeekdayMin).max(getOfficeStoreScheduleResponseWeeklyOverridesItemWeekdayMax),
+  "shifts": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(getOfficeStoreScheduleResponseWeeklyOverridesItemShiftsFirstFromRegExp),
+  "to": zod.string().regex(getOfficeStoreScheduleResponseWeeklyOverridesItemShiftsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(getOfficeStoreScheduleResponseWeeklyOverridesItemShiftsSecondFromRegExp),
+  "to": zod.string().regex(getOfficeStoreScheduleResponseWeeklyOverridesItemShiftsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(getOfficeStoreScheduleResponseWeeklyOverridesItemShiftsThirdFromRegExp),
+  "to": zod.string().regex(getOfficeStoreScheduleResponseWeeklyOverridesItemShiftsThirdToRegExp)
+})
+})
+})).max(getOfficeStoreScheduleResponseWeeklyOverridesMax),
+  "dateOverrides": zod.array(zod.object({
+  "date": zod.string().regex(getOfficeStoreScheduleResponseDateOverridesItemDateRegExp),
+  "shifts": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(getOfficeStoreScheduleResponseDateOverridesItemShiftsFirstFromRegExp),
+  "to": zod.string().regex(getOfficeStoreScheduleResponseDateOverridesItemShiftsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(getOfficeStoreScheduleResponseDateOverridesItemShiftsSecondFromRegExp),
+  "to": zod.string().regex(getOfficeStoreScheduleResponseDateOverridesItemShiftsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(getOfficeStoreScheduleResponseDateOverridesItemShiftsThirdFromRegExp),
+  "to": zod.string().regex(getOfficeStoreScheduleResponseDateOverridesItemShiftsThirdToRegExp)
+})
+})
+})).max(getOfficeStoreScheduleResponseDateOverridesMax),
+  "roles": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "breakRule": zod.union([zod.object({
+  "roleId": zod.string().min(getOfficeStoreScheduleResponseRolesItemBreakRuleOneRoleIdMin),
+  "durationMinutes": zod.int().min(getOfficeStoreScheduleResponseRolesItemBreakRuleOneDurationMinutesMin).max(getOfficeStoreScheduleResponseRolesItemBreakRuleOneDurationMinutesMax),
+  "afterHours": zod.number().min(getOfficeStoreScheduleResponseRolesItemBreakRuleOneAfterHoursMin).max(getOfficeStoreScheduleResponseRolesItemBreakRuleOneAfterHoursMax).multipleOf(getOfficeStoreScheduleResponseRolesItemBreakRuleOneAfterHoursMultipleOf)
+}),zod.null()])
+}))
+})
+
+
+/**
+ * @summary Save one store's schedule configuration
+ */
+export const SaveOfficeStoreScheduleParams = zod.object({
+  "storeId": zod.coerce.string()
+})
+
+export const saveOfficeStoreScheduleBodyWeeklyOverridesItemWeekdayMin = 0;
+export const saveOfficeStoreScheduleBodyWeeklyOverridesItemWeekdayMax = 6;
+
+export const saveOfficeStoreScheduleBodyWeeklyOverridesItemShiftsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleBodyWeeklyOverridesItemShiftsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleBodyWeeklyOverridesItemShiftsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleBodyWeeklyOverridesItemShiftsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleBodyWeeklyOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleBodyWeeklyOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleBodyWeeklyOverridesMax = 7;
+
+export const saveOfficeStoreScheduleBodyDateOverridesItemDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const saveOfficeStoreScheduleBodyDateOverridesItemShiftsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleBodyDateOverridesItemShiftsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleBodyDateOverridesItemShiftsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleBodyDateOverridesItemShiftsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleBodyDateOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleBodyDateOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleBodyDateOverridesMax = 400;
+
+export const saveOfficeStoreScheduleBodyBreakRulesItemRoleIdMin = 1;
+
+export const saveOfficeStoreScheduleBodyBreakRulesItemDurationMinutesMin = 5;
+export const saveOfficeStoreScheduleBodyBreakRulesItemDurationMinutesMax = 180;
+
+export const saveOfficeStoreScheduleBodyBreakRulesItemAfterHoursMin = 1;
+export const saveOfficeStoreScheduleBodyBreakRulesItemAfterHoursMax = 24;
+export const saveOfficeStoreScheduleBodyBreakRulesItemAfterHoursMultipleOf = 0.25;
+
+export const saveOfficeStoreScheduleBodyBreakRulesMax = 100;
+
+
+
+export const SaveOfficeStoreScheduleBody = zod.object({
+  "weeklyOverrides": zod.array(zod.object({
+  "weekday": zod.int().min(saveOfficeStoreScheduleBodyWeeklyOverridesItemWeekdayMin).max(saveOfficeStoreScheduleBodyWeeklyOverridesItemWeekdayMax),
+  "shifts": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleBodyWeeklyOverridesItemShiftsFirstFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleBodyWeeklyOverridesItemShiftsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleBodyWeeklyOverridesItemShiftsSecondFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleBodyWeeklyOverridesItemShiftsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleBodyWeeklyOverridesItemShiftsThirdFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleBodyWeeklyOverridesItemShiftsThirdToRegExp)
+})
+})
+})).max(saveOfficeStoreScheduleBodyWeeklyOverridesMax),
+  "dateOverrides": zod.array(zod.object({
+  "date": zod.string().regex(saveOfficeStoreScheduleBodyDateOverridesItemDateRegExp),
+  "shifts": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleBodyDateOverridesItemShiftsFirstFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleBodyDateOverridesItemShiftsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleBodyDateOverridesItemShiftsSecondFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleBodyDateOverridesItemShiftsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleBodyDateOverridesItemShiftsThirdFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleBodyDateOverridesItemShiftsThirdToRegExp)
+})
+})
+})).max(saveOfficeStoreScheduleBodyDateOverridesMax),
+  "breakRules": zod.array(zod.object({
+  "roleId": zod.string().min(saveOfficeStoreScheduleBodyBreakRulesItemRoleIdMin),
+  "durationMinutes": zod.int().min(saveOfficeStoreScheduleBodyBreakRulesItemDurationMinutesMin).max(saveOfficeStoreScheduleBodyBreakRulesItemDurationMinutesMax),
+  "afterHours": zod.number().min(saveOfficeStoreScheduleBodyBreakRulesItemAfterHoursMin).max(saveOfficeStoreScheduleBodyBreakRulesItemAfterHoursMax).multipleOf(saveOfficeStoreScheduleBodyBreakRulesItemAfterHoursMultipleOf)
+})).max(saveOfficeStoreScheduleBodyBreakRulesMax)
+})
+
+export const saveOfficeStoreScheduleResponseBannerDefaultsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseBannerDefaultsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseBannerDefaultsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseBannerDefaultsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseBannerDefaultsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseBannerDefaultsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseWeeklyOverridesItemWeekdayMin = 0;
+export const saveOfficeStoreScheduleResponseWeeklyOverridesItemWeekdayMax = 6;
+
+export const saveOfficeStoreScheduleResponseWeeklyOverridesItemShiftsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseWeeklyOverridesItemShiftsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseWeeklyOverridesItemShiftsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseWeeklyOverridesItemShiftsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseWeeklyOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseWeeklyOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseWeeklyOverridesMax = 7;
+
+export const saveOfficeStoreScheduleResponseDateOverridesItemDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const saveOfficeStoreScheduleResponseDateOverridesItemShiftsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseDateOverridesItemShiftsFirstToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseDateOverridesItemShiftsSecondFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseDateOverridesItemShiftsSecondToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseDateOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseDateOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveOfficeStoreScheduleResponseDateOverridesMax = 400;
+
+export const saveOfficeStoreScheduleResponseRolesItemBreakRuleOneRoleIdMin = 1;
+
+export const saveOfficeStoreScheduleResponseRolesItemBreakRuleOneDurationMinutesMin = 5;
+export const saveOfficeStoreScheduleResponseRolesItemBreakRuleOneDurationMinutesMax = 180;
+
+export const saveOfficeStoreScheduleResponseRolesItemBreakRuleOneAfterHoursMin = 1;
+export const saveOfficeStoreScheduleResponseRolesItemBreakRuleOneAfterHoursMax = 24;
+export const saveOfficeStoreScheduleResponseRolesItemBreakRuleOneAfterHoursMultipleOf = 0.25;
+
+
+
+export const SaveOfficeStoreScheduleResponse = zod.object({
+  "bannerDefaults": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleResponseBannerDefaultsFirstFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleResponseBannerDefaultsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleResponseBannerDefaultsSecondFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleResponseBannerDefaultsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleResponseBannerDefaultsThirdFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleResponseBannerDefaultsThirdToRegExp)
+})
+}),
+  "weeklyOverrides": zod.array(zod.object({
+  "weekday": zod.int().min(saveOfficeStoreScheduleResponseWeeklyOverridesItemWeekdayMin).max(saveOfficeStoreScheduleResponseWeeklyOverridesItemWeekdayMax),
+  "shifts": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleResponseWeeklyOverridesItemShiftsFirstFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleResponseWeeklyOverridesItemShiftsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleResponseWeeklyOverridesItemShiftsSecondFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleResponseWeeklyOverridesItemShiftsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleResponseWeeklyOverridesItemShiftsThirdFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleResponseWeeklyOverridesItemShiftsThirdToRegExp)
+})
+})
+})).max(saveOfficeStoreScheduleResponseWeeklyOverridesMax),
+  "dateOverrides": zod.array(zod.object({
+  "date": zod.string().regex(saveOfficeStoreScheduleResponseDateOverridesItemDateRegExp),
+  "shifts": zod.object({
+  "first": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleResponseDateOverridesItemShiftsFirstFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleResponseDateOverridesItemShiftsFirstToRegExp)
+}),
+  "second": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleResponseDateOverridesItemShiftsSecondFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleResponseDateOverridesItemShiftsSecondToRegExp)
+}),
+  "third": zod.object({
+  "from": zod.string().regex(saveOfficeStoreScheduleResponseDateOverridesItemShiftsThirdFromRegExp),
+  "to": zod.string().regex(saveOfficeStoreScheduleResponseDateOverridesItemShiftsThirdToRegExp)
+})
+})
+})).max(saveOfficeStoreScheduleResponseDateOverridesMax),
+  "roles": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "breakRule": zod.union([zod.object({
+  "roleId": zod.string().min(saveOfficeStoreScheduleResponseRolesItemBreakRuleOneRoleIdMin),
+  "durationMinutes": zod.int().min(saveOfficeStoreScheduleResponseRolesItemBreakRuleOneDurationMinutesMin).max(saveOfficeStoreScheduleResponseRolesItemBreakRuleOneDurationMinutesMax),
+  "afterHours": zod.number().min(saveOfficeStoreScheduleResponseRolesItemBreakRuleOneAfterHoursMin).max(saveOfficeStoreScheduleResponseRolesItemBreakRuleOneAfterHoursMax).multipleOf(saveOfficeStoreScheduleResponseRolesItemBreakRuleOneAfterHoursMultipleOf)
+}),zod.null()])
+}))
 })
 
 

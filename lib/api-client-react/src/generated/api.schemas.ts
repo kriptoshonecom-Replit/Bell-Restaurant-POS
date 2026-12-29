@@ -1428,10 +1428,24 @@ export interface StorePermissions {
 
 export type BannerSetupSettings = { [key: string]: unknown };
 
+export interface ShiftWindow {
+  /** @pattern ^(?:[01][0-9]|2[0-3]):[0-5][0-9]$ */
+  from: string;
+  /** @pattern ^(?:[01][0-9]|2[0-3]):[0-5][0-9]$ */
+  to: string;
+}
+
+export interface ShiftDefaults {
+  first: ShiftWindow;
+  second: ShiftWindow;
+  third: ShiftWindow;
+}
+
 export interface BannerSetup {
   settings: BannerSetupSettings;
   brand: Brand;
   allow: StorePermissions;
+  shiftDefaults: ShiftDefaults;
 }
 
 export type BannerChangeSettings = { [key: string]: unknown };
@@ -1440,6 +1454,61 @@ export interface BannerChange {
   settings?: BannerChangeSettings;
   brand?: Brand;
   allow?: StorePermissions;
+  shiftDefaults?: ShiftDefaults;
+}
+
+export interface StoreScheduleWeekdayOverride {
+  /**
+     * @minimum 0
+     * @maximum 6
+     */
+  weekday: number;
+  shifts: ShiftDefaults;
+}
+
+export interface StoreScheduleDateOverride {
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  date: string;
+  shifts: ShiftDefaults;
+}
+
+export interface StoreScheduleBreakRule {
+  /** @minLength 1 */
+  roleId: string;
+  /**
+     * @minimum 5
+     * @maximum 180
+     */
+  durationMinutes: number;
+  /**
+     * @minimum 1
+     * @maximum 24
+     */
+  afterHours: number;
+}
+
+export interface StoreScheduleRole {
+  id: string;
+  name: string;
+  breakRule: StoreScheduleBreakRule | null;
+}
+
+export interface StoreSchedule {
+  bannerDefaults: ShiftDefaults;
+  /** @maxItems 7 */
+  weeklyOverrides: StoreScheduleWeekdayOverride[];
+  /** @maxItems 400 */
+  dateOverrides: StoreScheduleDateOverride[];
+  roles: StoreScheduleRole[];
+}
+
+export interface StoreScheduleInput {
+  /** @maxItems 7 */
+  weeklyOverrides: StoreScheduleWeekdayOverride[];
+  /** @maxItems 400 */
+  dateOverrides: StoreScheduleDateOverride[];
+  /** @maxItems 100 */
+  breakRules: StoreScheduleBreakRule[];
 }
 
 export interface Message {

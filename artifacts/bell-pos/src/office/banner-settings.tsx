@@ -8,6 +8,7 @@ import { BrandEditor } from "@/brand";
 import { errorText } from "@/session";
 import { Shell, Switch } from "./shell";
 import { Control } from "./store-settings";
+import { ShiftDefaultsEditor } from "@/schedule-editor";
 import type { PageProps } from "./index";
 
 // Name, address and phone are each store's own.
@@ -39,6 +40,7 @@ function Form({ banner, initial, refresh }: PageProps & { initial: BannerSetup }
   const save = useSaveBanner();
   const [values, setValues] = useState(initial.settings as Locals);
   const [allow, setAllow] = useState(initial.allow);
+  const [shiftDefaults, setShiftDefaults] = useState(initial.shiftDefaults);
   const [message, setMessage] = useState("");
   const send = (data: BannerChange) => save.mutate({ bannerId: banner.id, data }, {
     onSuccess: (result) => {
@@ -50,6 +52,7 @@ function Form({ banner, initial, refresh }: PageProps & { initial: BannerSetup }
     onError: (error) => setMessage(errorText(error)),
   });
   const invalid = SHARED.some((def) => def.id in values && problem(def, values[def.id]));
+  const invalidShifts = Object.values(shiftDefaults).some((shift) => shift.from === shift.to);
   return (
     <div className="bo-secs">
       {message && <p className="bo-note" role="status" data-testid="banner-message">{message}</p>}
@@ -86,6 +89,19 @@ function Form({ banner, initial, refresh }: PageProps & { initial: BannerSetup }
         </div>
         <div style={{ padding: 16 }}>
           <BrandEditor initial={initial.brand} busy={save.isPending} onSave={(brand) => send({ brand })} />
+        </div>
+      </section>
+      <section className="bo-panel" aria-label="Global shift defaults">
+        <div className="bo-sechead">
+          <h2>Global shift defaults</h2>
+          <p>Shift times every store in this banner inherits</p>
+        </div>
+        <div className="banner-shift-editor">
+          <ShiftDefaultsEditor value={shiftDefaults} onChange={setShiftDefaults} />
+          {invalidShifts && <p className="bo-error" role="alert">Each shift needs different start and end times.</p>}
+          <button type="button" className="bo-btn primary" data-testid="button-save-shift-defaults" disabled={save.isPending || invalidShifts} onClick={() => send({ shiftDefaults })}>
+            Save shift defaults
+          </button>
         </div>
       </section>
     </div>

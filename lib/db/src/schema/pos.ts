@@ -37,6 +37,28 @@ export type PosModifierSelection = {
 
 export type PosSplit = { kind: "equal" | "seat" | "items"; seat?: number; itemIds?: string[] };
 
+export type ShiftWindow = { from: string; to: string };
+export type ShiftDefaults = { first: ShiftWindow; second: ShiftWindow; third: ShiftWindow };
+export type ShiftWeekdayOverride = { weekday: number; shifts: ShiftDefaults };
+export type ShiftDateOverride = { date: string; shifts: ShiftDefaults };
+export type RoleBreakRule = { roleId: string; durationMinutes: number; afterHours: number };
+export type StoreSchedule = {
+  weeklyOverrides: ShiftWeekdayOverride[];
+  dateOverrides: ShiftDateOverride[];
+  breakRules: RoleBreakRule[];
+};
+
+export const DEFAULT_SHIFT_DEFAULTS: ShiftDefaults = {
+  first: { from: "08:00", to: "16:00" },
+  second: { from: "16:00", to: "00:00" },
+  third: { from: "00:00", to: "08:00" },
+};
+export const EMPTY_STORE_SCHEDULE: StoreSchedule = {
+  weeklyOverrides: [],
+  dateOverrides: [],
+  breakRules: [],
+};
+
 export const posTables = pgTable("pos_tables", {
   id: text("id").primaryKey(),
   label: text("label").notNull(),
@@ -339,6 +361,7 @@ export const posBanners = pgTable("pos_banners", {
   legal: text("legal").notNull().default(""),
   // Values, look and permissions every store in the banner starts from.
   settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}),
+  shiftDefaults: jsonb("shift_defaults").$type<ShiftDefaults>().notNull().default(DEFAULT_SHIFT_DEFAULTS),
   brand: jsonb("brand").$type<{ primary?: string | null; base?: string | null; logo?: string | null }>().notNull().default({}),
   allow: jsonb("allow").$type<{ look?: boolean; menu?: boolean; tax?: boolean }>().notNull().default({}),
 });
@@ -351,6 +374,7 @@ export const posStores = pgTable("pos_stores", {
   phone: text("phone").notNull().default(""),
   // Only what this store overrides; everything else is inherited from the banner.
   settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}),
+  schedule: jsonb("schedule").$type<StoreSchedule>().notNull().default(EMPTY_STORE_SCHEDULE),
   // null means this store has not restricted the POS menu list.
   posMenuIds: text("pos_menu_ids").array(),
   // Store look: colours and logo. Empty means the standard Bell look.
@@ -362,6 +386,7 @@ export const posStores = pgTable("pos_stores", {
   // The one store this Bell installation takes orders for.
   isCurrent: boolean("is_current").notNull().default(false),
 });
+export type PosStoreRecord = typeof posStores.$inferSelect;
 
 export const posNodes = pgTable("pos_nodes", {
   id: text("id").primaryKey(),

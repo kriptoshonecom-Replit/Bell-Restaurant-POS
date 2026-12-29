@@ -1,12 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { CornerDownRight, Lock, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { getGetFloorPlanQueryKey, useGetFloorPlan, useGetStoreSettings, useSaveStoreSettings, getGetStoreSettingsQueryKey } from "@workspace/api-client-react";
+import {
+  getGetFloorPlanQueryKey,
+  getGetOfficeStoreScheduleQueryKey,
+  getGetStoreSettingsQueryKey,
+  useGetFloorPlan,
+  useGetOfficeStoreSchedule,
+  useGetStoreSettings,
+  useSaveOfficeStoreSchedule,
+  useSaveStoreSettings,
+} from "@workspace/api-client-react";
 import type { StoreMenuOption } from "@workspace/api-client-react";
 import { ORDER_TYPES, problem, SETTINGS as BASE, TIMES, type Locals, type SettingDef as Def, type SettingValue as Val } from "@workspace/db/store-settings";
 import { errorText } from "@/session";
 import { Select, Shell, Switch } from "./shell";
 import type { PageProps } from "./index";
 import { StoreBrand } from "./store-brand";
+import { ScheduleEditor } from "@/schedule-editor";
 
 type Origin = "inherited" | "local" | "locked";
 
@@ -19,6 +29,7 @@ const SECTIONS = [
   { id: "Tips", note: "What guests see when they pay" },
   { id: "Service areas", note: "Parts of this store that take orders" },
   { id: "POS menus", note: "Menus available on the main POS order screen" },
+  { id: "Schedule", note: "Inherited shifts and store-specific overrides" },
 ];
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -101,6 +112,7 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
   const [draft, setDraft] = useState<Locals>(initial);
   const [savedPosMenuIds, setSavedPosMenuIds] = useState<string[] | null>(initialPosMenuIds);
   const [draftPosMenuIds, setDraftPosMenuIds] = useState<string[] | null>(initialPosMenuIds);
+  const [scheduleDirty, setScheduleDirty] = useState(false);
   const [filter, setFilter] = useState<Origin | "all">("all");
   const [active, setActive] = useState(SECTIONS[0].id);
   const [adding, setAdding] = useState(false);
@@ -131,11 +143,11 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
     : availableMenus.filter((menu) => menu.active && draftPosMenuIds.includes(menu.id)).length;
 
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !scheduleDirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [dirty, scheduleDirty]);
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -198,14 +210,14 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
   ) : null;
 
   return (
-    <Shell {...props} page="StoreSettings" footer={footer} dirty={dirty}>
+    <Shell {...props} page="StoreSettings" footer={footer} dirty={dirty || scheduleDirty}>
       <header className="bo-head">
         <div>
           <h1>{store.name} settings</h1>
           <p>Values come from {banner.name} unless this store sets its own.</p>
         </div>
-        <div style={{ width: 220 }} title={dirty ? "Save or discard your changes to switch store" : undefined}>
-          <Select label="Store" value={store.name} options={banner.stores.map((s) => s.name)} disabled={dirty} onChange={(name) => go("StoreSettings", banner.stores.find((s) => s.name === name)!.id)} />
+        <div style={{ width: 220 }} title={dirty || scheduleDirty ? "Save or discard your changes to switch store" : undefined}>
+          <Select label="Store" value={store.name} options={banner.stores.map((s) => s.name)} disabled={dirty || scheduleDirty} onChange={(name) => go("StoreSettings", banner.stores.find((s) => s.name === name)!.id)} />
         </div>
       </header>
 
@@ -216,13 +228,13 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
           {SECTIONS.map((s) => {
             const inSection = defs.filter((d) => d.section === s.id);
             const local = inSection.filter((d) => originOf(d) === "local").length;
-            if (s.id === "POS menus") {
+            if (s.id === "POS menus" || s.id === "Schedule") {
               return (
                 <button
                   key={s.id}
                   type="button"
                   aria-current={active === s.id ? "true" : undefined}
-                  disabled={filter !== "all" && filter !== "local"}
+                  disabled={s.id === "POS menus" && filter !== "all" && filter !== "local"}
                   onClick={() => {
                     setActive(s.id);
                     holdUntil.current = performance.now() + 900;
@@ -276,7 +288,7 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
           </div>
 
           {SECTIONS.map((s) => {
-            if (s.id === "POS menus") return null;
+            if (s.id === "POS menus" || s.id === "Schedule") return null;
             const rows = defs.filter((d) => d.section === s.id && (filter === "all" || originOf(d) === filter));
             if (!rows.length) return null;
             return (
@@ -420,9 +432,36 @@ function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, 
                 ))}
             </>}
           </section>}
+          <section className="bo-panel" data-section="Schedule" aria-label="Store schedule">
+            <div className="bo-sechead">
+              <h2>Store schedule</h2>
+              <p>Weekly and date-specific shift overrides for {store.name}</p>
+            </div>
+            <StoreScheduleSection storeId={store.id} onDirtyChange={setScheduleDirty} />
+          </section>
           {filter === "all" && <StoreBrand storeId={store.id} />}
         </div>
       </div>
     </Shell>
   );
+}
+
+function StoreScheduleSection({ storeId, onDirtyChange }: { storeId: string; onDirtyChange: (dirty: boolean) => void }) {
+  const schedule = useGetOfficeStoreSchedule(storeId, {
+    query: { queryKey: getGetOfficeStoreScheduleQueryKey(storeId), gcTime: 0, refetchOnWindowFocus: false },
+  });
+  const save = useSaveOfficeStoreSchedule();
+  if (!schedule.data) {
+    return <p className="muted">{schedule.isError ? errorText(schedule.error) : "Loading schedule…"}</p>;
+  }
+  return <ScheduleEditor
+    key={JSON.stringify(schedule.data)}
+    initial={schedule.data}
+    busy={save.isPending}
+    onDirtyChange={onDirtyChange}
+    onSave={async (input) => {
+      await save.mutateAsync({ storeId, data: input });
+      await schedule.refetch();
+    }}
+  />;
 }

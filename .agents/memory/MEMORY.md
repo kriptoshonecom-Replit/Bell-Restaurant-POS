@@ -1,3 +1,4 @@
 - [WEB pickup alerts](web-pickup-alerts.md) — customers see ready-for-pickup status on the open WEB page only; no SMS, email, or push for now.
 - [API integration tests](api-integration-tests.md) — Node's built-in TypeScript loader cannot resolve this workspace's extensionless imports; exercise the API over HTTP.
 - [OpenAPI body naming](openapi-codegen.md) — Give reusable inputs names distinct from operation-generated body aliases to avoid Orval export collisions.
+- [OpenAPI calendar dates](openapi-calendar-dates.md) — Use a date-shaped string pattern, not `format: date`, when generated TypeScript must preserve local calendar dates as strings.

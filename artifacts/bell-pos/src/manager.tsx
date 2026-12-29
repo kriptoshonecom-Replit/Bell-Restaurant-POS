@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { BookOpen, Contact, ChefHat, X } from 'lucide-react';
 import {
   getGetPosBootstrapQueryKey,
-  useCreateDevice, useCreateStaff, useGetAdminOverview, useResetStaffPin, useSetDeviceActive, useSetStaffActive, useSetStaffRoles, useTestDevice, useUpdateSettings,
+  getGetAdminScheduleQueryKey,
+  useCreateDevice, useCreateStaff, useGetAdminOverview, useGetAdminSchedule, useResetStaffPin, useSetDeviceActive, useSetStaffActive, useSetStaffRoles, useTestDevice, useUpdateAdminSchedule, useUpdateSettings,
 } from '@workspace/api-client-react';
 import type { DeviceInputKind, PosTable, RoleRecord } from '@workspace/api-client-react';
 import type { ReportData } from '@workspace/db/report';
@@ -16,6 +17,7 @@ import { ProviderSettingsPanel } from '@/provider-settings';
 import { WebSettingsPanel } from '@/web-settings';
 import { TablePanel } from '@/table-manager';
 import { RoleSettingsPanel } from '@/role-settings';
+import { ScheduleEditor } from '@/schedule-editor';
 import { errorText, useKept } from '@/session';
 
 const kinds: Record<DeviceInputKind, string> = {
@@ -43,7 +45,9 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
   const deviceActive = useSetDeviceActive();
   const testDevice = useTestDevice();
   const resetPin = useResetStaffPin();
-  const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'devices' | 'staff' | 'tables' | 'store' | 'brand' | 'terminal' | 'online' | 'payments' | 'email' | 'roles'>('managerTab', 'reports');
+  const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'devices' | 'staff' | 'tables' | 'store' | 'schedule' | 'brand' | 'terminal' | 'online' | 'payments' | 'email' | 'roles'>('managerTab', 'reports');
+  const schedule = useGetAdminSchedule({ query: { queryKey: getGetAdminScheduleQueryKey(), enabled: tab === 'schedule', gcTime: 0 } });
+  const scheduleSave = useUpdateAdminSchedule();
   const [notice, setNotice] = useState<{ text: string; tone: 'success' | 'error'; id: number } | null>(null);
   const [resetStaff, setResetStaff] = useState<ResettableStaff | null>(null);
   const [resetPinError, setResetPinError] = useState('');
@@ -96,7 +100,7 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
         </div></div>
         <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
       </div>
-      <div className="section-tabs">{(['reports', 'tips', 'checks', 'devices', 'staff', 'tables', 'store', 'brand', 'terminal', 'online', 'payments', 'email', 'roles'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); showNotice(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'tables' ? 'Table management' : name === 'store' ? 'Tax' : name === 'brand' ? 'Customization' : name === 'online' ? 'Online ordering' : name === 'payments' ? 'Payments' : name === 'email' ? 'Email' : name === 'roles' ? 'Roles' : 'Terminal'}</button>)}</div>
+      <div className="section-tabs">{(['reports', 'tips', 'checks', 'devices', 'staff', 'tables', 'store', 'schedule', 'brand', 'terminal', 'online', 'payments', 'email', 'roles'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); showNotice(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'tables' ? 'Table management' : name === 'store' ? 'Tax' : name === 'schedule' ? 'Schedule' : name === 'brand' ? 'Customization' : name === 'online' ? 'Online ordering' : name === 'payments' ? 'Payments' : name === 'email' ? 'Email' : name === 'roles' ? 'Roles' : 'Terminal'}</button>)}</div>
       {overview.isError && <div className="error-banner" role="alert">{errorText(overview.error)}</div>}
 
       {data && tab === 'reports' && <ReportsPanel staff={data.staff} onDayClosed={onDayClosed} />}
@@ -188,6 +192,20 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
         <input className="field-input" aria-label="Tax rate percent" placeholder="Tax rate %" type="number" min={0} max={40} step={0.01} required data-testid="input-tax-rate" value={tax} onChange={(event) => setTax(event.target.value)} />
         <button className="button primary" data-testid="button-save-tax">Save tax rate</button>
       </form>}
+
+      {tab === 'schedule' && <>
+        {schedule.isError && <div className="error-banner" role="alert">{errorText(schedule.error)}</div>}
+        {schedule.isLoading && <div className="dialog-copy">Loading schedule…</div>}
+        {schedule.data && <ScheduleEditor
+          key={JSON.stringify(schedule.data)}
+          initial={schedule.data}
+          busy={scheduleSave.isPending}
+          onSave={async (input) => {
+            await scheduleSave.mutateAsync({ data: input });
+            await schedule.refetch();
+          }}
+        />}
+      </>}
 
       {tab === 'tables' && <TablePanel live={tables} onNotice={showNotice} />}
 

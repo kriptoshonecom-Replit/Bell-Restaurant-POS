@@ -7,10 +7,12 @@
  */
 import type { BannerSetupSettings } from './bannerSetupSettings';
 import type { Brand } from './brand';
+import type { ShiftDefaults } from './shiftDefaults';
 import type { StorePermissions } from './storePermissions';
 
 export interface BannerSetup {
   settings: BannerSetupSettings;
   brand: Brand;
   allow: StorePermissions;
+  shiftDefaults: ShiftDefaults;
 }

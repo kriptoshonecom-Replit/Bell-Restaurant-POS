@@ -990,6 +990,37 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /admin/schedule:
+    get:
+      operationId: getAdminSchedule
+      tags: [pos]
+      summary: Get the current store schedule
+      responses:
+        "200":
+          description: Banner defaults, store overrides and role break rules
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreSchedule" }
+    put:
+      operationId: updateAdminSchedule
+      tags: [pos]
+      summary: Save the current store schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoreScheduleInput" }
+      responses:
+        "200":
+          description: Updated schedule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreSchedule" }
+        "400":
+          description: Invalid schedule data
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /admin/devices:
     post:
       operationId: createDevice
@@ -1293,6 +1324,41 @@ paths:
               schema: { $ref: "#/components/schemas/Message" }
         "409":
           description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /office/stores/{storeId}/schedule:
+    get:
+      operationId: getOfficeStoreSchedule
+      tags: [pos]
+      summary: Get one store's schedule configuration
+      parameters:
+        - { in: path, name: storeId, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Banner defaults and this store's overrides
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreSchedule" }
+    put:
+      operationId: saveOfficeStoreSchedule
+      tags: [pos]
+      summary: Save one store's schedule configuration
+      parameters:
+        - { in: path, name: storeId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoreScheduleInput" }
+      responses:
+        "200":
+          description: Updated schedule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreSchedule" }
+        "400":
+          description: Invalid schedule data
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
@@ -3628,13 +3694,89 @@ components:
         settings: { type: object, additionalProperties: true }
         brand: { $ref: "#/components/schemas/Brand" }
         allow: { $ref: "#/components/schemas/StorePermissions" }
-      required: [settings, brand, allow]
+        shiftDefaults: { $ref: "#/components/schemas/ShiftDefaults" }
+      required: [settings, brand, allow, shiftDefaults]
     BannerChange:
       type: object
       properties:
         settings: { type: object, additionalProperties: true }
         brand: { $ref: "#/components/schemas/Brand" }
         allow: { $ref: "#/components/schemas/StorePermissions" }
+        shiftDefaults: { $ref: "#/components/schemas/ShiftDefaults" }
+    ShiftWindow:
+      type: object
+      properties:
+        from: { type: string, pattern: "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$" }
+        to: { type: string, pattern: "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$" }
+      required: [from, to]
+    ShiftDefaults:
+      type: object
+      properties:
+        first: { $ref: "#/components/schemas/ShiftWindow" }
+        second: { $ref: "#/components/schemas/ShiftWindow" }
+        third: { $ref: "#/components/schemas/ShiftWindow" }
+      required: [first, second, third]
+    StoreScheduleWeekdayOverride:
+      type: object
+      properties:
+        weekday: { type: integer, minimum: 0, maximum: 6 }
+        shifts: { $ref: "#/components/schemas/ShiftDefaults" }
+      required: [weekday, shifts]
+    StoreScheduleDateOverride:
+      type: object
+      properties:
+        date: { type: string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        shifts: { $ref: "#/components/schemas/ShiftDefaults" }
+      required: [date, shifts]
+    StoreScheduleBreakRule:
+      type: object
+      properties:
+        roleId: { type: string, minLength: 1 }
+        durationMinutes: { type: integer, minimum: 5, maximum: 180 }
+        afterHours: { type: number, minimum: 1, maximum: 24, multipleOf: 0.25 }
+      required: [roleId, durationMinutes, afterHours]
+    StoreScheduleRole:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        breakRule:
+          oneOf:
+            - { $ref: "#/components/schemas/StoreScheduleBreakRule" }
+            - { type: "null" }
+      required: [id, name, breakRule]
+    StoreSchedule:
+      type: object
+      properties:
+        bannerDefaults: { $ref: "#/components/schemas/ShiftDefaults" }
+        weeklyOverrides:
+          type: array
+          maxItems: 7
+          items: { $ref: "#/components/schemas/StoreScheduleWeekdayOverride" }
+        dateOverrides:
+          type: array
+          maxItems: 400
+          items: { $ref: "#/components/schemas/StoreScheduleDateOverride" }
+        roles:
+          type: array
+          items: { $ref: "#/components/schemas/StoreScheduleRole" }
+      required: [bannerDefaults, weeklyOverrides, dateOverrides, roles]
+    StoreScheduleInput:
+      type: object
+      properties:
+        weeklyOverrides:
+          type: array
+          maxItems: 7
+          items: { $ref: "#/components/schemas/StoreScheduleWeekdayOverride" }
+        dateOverrides:
+          type: array
+          maxItems: 400
+          items: { $ref: "#/components/schemas/StoreScheduleDateOverride" }
+        breakRules:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/StoreScheduleBreakRule" }
+      required: [weeklyOverrides, dateOverrides, breakRules]
     Message:
       type: object
       properties:

@@ -8,6 +8,7 @@ import {
   CreateAdminRoleBody,
   CreateDeviceBody,
   CreateStaffBody,
+  GetAdminScheduleResponse,
   PreviewReportBody,
   RunEndOfDayBody,
   SetStaffRolesBody,
@@ -18,6 +19,7 @@ import {
   UpdateSettingsBody,
   UpdateAdminRoleBody,
   UpdateAdminRoleParams,
+  UpdateAdminScheduleBody,
 } from "@workspace/api-zod";
 import { db, posDevices, posPayments, posOrderItems, posOrders, posPrintJobs, posReports, posRoles, posSettings, posShifts, posStaff, posTables } from "@workspace/db";
 import { audit, credentialHash, openShift, randomUUID, Refusal, requireKitchen, requireManagerCode, requireManagerTools, requireRolePermission, requireStaff, staffOf } from "../lib/auth";
@@ -25,9 +27,10 @@ import { ensureRoleCatalog, getRoleById, listRoles, roleAllows, roleDto, roleNam
 import { buildReport, closeShift, lastSettlement, saveReport } from "../lib/reports";
 import { releasePending } from "../lib/stripe";
 import { resetStaffPin } from "../lib/credentials";
-import { currentBanner } from "../lib/banner";
+import { currentBanner, currentStore } from "../lib/banner";
 import { activeStatuses, closeCollectedWebOrders, loadOrder, settle, storeTaxBps } from "../lib/orders";
 import { capturePayment, failure, intentOf, testStripe } from "../lib/stripe";
+import { saveScheduleForStore, scheduleForStore } from "../lib/schedule";
 
 const router: IRouter = Router();
 const requireManager: RequestHandler = requireManagerTools;
@@ -233,6 +236,19 @@ router.get("/admin", async (_req, res): Promise<void> => {
     devices,
     jobs,
   });
+});
+
+router.get("/admin/schedule", async (_req, res): Promise<void> => {
+  const store = await currentStore();
+  if (!store) throw new Refusal("Current store not found.", 404);
+  res.json(GetAdminScheduleResponse.parse(await scheduleForStore(store)));
+});
+
+router.put("/admin/schedule", async (req, res): Promise<void> => {
+  const body = valid(UpdateAdminScheduleBody.safeParse(req.body));
+  const store = await currentStore();
+  if (!store) throw new Refusal("Current store not found.", 404);
+  res.json(GetAdminScheduleResponse.parse(await saveScheduleForStore(store, body, staffOf(res).id)));
 });
 
 router.get("/admin/roles", async (_req, res): Promise<void> => {
