@@ -470,7 +470,6 @@ button { cursor: pointer; }
 .order-screen-head { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:18px; flex:none; padding:0 0 14px; border-bottom:1px solid hsl(var(--border)); }
 .order-context { grid-column:1; min-width:0; }
 .back-floor-button { min-height:48px; border:1px solid hsl(var(--border)); border-radius:10px; background:hsl(var(--card)); color:hsl(var(--foreground)); display:flex; align-items:center; justify-content:center; gap:7px; font-size:12px; font-weight:800; }
-.back-floor-button svg { transform:rotate(90deg); }
 .order-context-kicker,.ticket-overline { font:500 9px var(--app-font-mono); letter-spacing:.16em; color:hsl(var(--muted-foreground)); }
 .order-context-kicker { display:flex;align-items:center;gap:9px; }
 .order-context-kicker img { display:block;width:54px;height:auto; }
@@ -483,7 +482,6 @@ button { cursor: pointer; }
 .kiosk-shell .order-state.sent { background:var(--kiosk-good-bg); color:var(--kiosk-good-fg); }.order-state.paid { background:hsl(var(--muted));color:hsl(var(--muted-foreground)); }
 .order-theme { width:48px;height:48px;border-radius:12px; }
 .order-header-tools { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
-.order-lock-button { min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:0 10px; border:1px solid hsl(var(--border)); border-radius:9px; background:hsl(var(--card)); color:hsl(var(--foreground)); font-size:10px; font-weight:800; }
 .order-workspace { display:grid; grid-template-columns:minmax(300px, .34fr) minmax(0, .66fr); gap:clamp(12px,1.5vw,22px); min-height:0; flex:1; padding-top:14px; }
 .ticket-sheet { min-height:0; display:flex; flex-direction:column; background:hsl(var(--card)); border:1px solid hsl(var(--card-border)); border-radius:15px; overflow:hidden; box-shadow:0 10px 26px rgba(30,24,17,.06); }
 .ticket-titlebar { display:flex; align-items:center; justify-content:space-between; padding:14px 16px 12px; border-bottom:1px solid hsl(var(--border)); }
@@ -515,7 +513,7 @@ button { cursor: pointer; }
 .ticket-total-row.amount-due { margin-top:4px; padding:11px 0 7px; border-top:1px solid hsl(var(--border)); color:hsl(var(--foreground)); font-size:14px; font-weight:800; }
 .ticket-total-row.amount-due strong { color:hsl(var(--foreground)); font-size:19px; font-weight:500; }
 .ticket-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; padding:10px 14px 13px; border-top:1px solid hsl(var(--border)); }
-.ticket-actions .button { min-width:0; min-height:50px; justify-content:center; gap:5px; padding:0 7px; font-size:11px; }
+.ticket-actions .button { min-width:0; min-height:50px; flex-direction:column; justify-content:center; gap:3px; padding:5px 4px; font-size:11px; line-height:1.05; }
 .kitchen-action { background:#286c53; color:#fff; border-color:#286c53; }.kitchen-action:hover { background:#347d62; color:#fff; }
 .discount-action { background:#2563c9; color:#fff; border-color:#2563c9; }.discount-action:hover:not(:disabled) { background:#1d4fa8; border-color:#1d4fa8; color:#fff; }
 .checkout-action { flex-direction:column; justify-content:center!important; gap:1px!important; line-height:1.1; }.checkout-action svg { width:15px;height:15px; }.checkout-action span { font:500 9px var(--app-font-mono); }
@@ -900,7 +898,6 @@ button { cursor: pointer; }
 }
 @media(max-width:700px) {
   .order-elapsed { display:none; }
-  .order-header-tools .order-lock-button { width:40px; min-height:40px; padding:0; font-size:0; }
 }
 
 /* Table selection for attach/detach: specificity must beat the .kiosk-shell table status styles. */
@@ -915,7 +912,7 @@ button { cursor: pointer; }
 
 /* Ticket: Send and Checkout side by side */
 .ticket-actions { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.ticket-actions .button { justify-content:center; gap:5px; padding:0 7px; }
+.ticket-actions .button { flex-direction:column; justify-content:center; gap:3px; padding:5px 4px; }
 .ticket-actions .checkout-action { justify-content:center!important; }
 .ticket-clear,.ticket-link { grid-column:1 / -1; }
 .ticket-link { min-height:36px; border:1px dashed hsl(var(--border)); border-radius:8px; background:transparent; color:hsl(var(--muted-foreground)); font-size:11px; font-weight:700; }

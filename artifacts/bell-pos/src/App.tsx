@@ -5,7 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import {
-  ArrowLeft, BadgeCheck, Banknote, Check, ChefHat, ChevronDown, Clock3, CreditCard, ArrowRightLeft, Eye, Gift, Heart, Link2,
+  ArrowLeft, BadgeCheck, Banknote, Check, ChefHat, ChevronDown, Clock3, CreditCard, ArrowRightLeft, Eye, Gift, Heart, Link2, Percent,
   LockKeyhole, LogOut, Minus, Moon, Plus, Printer, Radio, ReceiptText, Search, ShoppingBag, Sun, Trash2,
   Unlink, Utensils, Users, X, PencilRuler } from 'lucide-react';
 import {
@@ -1006,8 +1006,8 @@ function Home() {
                 <span className={`order-state ${currentOrder.status}`}>{currentOrder.status === 'paid' ? 'Paid' : partPaid ? 'Part paid' : currentOrder.status === 'sent' ? 'Sent' : 'In progress'}</span>
               </div>
             </div>
-            <div className="order-header-tools"><button className="order-lock-button" data-testid="button-lock-terminal-order" onClick={lockTerminal}><LockKeyhole size={16} /> Lock</button><button className="theme-toggle order-theme" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-order">{isDark ? <Sun size={18} /> : <Moon size={18} />}</button></div>
-            <button className="back-floor-button" data-testid="button-back-to-floor" onClick={() => setScreen('floor')}><ChevronDown size={18} /> Floor</button>
+            <div className="order-header-tools"><button className="theme-toggle order-theme" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-order">{isDark ? <Sun size={18} /> : <Moon size={18} />}</button></div>
+            <button className="back-floor-button" data-testid="button-back-to-floor" onClick={() => setScreen('floor')}>Floor</button>
           </header>
 
           {notice && <div key={noticeVersion} className="order-notice" role="status" data-testid="status-notice">{notice}</div>}
@@ -1043,7 +1043,7 @@ function Home() {
               <div className="ticket-actions">
                 {heldCount > 0 && <div className="held-note" data-testid="held-note">{heldCount} on hold. Release or remove before checkout.</div>}
                 <button className="button kitchen-action" data-testid="button-send-kitchen" onClick={sendOrder} disabled={!hasNewItems || busy}><ChefHat size={18} /> {sendMutation.isPending ? 'Sending…' : 'Send'}</button>
-                <button className="button discount-action" data-testid="button-discount" onClick={() => setApproval({ kind: 'discount' })} disabled={liveItems.length === 0 || partPaid}>Discount</button>
+                <button className="button discount-action" data-testid="button-discount" onClick={() => setApproval({ kind: 'discount' })} disabled={liveItems.length === 0 || partPaid}><Percent size={18} /> Discount</button>
                 {!hasNewItems && !heldCount && grandTotal === 0
                   ? <button className="button primary checkout-action" data-testid="button-release" onClick={releaseOrder} disabled={releaseMutation.isPending}>{currentOrder.tableId ? 'Release table' : 'Close order'}</button>
                   : <button className="button primary checkout-action" data-testid="button-checkout" onClick={openCheckout} disabled={!canUsePermission('checkout') || hasNewItems || heldCount > 0 || balance <= 0} title={!canUsePermission('checkout') ? 'This role does not allow checkout.' : undefined}><CreditCard size={18} /> Checkout <span>{money(balance)}</span></button>}
