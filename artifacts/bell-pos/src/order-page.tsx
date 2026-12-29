@@ -228,21 +228,21 @@ export function OrderPage() {
 const ROWS = 4;
 const phone = window.matchMedia('(max-width:700px)');
 
-/** One category as swipeable pages of four rows: two columns on phones, three otherwise. */
+/** One category as paged grids on larger screens and a horizontal card row on phones. */
 function MenuPages({ items, onAdd }: { items: WebItem[]; onAdd: (item: WebItem) => void }) {
-  const [columns, setColumns] = useState(phone.matches ? 2 : 3);
+  const [columns, setColumns] = useState(phone.matches ? 1 : 3);
   const [page, setPage] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const change = () => { setColumns(phone.matches ? 2 : 3); setPage(0); track.current?.scrollTo({ left: 0 }); };
+    const change = () => { setColumns(phone.matches ? 1 : 3); setPage(0); track.current?.scrollTo({ left: 0 }); };
     phone.addEventListener('change', change);
     return () => phone.removeEventListener('change', change);
   }, []);
-  const size = columns * ROWS;
+  const size = columns === 1 ? Math.max(items.length, 1) : columns * ROWS;
   const pages = Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
   const go = (to: number) => track.current?.scrollTo({ left: to * (track.current.clientWidth + 12), behavior: 'smooth' });
   return <>
-    <div className="web-menu-track" ref={track} onScroll={(event) => setPage(Math.round(event.currentTarget.scrollLeft / (event.currentTarget.clientWidth + 12)))}>
+    <div className="web-menu-track" ref={track} aria-label="Browse menu items horizontally" tabIndex={0} onScroll={(event) => setPage(Math.round(event.currentTarget.scrollLeft / (event.currentTarget.clientWidth + 12)))}>
       {pages.map((entries, pageIndex) => <div className="web-product-grid" key={pageIndex}>{entries.map((item, index) => {
         const image = menuImageSrc(item.imageUrl);
         return <article className={`web-product-card ${image ? 'has-image' : ''}`} key={item.id} data-testid={`card-product-${item.id}`}>
