@@ -140,3 +140,94 @@ test("WEB pickup progress is visible only to the signed-in order owner", async (
     }
   }
 });
+
+test("WEB card checkout actions are private to the signed-in order owner", async () => {
+  assert.ok(process.env.DATABASE_URL, "DATABASE_URL is required for the API integration test");
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const guestIds = [];
+  const profileEmails = [];
+  let orderId;
+
+  try {
+    const [{ id: storeId } = {}] = (await pool.query("select id from pos_stores where is_current = true limit 1")).rows;
+    const [{ id: menuItemId } = {}] = (await pool.query("select id from pos_menu_items order by id limit 1")).rows;
+    assert.ok(storeId, "A current store is required to create the card checkout fixture");
+    assert.ok(menuItemId, "At least one menu item must exist to create the card checkout fixture");
+
+    const profiles = [];
+    for (const name of ["Checkout privacy owner", "Checkout privacy other"]) {
+      const phone = String(randomInt(1_000_000_000, 10_000_000_000));
+      const email = `checkout-privacy-${randomUUID()}@example.test`;
+      profileEmails.push(email);
+      const { token } = await requestJson("/web/register", null, {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          phone,
+          email,
+          birthDate: "",
+          password: `test-${randomUUID()}`,
+        }),
+      });
+      const guestId = token.split(".")[0];
+      guestIds.push(guestId);
+      profiles.push({ name, token, guestId });
+    }
+
+    const owner = profiles[0];
+    const marker = randomUUID();
+    orderId = `order-checkout-privacy-${marker}`;
+    const checkoutId = `checkout-privacy-${marker}`;
+    await pool.query(
+      `insert into pos_orders
+         (id, mode, label, status, guest_count, source, guest_id, guest_name, web_checkout_id, pending_intent_id, tax_rate_bps)
+       values ($1, 'takeaway', $2, 'payment_pending', 1, 'web', $3, $4, $5, null, 0)`,
+      [orderId, `Takeaway · ${owner.name}`, owner.guestId, owner.name, checkoutId],
+    );
+    await pool.query(
+      `insert into pos_order_items
+         (id, order_id, menu_item_id, name, seat_number, quantity, unit_price_cents, tax_rate_bps, status)
+       values ($1, $2, $3, $4, 1, 1, 1200, 0, 'new')`,
+      [`line-checkout-privacy-${marker}`, orderId, menuItemId, `Checkout privacy fixture ${marker}`],
+    );
+
+    const ownCheckout = await requestJson(`/web/card-checkouts/${orderId}`, owner.token);
+    assert.equal(ownCheckout.orderId, orderId, "The owner could not read their card checkout");
+    assert.equal(ownCheckout.totalCents, 1200);
+    assert.equal(ownCheckout.status, "ready");
+
+    for (const [path, method] of [
+      [`/web/card-checkouts/${orderId}`, "GET"],
+      [`/web/card-checkouts/${orderId}/confirm`, "POST"],
+      [`/web/card-checkouts/${orderId}/cancel`, "POST"],
+    ]) {
+      const response = await fetch(`${apiBase}${path}`, {
+        method,
+        headers: { authorization: `Bearer ${profiles[1].token}` },
+      });
+      const body = await response.json().catch(() => null);
+      assert.equal(response.status, 404, `${method} ${path} should hide another customer's checkout`);
+      assert.deepEqual(body, { error: "Card checkout not found." }, `${method} ${path} returned checkout details or payment state`);
+    }
+
+    const [unchangedOrder] = (await pool.query(
+      "select status, pending_intent_id, web_checkout_id from pos_orders where id = $1",
+      [orderId],
+    )).rows;
+    assert.deepEqual(unchangedOrder, {
+      status: "payment_pending",
+      pending_intent_id: null,
+      web_checkout_id: checkoutId,
+    }, "A different customer changed or canceled the owner's checkout");
+  } finally {
+    try {
+      if (orderId) await pool.query("delete from pos_orders where id = $1", [orderId]);
+      if (guestIds.length) await pool.query("delete from pos_guests where id = any($1::text[])", [guestIds]);
+      if (profileEmails.length) {
+        await pool.query("delete from pos_guests where email = any($1::text[])", [profileEmails]);
+      }
+    } finally {
+      await pool.end();
+    }
+  }
+});
