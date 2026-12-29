@@ -1132,9 +1132,27 @@ button { cursor: pointer; }
 
 /* Idle screensaver */
 .screensaver { position:fixed; inset:0; z-index:200; background:#0d0b0a; overflow:hidden; cursor:pointer; }
-.screensaver img { position:absolute; top:0; left:0; width:min(220px,40vw); will-change:transform; }
+.screensaver-lockup { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:clamp(12px,2vw,24px); pointer-events:none; }
+.screensaver-bell { display:block; position:relative; top:auto; left:auto; flex:none; width:clamp(58px,8vw,110px); height:auto; transform-origin:50% 14%; will-change:transform; }
+.screensaver-bell.swinging { animation:screensaver-bell-swivel 5s ease-in-out both; }
+.screensaver-wordmark { display:block; flex:none; height:clamp(70px,12vw,118px); aspect-ratio:284 / 227; background:url('/bell-logo.png') no-repeat right center / auto 100%; }
+.screensaver-store-logo { display:block; position:relative; top:auto; left:auto; width:clamp(112px,20vw,210px); max-height:clamp(70px,12vw,118px); height:auto; object-fit:contain; }
 .screensaver-info { position:absolute; left:0; right:0; bottom:18px; display:flex; flex-wrap:wrap; justify-content:center; gap:0 6px; color:#b9b0a6; font-size:12px; }
 .screensaver-info strong { font-weight:700; }
+@keyframes screensaver-bell-swivel {
+  0% { transform:rotate(0deg); }
+  10% { transform:rotate(-19deg); }
+  20% { transform:rotate(17deg); }
+  30% { transform:rotate(-14deg); }
+  40% { transform:rotate(10deg); }
+  50% { transform:rotate(-7deg); }
+  60% { transform:rotate(5deg); }
+  70% { transform:rotate(-3deg); }
+  80% { transform:rotate(2deg); }
+  90% { transform:rotate(-1deg); }
+  100% { transform:rotate(0deg); }
+}
+@media (prefers-reduced-motion:reduce) { .screensaver-bell.swinging { animation:none; } }
 
 /* Items on hold */
 .ticket-row.held, .ticket-stack.held { border-left:3px solid #eba937; padding-left:6px; }
