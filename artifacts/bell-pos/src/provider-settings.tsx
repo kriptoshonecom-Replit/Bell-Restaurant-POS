@@ -29,18 +29,22 @@ function SecretField({ label, placeholder, status, value, onChange, onRemove, bu
 
 const Out = ({ href, children }: { href: string; children: string }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 
-export function ProviderSettingsPanel({ provider }: { provider: 'stripe' | 'resend' }) {
+export function ProviderSettingsPanel({ provider, onNotice }: { provider: 'stripe' | 'resend'; onNotice?: (text: string, tone?: 'success' | 'error') => void }) {
   const query = useGetProviderSettings();
-  const [notice, setNotice] = useState<{ text: string; failed: boolean } | null>(null);
+  const [localNotice, setLocalNotice] = useState<{ text: string; failed: boolean } | null>(null);
+  const notify = (text: string, tone: 'success' | 'error' = 'success') => {
+    if (onNotice) onNotice(text, tone);
+    else setLocalNotice(text ? { text, failed: tone === 'error' } : null);
+  };
   const say: Say = {
-    onSuccess: (result) => { setNotice({ text: result.message, failed: false }); void query.refetch(); },
-    onError: (error) => setNotice({ text: errorText(error), failed: true }),
+    onSuccess: (result) => { notify(result.message); void query.refetch(); },
+    onError: (error) => notify(errorText(error), 'error'),
   };
   if (!query.data) return query.isError
     ? <div className="error-banner" role="alert">{errorText(query.error)}</div>
     : <p className="dialog-copy">Loading settings…</p>;
   return <div className="provider-settings">
-    {notice && <div className={notice.failed ? 'error-banner' : 'status-message'} role={notice.failed ? 'alert' : 'status'}>{notice.text}</div>}
+    {!onNotice && localNotice && <div className={localNotice.failed ? 'error-banner' : 'status-message'} role={localNotice.failed ? 'alert' : 'status'}>{localNotice.text}</div>}
     {provider === 'stripe' ? <StripePanel data={query.data.stripe} say={say} /> : <ResendPanel data={query.data.resend} say={say} />}
   </div>;
 }

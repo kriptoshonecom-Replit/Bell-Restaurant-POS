@@ -5,14 +5,12 @@ import {
 } from '@workspace/api-client-react';
 import type { ClosedCheck } from '@workspace/api-client-react';
 import { errorText, money } from '@/session';
-import { useState } from 'react';
 
-export function ClosedChecksPanel() {
+export function ClosedChecksPanel({ onNotice }: { onNotice: (text: string, tone?: 'success' | 'error') => void }) {
   const qc = useQueryClient();
   const checks = useListClosedChecks({ query: { refetchInterval: 15_000 } });
   const refund = useRefundClosedPayment();
   const reopen = useReopenClosedCheck();
-  const [message, setMessage] = useState('');
   const busy = refund.isPending || reopen.isPending;
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: getListClosedChecksQueryKey() });
@@ -23,7 +21,6 @@ export function ClosedChecksPanel() {
   if (checks.isError) return <div className="error-banner" role="alert">{errorText(checks.error)}</div>;
   if (!checks.data) return <div className="dialog-copy">Loading closed checks…</div>;
   return <section className="closed-checks-panel">
-    {message && <div className="status-message" role="status" data-testid="closed-checks-message">{message}</div>}
     <div className="simulator-note">Refunds are full-payment refunds. Simulator payments only change Bell records. Stripe refunds run against the configured Stripe test account; no live-card refund is supported here.</div>
     {checks.data.length === 0 && <div className="dialog-copy">No checks have closed since the last end of day.</div>}
     {checks.data.map((check) => <ClosedCheckRow
@@ -32,17 +29,17 @@ export function ClosedChecksPanel() {
       busy={busy}
       onRefund={(paymentId) => {
         if (!window.confirm(`Refund this full ${check.label} payment? This cannot be undone.`)) return;
-        setMessage('');
+        onNotice('');
         refund.mutate({ paymentId }, {
-          onSuccess: (result) => { setMessage(result.message); refresh(); },
-          onError: (error) => { setMessage(errorText(error)); refresh(); },
+          onSuccess: (result) => { onNotice(result.message); refresh(); },
+          onError: (error) => { onNotice(errorText(error), 'error'); refresh(); },
         });
       }}
       onReopen={() => {
-        setMessage('');
+        onNotice('');
         reopen.mutate({ orderId: check.orderId }, {
-          onSuccess: (result) => { setMessage(result.message); refresh(); },
-          onError: (error) => { setMessage(errorText(error)); refresh(); },
+          onSuccess: (result) => { onNotice(result.message); refresh(); },
+          onError: (error) => { onNotice(errorText(error), 'error'); refresh(); },
         });
       }}
     />)}

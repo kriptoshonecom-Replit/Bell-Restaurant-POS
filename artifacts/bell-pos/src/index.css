@@ -600,7 +600,7 @@ button { cursor: pointer; }
 .order-mode .order-header-tools { display:flex; align-items:center; justify-content:flex-end; gap:12px; }
 .order-mode .order-elapsed { display:flex; align-items:center; gap:7px; color:hsl(var(--muted-foreground)); font:10px var(--app-font-mono); white-space:nowrap; }
 .order-mode .ticket-sheet { background:hsl(var(--card)); color:hsl(var(--foreground)); }
-.order-screen .order-notice {
+.order-screen .order-notice,.interaction-notice {
   position:fixed; z-index:120; top:clamp(12px,2vh,24px); left:50%;
   width:min(460px,calc(100vw - 28px)); box-sizing:border-box;
   padding:11px 15px; border:1px solid hsl(var(--primary) / .45);
@@ -610,6 +610,7 @@ button { cursor: pointer; }
   font-size:12px; font-weight:700; line-height:1.45; text-align:center;
   pointer-events:none; animation:order-notice-reveal 5s ease both;
 }
+.interaction-notice-error { border-color:hsl(var(--destructive) / .55); border-left-color:hsl(var(--destructive)); color:hsl(var(--destructive)); }
 @keyframes order-notice-reveal {
   0% { opacity:0; transform:translate(-50%,-14px); }
   7% { opacity:1; transform:translate(-50%,0); }
@@ -617,7 +618,7 @@ button { cursor: pointer; }
   100% { opacity:0; transform:translate(-50%,8px); }
 }
 @media (prefers-reduced-motion:reduce) {
-  .order-screen .order-notice { animation:none; }
+  .order-screen .order-notice,.interaction-notice { animation:none; }
 }
 
 @media (max-width:700px) {

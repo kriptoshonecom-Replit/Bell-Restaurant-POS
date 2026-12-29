@@ -1,4 +1,5 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BookOpen, Contact, ChefHat, X } from 'lucide-react';
 import {
   getGetPosBootstrapQueryKey,
@@ -43,7 +44,7 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
   const testDevice = useTestDevice();
   const resetPin = useResetStaffPin();
   const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'devices' | 'staff' | 'tables' | 'store' | 'brand' | 'terminal' | 'online' | 'payments' | 'email' | 'roles'>('managerTab', 'reports');
-  const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState<{ text: string; tone: 'success' | 'error'; id: number } | null>(null);
   const [resetStaff, setResetStaff] = useState<ResettableStaff | null>(null);
   const [resetPinError, setResetPinError] = useState('');
   const [staff, setStaff] = useState({ name: '', pin: '', card: '', isManager: false, isKitchen: false, roleNames: ['Server'] });
@@ -51,9 +52,21 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
   const [device, setDevice] = useState({ kind: 'receipt_printer' as DeviceInputKind, name: '', station: '', address: '' });
   const [tax, setTax] = useState('');
   const [terminalName, setTerminalName] = useState(terminal.name);
+  const showNotice = (text: string, tone: 'success' | 'error' = 'success') => {
+    if (!text) {
+      setNotice(null);
+      return;
+    }
+    setNotice((current) => ({ text, tone, id: (current?.id ?? 0) + 1 }));
+  };
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 5_000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const handlers = {
-    onSuccess: (result: { message: string }) => { setMessage(result.message); void overview.refetch(); },
-    onError: (error: unknown) => setMessage(errorText(error)),
+    onSuccess: (result: { message: string }) => { showNotice(result.message); void overview.refetch(); },
+    onError: (error: unknown) => showNotice(errorText(error), 'error'),
   };
   const data = overview.data;
 
@@ -70,7 +83,7 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
     const name = terminalName.trim();
     if (!name) return;
     onTerminalChange({ id: terminal.id, name });
-    setMessage(`This terminal is now named ${name}.`);
+    showNotice(`This terminal is now named ${name}.`);
   };
 
   return <div className="shade" role="presentation">
@@ -83,17 +96,16 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
         </div></div>
         <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
       </div>
-      <div className="section-tabs">{(['reports', 'tips', 'checks', 'devices', 'staff', 'tables', 'store', 'brand', 'terminal', 'online', 'payments', 'email', 'roles'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'tables' ? 'Table management' : name === 'store' ? 'Tax' : name === 'brand' ? 'Customization' : name === 'online' ? 'Online ordering' : name === 'payments' ? 'Payments' : name === 'email' ? 'Email' : name === 'roles' ? 'Roles' : 'Terminal'}</button>)}</div>
-      {message && <div className="status-message" role="status" data-testid="manager-message">{message}</div>}
+      <div className="section-tabs">{(['reports', 'tips', 'checks', 'devices', 'staff', 'tables', 'store', 'brand', 'terminal', 'online', 'payments', 'email', 'roles'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); showNotice(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'tables' ? 'Table management' : name === 'store' ? 'Tax' : name === 'brand' ? 'Customization' : name === 'online' ? 'Online ordering' : name === 'payments' ? 'Payments' : name === 'email' ? 'Email' : name === 'roles' ? 'Roles' : 'Terminal'}</button>)}</div>
       {overview.isError && <div className="error-banner" role="alert">{errorText(overview.error)}</div>}
 
       {data && tab === 'reports' && <ReportsPanel staff={data.staff} onDayClosed={onDayClosed} />}
 
-      {data && tab === 'tips' && <TipsPanel />}
+      {data && tab === 'tips' && <TipsPanel onNotice={showNotice} />}
 
-      {data && tab === 'brand' && <CustomizationPanel />}
+      {data && tab === 'brand' && <CustomizationPanel onNotice={showNotice} />}
 
-      {data && tab === 'checks' && <ClosedChecksPanel />}
+      {data && tab === 'checks' && <ClosedChecksPanel onNotice={showNotice} />}
 
       {data && tab === 'devices' && <>
         {data.devices.map((item) => <div className="manager-row" key={item.id}>
@@ -177,15 +189,15 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
         <button className="button primary" data-testid="button-save-tax">Save tax rate</button>
       </form>}
 
-      {tab === 'tables' && <TablePanel live={tables} />}
+      {tab === 'tables' && <TablePanel live={tables} onNotice={showNotice} />}
 
-      {tab === 'online' && <WebSettingsPanel />}
+      {tab === 'online' && <WebSettingsPanel onNotice={showNotice} />}
 
-      {tab === 'payments' && <ProviderSettingsPanel key="stripe" provider="stripe" />}
+      {tab === 'payments' && <ProviderSettingsPanel key="stripe" provider="stripe" onNotice={showNotice} />}
 
-      {tab === 'email' && <ProviderSettingsPanel key="resend" provider="resend" />}
+      {tab === 'email' && <ProviderSettingsPanel key="resend" provider="resend" onNotice={showNotice} />}
 
-      {data && tab === 'roles' && <RoleSettingsPanel roles={data.roles} onMessage={setMessage} onRoleSaved={(role) => { onRoleSaved(role); void overview.refetch(); }} />}
+      {data && tab === 'roles' && <RoleSettingsPanel roles={data.roles} onMessage={showNotice} onRoleSaved={(role) => { onRoleSaved(role); void overview.refetch(); }} />}
 
       {tab === 'terminal' && <form className="manager-form terminal-manager-form" onSubmit={saveTerminal}>
         <div className="dialog-copy">Each browser keeps its own terminal identity, so the same POS can identify separate service stations.</div>
@@ -201,11 +213,15 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
         onReset={(pin) => resetPin.mutate(
           { staffId: resetStaff.id, data: { pin } },
           {
-            onSuccess: (result) => { setResetStaff(null); setResetPinError(''); setMessage(result.message); void overview.refetch(); },
+            onSuccess: (result) => { setResetStaff(null); setResetPinError(''); showNotice(result.message); void overview.refetch(); },
             onError: (error) => setResetPinError(errorText(error)),
           },
         )}
       />}
     </section>
+    {notice && createPortal(
+      <div key={notice.id} className={`order-notice interaction-notice ${notice.tone === 'error' ? 'interaction-notice-error' : ''}`} role={notice.tone === 'error' ? 'alert' : 'status'} data-testid="manager-message">{notice.text}</div>,
+      document.querySelector('.kiosk-shell') ?? document.body,
+    )}
   </div>;
 }

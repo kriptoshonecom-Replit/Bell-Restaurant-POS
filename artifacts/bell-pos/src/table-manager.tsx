@@ -8,13 +8,12 @@ import { errorText } from '@/session';
 
 const SHAPES: Record<PlanTable['shape'], string> = { round: 'Circle', square: 'Square', rectangle: 'Rectangle' };
 
-export function TablePanel({ live }: { live: PosTable[] }) {
+export function TablePanel({ live, onNotice }: { live: PosTable[]; onNotice: (text: string, tone?: 'success' | 'error') => void }) {
   const qc = useQueryClient();
   const plan = useGetFloorPlan({ query: { queryKey: getGetFloorPlanQueryKey(), gcTime: 0, refetchOnWindowFocus: false } });
   const save = useSaveFloorPlan();
   const [floorFilter, setFloorFilter] = useState('');
   const [draft, setDraft] = useState<PlanTable | null>(null);
-  const [message, setMessage] = useState('');
   const floors = plan.data?.floors ?? [];
   const tables = (plan.data?.tables ?? [])
     .filter((table) => !floorFilter || table.floorId === floorFilter)
@@ -27,9 +26,9 @@ export function TablePanel({ live }: { live: PosTable[] }) {
         await plan.refetch();
         void qc.invalidateQueries({ queryKey: getGetPosBootstrapQueryKey() });
         setDraft(null);
-        setMessage('Tables saved.');
+        onNotice('Tables saved.');
       },
-      onError: (error) => { setMessage(errorText(error)); void plan.refetch(); },
+      onError: (error) => { onNotice(errorText(error), 'error'); void plan.refetch(); },
     });
   };
   // The first open spot on the floor, so a new table does not land on another one.
@@ -45,7 +44,7 @@ export function TablePanel({ live }: { live: PosTable[] }) {
     let n = 1;
     while (used.has(`table ${n}`)) n += 1;
     const floorId = floorFilter || floors[0].id;
-    setMessage('');
+    onNotice('');
     setDraft({ id: `new-${Math.random().toString(36).slice(2, 10)}`, floorId, label: `Table ${n}`, seats: 4, shape: 'square', rotation: 0, reserved: false, ...place(floorId) });
   };
   const submit = (event: FormEvent) => {
@@ -67,7 +66,6 @@ export function TablePanel({ live }: { live: PosTable[] }) {
 
   return <div data-testid="panel-tables">
       <div className="dialog-copy">{plan.data ? `${plan.data.tables.length} tables on ${floors.length} floors` : 'Loading tables…'}</div>
-      {message && <div className="status-message" role="status" data-testid="tables-message">{message}</div>}
       {plan.isError && <div className="error-banner" role="alert">{errorText(plan.error)}</div>}
 
       {draft ? <form className="manager-form" onSubmit={submit}>
@@ -89,7 +87,7 @@ export function TablePanel({ live }: { live: PosTable[] }) {
         </div>
         {tables.map((table) => <div className="manager-row" key={table.id} data-testid={`table-row-${table.label}`}>
           <div><strong>{table.label}</strong><span>{floors.find((floor) => floor.id === table.floorId)?.name} · {table.seats} seats · {SHAPES[table.shape]} · {status(table)}</span></div>
-          <button type="button" className="button small" onClick={() => { setMessage(''); setDraft(table); }}>Edit</button>
+          <button type="button" className="button small" onClick={() => { onNotice(''); setDraft(table); }}>Edit</button>
           <button type="button" className="button small" disabled={save.isPending} onClick={() => remove(table)}>Remove</button>
         </div>)}
         {!tables.length && <p className="dialog-copy">No tables on this floor yet.</p>}

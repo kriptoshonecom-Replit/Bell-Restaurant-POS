@@ -181,7 +181,12 @@ function Home() {
   const [pin, setPin] = useState('');
   const cardWedgeBuffer = useRef('');
   const [loginError, setLoginError] = useState('');
-  const [floorNotice, setFloorNotice] = useState('');
+  const [floorNotice, setFloorNoticeState] = useState('');
+  const [floorNoticeVersion, setFloorNoticeVersion] = useState(0);
+  const setFloorNotice = (message: string) => {
+    setFloorNoticeState(message);
+    if (message) setFloorNoticeVersion((version) => version + 1);
+  };
 
   // System messages leave by themselves.
   useEffect(() => {
@@ -883,7 +888,7 @@ function Home() {
         </header>
 
         {loadError && <div className="error-banner" role="alert">Bell couldn’t load the floor right now. <button className="button small" data-testid="button-retry" onClick={() => void bootstrap.refetch()}>Retry</button></div>}
-        {(notice || floorNotice) && <div key={notice || floorNotice} className="status-message fly-away" role="status" data-testid="status-notice">{notice || floorNotice}</div>}
+        {(notice || floorNotice) && <div key={`${noticeVersion}-${floorNoticeVersion}`} className="order-notice interaction-notice" role="status" data-testid="status-notice">{notice || floorNotice}</div>}
 
         <section className="kiosk-floor-layout">
           <div className="panel floor-panel">

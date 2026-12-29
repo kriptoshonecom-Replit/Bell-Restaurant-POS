@@ -13,7 +13,7 @@ const accessAreas: Array<{ key: RolePermission; label: string; detail: string }>
 
 export function RoleSettingsPanel({ roles, onMessage, onRoleSaved }: {
   roles: RoleRecord[];
-  onMessage: (message: string) => void;
+  onMessage: (message: string, tone?: 'success' | 'error') => void;
   onRoleSaved: (role: RoleRecord) => void;
 }) {
   const createRole = useCreateAdminRole();
@@ -38,7 +38,7 @@ export function RoleSettingsPanel({ roles, onMessage, onRoleSaved }: {
         setDeclaration('');
         setPermissions(['pos', 'checkout']);
       },
-      onError: (error) => onMessage(errorText(error)),
+      onError: (error) => onMessage(errorText(error), 'error'),
     });
   };
 
@@ -49,7 +49,7 @@ export function RoleSettingsPanel({ roles, onMessage, onRoleSaved }: {
         onRoleSaved(updated);
         onMessage(`${updated.name} role saved.`);
       },
-      onError: (error) => onMessage(errorText(error)),
+      onError: (error) => onMessage(errorText(error), 'error'),
     });
   };
 

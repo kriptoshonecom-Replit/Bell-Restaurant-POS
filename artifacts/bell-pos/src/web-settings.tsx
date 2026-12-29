@@ -3,11 +3,11 @@ import { FormEvent, useState } from 'react';
 import { getGetMenuSetupQueryKey, getGetWebSettingsQueryKey, useGetMenuSetup, useGetWebSettings, useSaveWebSettings, type WebSettings } from '@workspace/api-client-react';
 import { errorText } from '@/session';
 
-export function WebSettingsPanel() {
+export function WebSettingsPanel({ onNotice }: { onNotice: (text: string, tone?: 'success' | 'error') => void }) {
   const settings = useGetWebSettings({ query: { queryKey: getGetWebSettingsQueryKey(), gcTime: 0, refetchOnWindowFocus: false } });
   return <>
     {settings.isError && <div className="error-banner" role="alert">{errorText(settings.error)}</div>}
-    {settings.data ? <WebForm initial={settings.data} /> : !settings.isError && <div className="dialog-copy">Loading settings…</div>}
+    {settings.data ? <WebForm initial={settings.data} onNotice={onNotice} /> : !settings.isError && <div className="dialog-copy">Loading settings…</div>}
   </>;
 }
 
@@ -29,19 +29,18 @@ function OnlineMenus({ chosen, onChange }: { chosen: string[]; onChange: (menuId
   </fieldset>;
 }
 
-function WebForm({ initial }: { initial: WebSettings }) {
+function WebForm({ initial, onNotice }: { initial: WebSettings; onNotice: (text: string, tone?: 'success' | 'error') => void }) {
   const save = useSaveWebSettings();
   const [draft, setDraft] = useState(initial);
   const [live, setLive] = useState(initial.published);
-  const [message, setMessage] = useState('');
-  const set = (patch: Partial<WebSettings>) => { setDraft({ ...draft, ...patch }); setMessage(''); };
+  const set = (patch: Partial<WebSettings>) => setDraft({ ...draft, ...patch });
   const address = new URL(`${import.meta.env.BASE_URL}order`, window.location.origin).href;
   const defaultHours = initial.defaultHours ?? '';
   const submit = (event: FormEvent) => {
     event.preventDefault();
     // Unchanged text is not an override, so later banner changes still reach the page.
     const hours = draft.hours.trim() === defaultHours ? '' : draft.hours;
-    save.mutate({ data: { ...draft, hours } }, { onSuccess: (result) => { setMessage(result.message); setLive(draft.published); }, onError: (error) => setMessage(errorText(error)) });
+    save.mutate({ data: { ...draft, hours } }, { onSuccess: (result) => { onNotice(result.message); setLive(draft.published); }, onError: (error) => onNotice(errorText(error), 'error') });
   };
   return <form className="manager-form" onSubmit={submit}>
     <label className="web-check"><input type="checkbox" data-testid="web-published" checked={draft.published} onChange={(event) => set({ published: event.target.checked })} /> Publish the page and accept online orders</label>
@@ -55,7 +54,6 @@ function WebForm({ initial }: { initial: WebSettings }) {
     <OnlineMenus chosen={draft.menuIds} onChange={(menuIds) => set({ menuIds })} />
     <div className="dialog-copy">The page shows your store name, address, phone and the menu items that are available. Guests create a profile, then pay online or at pickup. Orders wait in Quick Orders View until someone sends them to the kitchen.</div>
     <button className="button primary" data-testid="button-save-web" disabled={save.isPending}>Save</button>
-    {message && <div className="status-message" role="status">{message}</div>}
     {live && <div className="dialog-copy">Page address: <a href={address} target="_blank" rel="noreferrer">{address}</a></div>}
   </form>;
 }
