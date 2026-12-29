@@ -94,7 +94,6 @@
 .guest-history h3 { margin:10px 0 4px; font-size:13px; font-weight:700; }
 .guest-history ul { list-style:none; margin:0; padding:0; max-height:180px; overflow:auto; }
 .guest-history li { display:grid; grid-template-columns:80px minmax(0,1fr) auto; gap:8px; padding:5px 0; border-bottom:1px solid hsl(var(--border)); }
-.web-form { width:100%; display:flex; flex-direction:column; gap:10px; }
 .web-check { display:flex; align-items:center; gap:8px; font-weight:700; font-size:13px; }
 
 /* The public ordering page. */

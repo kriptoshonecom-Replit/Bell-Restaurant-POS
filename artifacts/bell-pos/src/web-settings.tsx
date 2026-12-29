@@ -43,7 +43,7 @@ function WebForm({ initial }: { initial: WebSettings }) {
     const hours = draft.hours.trim() === defaultHours ? '' : draft.hours;
     save.mutate({ data: { ...draft, hours } }, { onSuccess: (result) => { setMessage(result.message); setLive(draft.published); }, onError: (error) => setMessage(errorText(error)) });
   };
-  return <form className="web-form" onSubmit={submit}>
+  return <form className="manager-form" onSubmit={submit}>
     <label className="web-check"><input type="checkbox" data-testid="web-published" checked={draft.published} onChange={(event) => set({ published: event.target.checked })} /> Publish the page and accept online orders</label>
     <label className="field-label">Headline<input className="field-input" data-testid="web-headline" maxLength={80} placeholder="Order ahead, pick up hot" value={draft.headline} onChange={(event) => set({ headline: event.target.value })} /></label>
     <label className="field-label">About<textarea className="field-input" maxLength={500} value={draft.about} onChange={(event) => set({ about: event.target.value })} /></label>
