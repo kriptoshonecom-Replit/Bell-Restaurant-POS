@@ -167,6 +167,15 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
       }}
     ><GripVertical size={16} /></button>}
   </div>;
+  const categoryNavigation = <nav className="menu-admin-panel" aria-label="Categories">
+    {categoryOrder().map(categoryRow)}
+    {shared && <p>Shared by the banner. {data.editable ? 'You can change price and availability.' : 'Changes are made in the back office.'}</p>}
+    {menu.id && !shared && <button type="button" className="button" data-testid="button-add-category" onClick={() => ask('Name of the new category', '', (name) => createCategory.mutate({ data: { menuId: menu.id, name } }, handlers((result) => setCategoryId(result.id))))}><Plus size={15} /> Category</button>}
+    {category && !shared && <>
+      <button type="button" className="button" onClick={() => ask('Rename category', category.name, (name) => updateCategory.mutate({ id: category.id, data: { menuId: category.menuId, name } }, handlers()))}>Rename</button>
+      <button type="button" className="button" onClick={() => deleteCategory.mutate({ id: category.id }, handlers(() => setCategoryId('')))}><Trash2 size={15} /> Remove</button>
+    </>}
+  </nav>;
 
   return <>
     <div className="design-row">
@@ -175,43 +184,43 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
       <span role="status" data-testid="menu-message">{message}</span>
     </div>
 
-    <div className="design-row menu-admin-toolbar" role="toolbar" aria-label="Menu actions">
-      {view === 'items' && <>
+    <div className="menu-admin-toolbar" role="toolbar" aria-label="Menu actions">
+      <div className="menu-admin-toolbar-section menu-admin-toolbar-menu">
         <label className="menu-admin-menu-picker">
           <span className="sr-only">Select menu</span>
           <select className="field-select" aria-label="Select menu" data-testid="select-menu" value={menu.id} disabled={!data.menus.length} onChange={(event) => { setMenuId(event.target.value); setCategoryId(''); setSearch(''); }}>
-            {data.menus.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}{entry.shared ? ' · banner' : ''}{!entry.active ? ' (off)' : ''}</option>)}
+            {data.menus.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}{entry.shared && ' · banner'}{!entry.active && ' (off)'}</option>)}
           </select>
         </label>
-      </>}
-      <button type="button" className="button" aria-pressed={view === 'items'} onClick={() => setView('items')}>Menus &amp; items</button>
-      <button type="button" className="button" aria-pressed={view === 'groups'} data-testid="button-product-groups" onClick={() => { if (discardOk()) { setDraft(null); setView('groups'); } }}>Product groups &amp; tax</button>
-      {view === 'items' && menu.id && !shared && <>
-        <button type="button" className="button" onClick={() => ask('Rename menu', menu.name, (name) => updateMenu.mutate({ id: menu.id, data: { name, active: menu.active } }, handlers()))}>Rename menu</button>
-        <button type="button" className="button" onClick={() => updateMenu.mutate({ id: menu.id, data: { name: menu.name, active: !menu.active } }, handlers())}>{menu.active ? 'Turn menu off' : 'Turn menu on'}</button>
-      </>}
-      {view === 'items' && <div className="menu-admin-create-actions">
-        {menu.id && !shared && <button type="button" className="button menu-admin-delete-menu" aria-label="Remove menu" data-testid="button-delete-menu" onClick={() => { if (window.confirm(`Remove ${menu.name}?`)) deleteMenu.mutate({ id: menu.id }, handlers()); }}><Trash2 size={15} /></button>}
-        <button type="button" className="button menu-admin-add-menu" data-testid="button-add-menu" onClick={() => ask('Name of the new menu', '', (name) => createMenu.mutate({ data: { name, active: true } }, handlers((result) => { setMenuId(result.id); setCategoryId(''); })))}><Plus size={15} /> Menu</button>
-      </div>}
+      </div>
+      <div className="menu-admin-toolbar-section menu-admin-toolbar-middle">
+        <button type="button" className="button" aria-pressed={view === 'items'} onClick={() => setView('items')}>Menus &amp; items</button>
+        <button type="button" className="button" aria-pressed={view === 'groups'} data-testid="button-product-groups" onClick={() => { if (discardOk()) { setDraft(null); setView('groups'); } }}>Product groups &amp; tax</button>
+        {menu.id && !shared && <>
+          <button type="button" className="button" onClick={() => ask('Rename menu', menu.name, (name) => updateMenu.mutate({ id: menu.id, data: { name, active: menu.active } }, handlers()))}>Rename menu</button>
+          <button type="button" className="button" onClick={() => updateMenu.mutate({ id: menu.id, data: { name: menu.name, active: !menu.active } }, handlers())}>{menu.active ? 'Turn menu off' : 'Turn menu on'}</button>
+        </>}
+      </div>
+      <div className="menu-admin-toolbar-section menu-admin-toolbar-create">
+        <div className="menu-admin-create-actions">
+          {menu.id && !shared && <button type="button" className="button menu-admin-delete-menu" aria-label="Remove menu" data-testid="button-delete-menu" onClick={() => { if (window.confirm(`Remove ${menu.name}?`)) deleteMenu.mutate({ id: menu.id }, handlers()); }}><Trash2 size={15} /></button>}
+          <button type="button" className="button menu-admin-add-menu" data-testid="button-add-menu" onClick={() => ask('Name of the new menu', '', (name) => createMenu.mutate({ data: { name, active: true } }, handlers((result) => { setMenuId(result.id); setCategoryId(''); })))}><Plus size={15} /> Menu</button>
+        </div>
+      </div>
     </div>
 
-    {view === 'groups' ? <section className="menu-admin-panel menu-admin-groups" aria-label="Product groups">
-      <p>Every item belongs to a group. A group charges the store tax rate unless you give it its own. A new rate applies to items added to orders from now on.</p>
-      {data.groups.map((group) => <GroupRow key={`${group.id}:${group.name}:${group.taxRateBps}`} group={group} count={data.items.filter((item) => item.groupId === group.id).length}
-        onSave={(value) => updateGroup.mutate({ id: group.id, data: value }, handlers())} onDelete={() => deleteGroup.mutate({ id: group.id }, handlers())} />)}
-      <button type="button" className="button primary" data-testid="button-add-group" onClick={() => ask('Name of the new product group', '', (name) => createGroup.mutate({ data: { name, taxRateBps: null } }, handlers()))}><Plus size={15} /> Product group</button>
-    </section> : <>
+    {view === 'groups' ? <div className="menu-admin-body">
+      {categoryNavigation}
+      <section className="menu-admin-panel menu-admin-groups" aria-label="Product groups">
+        <p>Every item belongs to a group. A group charges the store tax rate unless you give it its own. A new rate applies to items added to orders from now on.</p>
+        {data.groups.map((group) => <GroupRow key={`${group.id}:${group.name}:${group.taxRateBps}`} group={group} count={data.items.filter((item) => item.groupId === group.id).length}
+          onSave={(value) => updateGroup.mutate({ id: group.id, data: value }, handlers())} onDelete={() => deleteGroup.mutate({ id: group.id }, handlers())} />)}
+        <button type="button" className="button primary" data-testid="button-add-group" onClick={() => ask('Name of the new product group', '', (name) => createGroup.mutate({ data: { name, taxRateBps: null } }, handlers()))}><Plus size={15} /> Product group</button>
+      </section>
+      <aside className="menu-admin-panel menu-admin-groups-help"><p>Product groups apply across menus. Assign each item a group to use its tax rate.</p></aside>
+    </div> : <>
       <div className="menu-admin-body">
-        <nav className="menu-admin-panel" aria-label="Categories">
-          {categoryOrder().map(categoryRow)}
-          {shared && <p>Shared by the banner. {data.editable ? 'You can change price and availability.' : 'Changes are made in the back office.'}</p>}
-          {menu.id && !shared && <button type="button" className="button" data-testid="button-add-category" onClick={() => ask('Name of the new category', '', (name) => createCategory.mutate({ data: { menuId: menu.id, name } }, handlers((result) => setCategoryId(result.id))))}><Plus size={15} /> Category</button>}
-          {category && !shared && <>
-            <button type="button" className="button" onClick={() => ask('Rename category', category.name, (name) => updateCategory.mutate({ id: category.id, data: { menuId: category.menuId, name } }, handlers()))}>Rename</button>
-            <button type="button" className="button" onClick={() => deleteCategory.mutate({ id: category.id }, handlers(() => setCategoryId('')))}><Trash2 size={15} /> Remove</button>
-          </>}
-        </nav>
+        {categoryNavigation}
         <section className="menu-admin-panel" aria-label="Items">
           <div className="design-row">
              <label className="menu-admin-search"><Search size={16} /><input className="field-input" type="search" aria-label="Search by name or SKU" placeholder="Search name or SKU" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
