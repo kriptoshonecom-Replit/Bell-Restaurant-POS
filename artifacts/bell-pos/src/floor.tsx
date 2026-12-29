@@ -17,6 +17,18 @@ export const tableStyle = (table: { x: number; y: number; shape: string; rotatio
   return { left: `${table.x}%`, top: `${table.y}%`, width: cells(w), height: cells(h), '--turn': `${table.rotation}deg` } as CSSProperties;
 };
 
+/** Keep status pills below the rotated table's full on-screen bounding box. */
+export const tableAlertStyle = (table: { x: number; y: number; shape: string; rotation: number }): CSSProperties => {
+  const [w, h] = TABLE_SIZE[table.shape as TableShape] ?? TABLE_SIZE.square;
+  const radians = (table.rotation * Math.PI) / 180;
+  const halfHeight = (Math.abs(Math.sin(radians)) * w + Math.abs(Math.cos(radians)) * h) / 2;
+  return {
+    left: `${table.x}%`,
+    top: `calc(${table.y}% + ${cells(halfHeight)} + 6px)`,
+    transform: 'translate(-50%, 0)',
+  };
+};
+
 /** The 48 × 30 grid, stretched over the whole floor area. */
 export function FloorStage({ children, className = '', label, testId, onClear }: { children: ReactNode; className?: string; label: string; testId?: string; onClear?: () => void }) {
   return <div className={`floor-fit ${className}`}>

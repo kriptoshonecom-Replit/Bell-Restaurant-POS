@@ -41,7 +41,7 @@ import { FloorDesigner } from '@/floor-designer';
 import { MenuManagement } from '@/menu-manager';
 import { menuImageSrc } from '@/menu-images';
 import '@/floor.css';
-import { ElementArt, elementStyle, FloorStage, tableStyle } from '@/floor';
+import { ElementArt, elementStyle, FloorStage, tableAlertStyle, tableStyle } from '@/floor';
 import { NodeHeartbeat, PairUnit, useNode } from '@/node';
 import { seatsOwing, splitCents } from '@workspace/db/split';
 import { TicketLines } from '@/ticket-lines';
@@ -951,8 +951,15 @@ function Home() {
                     <span className="floor-face"><span className="floor-table-label">{table.locked && <LockKeyhole size={11} aria-hidden="true" />} {displayLabel}</span></span>
                     {isGroupSelected && <span className="floor-table-check" aria-hidden="true"><Check size={15} strokeWidth={3.5} /></span>}
                     {groupNumber && <span className="floor-table-group-badge">G{groupNumber}</span>}
-                    {(table.heldCount > 0 || readyCount > 0) && <span className="floor-alerts">{table.heldCount > 0 && <HeldAlert count={table.heldCount} />}{readyCount > 0 && <ReadyAlert count={readyCount} />}</span>}
                   </button>;
+                })}
+                {visibleTables.map((table) => {
+                  const readyCount = readyFor((order) => order.tableId === table.id);
+                  if (table.heldCount <= 0 && readyCount <= 0) return null;
+                  return <span key={`alerts-${table.id}`} className="floor-alerts" style={tableAlertStyle(table)}>
+                    {table.heldCount > 0 && <HeldAlert count={table.heldCount} />}
+                    {readyCount > 0 && <ReadyAlert count={readyCount} />}
+                  </span>;
                 })}
               </FloorStage>}
             </div>
