@@ -383,6 +383,18 @@ button { cursor: pointer; }
   --kiosk-danger-border: hsl(8 36% 78%);
   display:block; min-height:100dvh; background:hsl(var(--background)); color:hsl(var(--foreground));
 }
+:root:not(.dark) .kiosk-shell {
+  --background:38 24% 85%;
+  --card:40 26% 90%;
+  --card-border:36 12% 76%;
+  --border:36 12% 76%;
+  --popover:40 26% 90%;
+  --popover-border:36 12% 76%;
+  --secondary:36 13% 80%;
+  --muted:36 13% 81%;
+  --accent:36 19% 82%;
+  --input:36 12% 72%;
+}
 .dark .kiosk-shell {
   --kiosk-emphasis: hsl(38 82% 64%);
   --kiosk-plan-dot: hsl(40 9% 53% / .28);
