@@ -33,6 +33,12 @@ test("guests see only the menus the manager chose", async () => {
     const shown = async () => (await call("/web/store")).data.items.some((entry) => entry.id === item);
 
     assert.equal((await save([])).status, 200);
+    // No own text: guests see the configured hours; a manager's text replaces them.
+    assert.ok(settings.defaultHours.startsWith("Mon–Thu "));
+    assert.equal((await call("/admin/web", "PUT", { ...settings, published: true, hours: "" }, token)).status, 200);
+    assert.equal((await call("/web/store")).data.hours, settings.defaultHours);
+    assert.equal((await call("/admin/web", "PUT", { ...settings, published: true, hours: "Daily 9–5" }, token)).status, 200);
+    assert.equal((await call("/web/store")).data.hours, "Daily 9–5");
     assert.equal(await shown(), true);
     assert.equal((await save([main])).status, 200);
     assert.equal(await shown(), false);

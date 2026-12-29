@@ -12,8 +12,13 @@ export interface WebSettings {
   headline: string;
   /** @maxLength 500 */
   about: string;
-  /** @maxLength 200 */
+  /**
+     * The manager's own text. Empty follows the configured opening hours.
+     * @maxLength 200
+     */
   hours: string;
+  /** Read only. Banner opening hours, with any store override. */
+  defaultHours?: string;
   /**
      * @minimum 5
      * @maximum 240

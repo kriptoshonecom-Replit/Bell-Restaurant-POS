@@ -33,7 +33,7 @@ import {
 } from "@workspace/api-zod";
 import { db, posGuests, posOrderItems, posOrders, posPayments, posStores } from "@workspace/db";
 import { audit, randomUUID, Refusal, requireStaff, signValue, staffOf } from "../lib/auth";
-import { currentStore } from "../lib/banner";
+import { configuredHours, currentStore } from "../lib/banner";
 import { hashWebPassword } from "../lib/credentials";
 import { emailReady, sendEmail } from "../lib/providers";
 import { logger } from "../lib/logger";
@@ -86,7 +86,8 @@ const manager: RequestHandler = (req, res, next) => {
 };
 
 router.get("/admin/web", manager, async (_req, res): Promise<void> => {
-  res.json(settingsOf(await currentStore()));
+  const store = await currentStore();
+  res.json({ ...settingsOf(store), defaultHours: await configuredHours(store) });
 });
 
 router.put("/admin/web", manager, async (req, res): Promise<void> => {
@@ -132,6 +133,8 @@ router.get("/web/store", async (_req, res): Promise<void> => {
   const categories = new Map(setup.categories.filter((category) => menus.has(category.menuId)).map((category) => [category.id, category.name]));
   res.json({
     ...settings,
+    // Empty means the manager has not written their own, so the configured hours show.
+    hours: settings.hours || await configuredHours(store),
     cardPaymentsEnabled: await webCardPaymentsEnabled(),
     name: store.name,
     address: store.address,

@@ -36,15 +36,21 @@ function WebForm({ initial }: { initial: WebSettings }) {
   const [message, setMessage] = useState('');
   const set = (patch: Partial<WebSettings>) => { setDraft({ ...draft, ...patch }); setMessage(''); };
   const address = new URL(`${import.meta.env.BASE_URL}order`, window.location.origin).href;
+  const defaultHours = initial.defaultHours ?? '';
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate({ data: draft }, { onSuccess: (result) => { setMessage(result.message); setLive(draft.published); }, onError: (error) => setMessage(errorText(error)) });
+    // Unchanged text is not an override, so later banner changes still reach the page.
+    const hours = draft.hours.trim() === defaultHours ? '' : draft.hours;
+    save.mutate({ data: { ...draft, hours } }, { onSuccess: (result) => { setMessage(result.message); setLive(draft.published); }, onError: (error) => setMessage(errorText(error)) });
   };
   return <form className="web-form" onSubmit={submit}>
     <label className="web-check"><input type="checkbox" data-testid="web-published" checked={draft.published} onChange={(event) => set({ published: event.target.checked })} /> Publish the page and accept online orders</label>
     <label className="field-label">Headline<input className="field-input" data-testid="web-headline" maxLength={80} placeholder="Order ahead, pick up hot" value={draft.headline} onChange={(event) => set({ headline: event.target.value })} /></label>
     <label className="field-label">About<textarea className="field-input" maxLength={500} value={draft.about} onChange={(event) => set({ about: event.target.value })} /></label>
-    <label className="field-label">Opening hours<textarea className="field-input" maxLength={200} placeholder="Mon–Fri 11–22" value={draft.hours} onChange={(event) => set({ hours: event.target.value })} /></label>
+    <label className="field-label">Opening hours<textarea className="field-input" data-testid="web-hours" rows={4} maxLength={200} value={draft.hours || defaultHours} onChange={(event) => set({ hours: event.target.value })} /></label>
+    {draft.hours && draft.hours.trim() !== defaultHours
+      ? <div className="dialog-copy">You are showing your own hours. <button type="button" className="button small" data-testid="button-default-hours" onClick={() => set({ hours: '' })}>Use banner hours</button> then press Save.</div>
+      : <div className="dialog-copy">These are the hours set for your banner. Edit them to show your own online.</div>}
     <label className="field-label">Ready for pickup in (minutes)<input className="field-input" data-testid="web-pickup" type="number" min={5} max={240} required value={draft.pickupMinutes || ''} onChange={(event) => set({ pickupMinutes: Number(event.target.value) })} /></label>
     <OnlineMenus chosen={draft.menuIds} onChange={(menuIds) => set({ menuIds })} />
     <div className="dialog-copy">The page shows your store name, address, phone and the menu items that are available. Guests create a profile, then pay online or at pickup. Orders wait in Quick Orders View until someone sends them to the kitchen.</div>

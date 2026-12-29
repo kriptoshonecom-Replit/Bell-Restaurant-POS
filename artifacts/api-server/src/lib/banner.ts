@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db, posBanners, posStores } from "@workspace/db";
-import { SETTINGS, tipChoices } from "@workspace/db/store-settings";
+import { SETTINGS, tipChoices, type Hours } from "@workspace/db/store-settings";
 
 export type Look = { primary?: string | null; base?: string | null; logo?: string | null };
 
@@ -19,6 +19,17 @@ export async function currentTipChoices(): Promise<number[]> {
   const store = await currentStore();
   const banner = await bannerOf(store);
   return tipChoices(store?.settings["tip-set"] ?? banner?.settings["tip-set"] ?? SETTINGS.find((def) => def.id === "tip-set")!.banner);
+}
+
+const HOURS_DAYS = { "h-week": "Mon–Thu", "h-fri": "Fri", "h-sat": "Sat", "h-sun": "Sun" };
+
+/** Opening hours as configured: the banner's, unless the back office overrode them for this store. */
+export async function configuredHours(store: typeof posStores.$inferSelect): Promise<string> {
+  const banner = await bannerOf(store);
+  return Object.entries(HOURS_DAYS).map(([id, days]) => {
+    const value = (store.settings[id] ?? banner?.settings[id] ?? SETTINGS.find((def) => def.id === id)!.banner) as Hours;
+    return `${days} ${value.closed ? "Closed" : `${value.open}–${value.close}`}`;
+  }).join("\n");
 }
 
 const full = (look: Look = {}) => ({ primary: look.primary ?? null, base: look.base ?? null, logo: look.logo ?? null });

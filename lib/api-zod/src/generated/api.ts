@@ -2532,7 +2532,8 @@ export const GetWebSettingsResponse = zod.object({
   "published": zod.boolean(),
   "headline": zod.string().max(getWebSettingsResponseHeadlineMax),
   "about": zod.string().max(getWebSettingsResponseAboutMax),
-  "hours": zod.string().max(getWebSettingsResponseHoursMax),
+  "hours": zod.string().max(getWebSettingsResponseHoursMax).describe('The manager\'s own text. Empty follows the configured opening hours.'),
+  "defaultHours": zod.string().optional().describe('Read only. Banner opening hours, with any store override.'),
   "pickupMinutes": zod.int().min(getWebSettingsResponsePickupMinutesMin).max(getWebSettingsResponsePickupMinutesMax),
   "menuIds": zod.array(zod.string()).max(getWebSettingsResponseMenuIdsMax).describe('Menus shown to online guests. Empty means all active menus.')
 })
@@ -2558,7 +2559,8 @@ export const SaveWebSettingsBody = zod.object({
   "published": zod.boolean(),
   "headline": zod.string().max(saveWebSettingsBodyHeadlineMax),
   "about": zod.string().max(saveWebSettingsBodyAboutMax),
-  "hours": zod.string().max(saveWebSettingsBodyHoursMax),
+  "hours": zod.string().max(saveWebSettingsBodyHoursMax).describe('The manager\'s own text. Empty follows the configured opening hours.'),
+  "defaultHours": zod.string().optional().describe('Read only. Banner opening hours, with any store override.'),
   "pickupMinutes": zod.int().min(saveWebSettingsBodyPickupMinutesMin).max(saveWebSettingsBodyPickupMinutesMax),
   "menuIds": zod.array(zod.string()).max(saveWebSettingsBodyMenuIdsMax).describe('Menus shown to online guests. Empty means all active menus.')
 })
