@@ -332,11 +332,10 @@
   .web-catalog,.web-sidebar { width:100%; }
   .web-sidebar { position:static; order:-1; }
   .web-order-panel { padding:15px; }
-  .web-profile { display:grid; grid-template-columns:1fr 1fr; column-gap:12px; }
+  .web-profile { display:grid; grid-template-columns:1fr; }
   .web-profile-head,.web-profile-intro,.web-profile > .web-kicker,.web-profile > .error-banner,.web-profile > .web-checkout-button,.web-profile-switch { grid-column:1/-1; }
   .web-profile-head { margin-top:2px; }
-  .web-profile .web-field:nth-of-type(2),.web-profile .web-field:nth-of-type(3) { grid-column:span 1; }
-  .web-profile .web-field:nth-of-type(4),.web-profile .web-field:nth-of-type(5) { grid-column:span 1; }
+  .web-profile .web-field { grid-column:1/-1; }
   .web-category-bar { margin-right:-17px; padding-right:17px; }
   .web-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .web-product-card { min-height:183px; padding:12px; }
