@@ -55,7 +55,7 @@ function ClosedCheckRow({ check, busy, onRefund, onReopen }: {
   onRefund: (paymentId: string) => void;
   onReopen: () => void;
 }) {
-  const canReopenPaid = check.status === 'paid' && check.payments.length > 0 && check.payments.every((payment) => payment.status === 'refunded');
+  const canReopenPaid = ['paid', 'closed'].includes(check.status) && check.payments.length > 0 && check.payments.every((payment) => payment.status === 'refunded');
   const hasPendingRefund = check.payments.some((payment) => payment.status === 'refund_pending');
   return <article className="closed-check-card" data-testid={`closed-check-${check.orderId}`}>
     <header className="closed-check-head">
@@ -79,7 +79,7 @@ function ClosedCheckRow({ check, busy, onRefund, onReopen }: {
     </div>)}
     <div className="closed-check-actions">
       <button className="button small" disabled={busy || !canReopenPaid || hasPendingRefund} onClick={onReopen}>Reopen check</button>
-      {!canReopenPaid && <span className="dialog-copy">Refund all payments before reopening a paid check.</span>}
+      {!canReopenPaid && <span className="dialog-copy">Refund all payments before reopening this paid check.</span>}
       {hasPendingRefund && <span className="dialog-copy">Resolve the pending refund before reopening.</span>}
     </div>
   </article>;

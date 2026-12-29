@@ -2497,6 +2497,7 @@ export const GetWebStoreResponse = zod.object({
   "about": zod.string(),
   "hours": zod.string(),
   "pickupMinutes": zod.int(),
+  "cardPaymentsEnabled": zod.boolean(),
   "items": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -2611,6 +2612,96 @@ export const PlaceWebOrderResponse = zod.object({
   "number": zod.string(),
   "totalCents": zod.int(),
   "pickupMinutes": zod.int()
+})
+
+
+/**
+ * @summary createWebCardCheckout
+ */
+export const createWebCardCheckoutBodyItemsItemQuantityMin = 1;
+export const createWebCardCheckoutBodyItemsItemQuantityMax = 10;
+
+export const createWebCardCheckoutBodyItemsItemNotesMax = 120;
+
+export const createWebCardCheckoutBodyItemsMin = 1;
+export const createWebCardCheckoutBodyItemsMax = 30;
+
+
+
+export const CreateWebCardCheckoutBody = zod.object({
+  "checkoutId": zod.uuid(),
+  "items": zod.array(zod.object({
+  "menuItemId": zod.string(),
+  "quantity": zod.int().min(createWebCardCheckoutBodyItemsItemQuantityMin).max(createWebCardCheckoutBodyItemsItemQuantityMax),
+  "modifierOptionIds": zod.array(zod.string()),
+  "notes": zod.string().max(createWebCardCheckoutBodyItemsItemNotesMax).optional()
+})).min(createWebCardCheckoutBodyItemsMin).max(createWebCardCheckoutBodyItemsMax)
+})
+
+export const CreateWebCardCheckoutResponse = zod.object({
+  "orderId": zod.string(),
+  "number": zod.string(),
+  "totalCents": zod.int(),
+  "pickupMinutes": zod.int(),
+  "currency": zod.string(),
+  "publishableKey": zod.string(),
+  "clientSecret": zod.string().nullable(),
+  "status": zod.enum(['ready', 'processing', 'paid', 'canceled'])
+})
+
+
+/**
+ * @summary getWebCardCheckout
+ */
+export const GetWebCardCheckoutParams = zod.object({
+  "orderId": zod.coerce.string()
+})
+
+export const GetWebCardCheckoutResponse = zod.object({
+  "orderId": zod.string(),
+  "number": zod.string(),
+  "totalCents": zod.int(),
+  "pickupMinutes": zod.int(),
+  "currency": zod.string(),
+  "publishableKey": zod.string(),
+  "clientSecret": zod.string().nullable(),
+  "status": zod.enum(['ready', 'processing', 'paid', 'canceled'])
+})
+
+
+/**
+ * @summary confirmWebCardCheckout
+ */
+export const ConfirmWebCardCheckoutParams = zod.object({
+  "orderId": zod.coerce.string()
+})
+
+export const ConfirmWebCardCheckoutResponse = zod.object({
+  "status": zod.enum(['paid', 'processing', 'requires_payment_method', 'canceled']),
+  "order": zod.object({
+  "number": zod.string(),
+  "totalCents": zod.int(),
+  "pickupMinutes": zod.int()
+}).optional(),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary cancelWebCardCheckout
+ */
+export const CancelWebCardCheckoutParams = zod.object({
+  "orderId": zod.coerce.string()
+})
+
+export const CancelWebCardCheckoutResponse = zod.object({
+  "status": zod.enum(['paid', 'processing', 'requires_payment_method', 'canceled']),
+  "order": zod.object({
+  "number": zod.string(),
+  "totalCents": zod.int(),
+  "pickupMinutes": zod.int()
+}).optional(),
+  "message": zod.string()
 })
 
 

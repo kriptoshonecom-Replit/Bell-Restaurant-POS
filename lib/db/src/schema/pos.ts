@@ -136,10 +136,13 @@ export const posOrders = pgTable(
     source: text("source"),
     guestId: text("guest_id"),
     guestName: text("guest_name"),
+    // Client-generated idempotency key for a single online card checkout.
+    webCheckoutId: text("web_checkout_id"),
   },
   (table) => [
     index("pos_orders_table_status_idx").on(table.tableId, table.status),
     index("pos_orders_opened_at_idx").on(table.openedAt),
+    uniqueIndex("pos_orders_guest_web_checkout_idx").on(table.guestId, table.webCheckoutId),
   ],
 );
 

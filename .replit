@@ -21,3 +21,8 @@ timeoutMs = 20000
 
 [nix]
 channel = "stable-25_05"
+
+[userenv]
+
+[userenv.shared]
+STRIPE_PUBLISHABLE_KEY = "pk_test_51U0PrrEBgomm0Nav0TfbM5gcTt0d5ahLxy20Huojm1ouis6iSuiBS9bdaCXEAjBDpWxjRwjMB6SykMgU3XzRAJK200QVfIqerE"

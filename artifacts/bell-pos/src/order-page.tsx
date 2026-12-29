@@ -1,10 +1,13 @@
 // Public ordering storefront. Menu, account, and order flows use the existing Bell APIs.
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Bell, Check, ChevronDown, Clock3, MapPin, Minus, Moon, Plus, ShoppingBag, Sun, UserRound, X } from 'lucide-react';
+import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
+import { loadStripe } from '@stripe/stripe-js';
+import { ArrowRight, Bell, Check, ChevronDown, Clock3, CreditCard, LockKeyhole, MapPin, Minus, Moon, Plus, ShoppingBag, Sun, UserRound, X } from 'lucide-react';
 import {
-  getGetWebGuestQueryKey, getGetWebStoreQueryKey, useGetWebGuest, useGetWebStore, usePlaceWebOrder, useRegisterWebGuest, useSignInWebGuest,
-  type WebItem, type WebOrderPlaced,
+  getGetWebCardCheckoutQueryKey, getGetWebGuestQueryKey, getGetWebStoreQueryKey, useCancelWebCardCheckout, useConfirmWebCardCheckout,
+  useCreateWebCardCheckout, useGetWebCardCheckout, useGetWebGuest, useGetWebStore, usePlaceWebOrder, useRegisterWebGuest, useSignInWebGuest,
+  type WebCardCheckout, type WebItem, type WebOrderPlaced,
 } from '@workspace/api-client-react';
 import { errorText, money, setToken, useKept } from '@/session';
 import { useBrand } from '@/brand';
@@ -29,9 +32,55 @@ export function OrderPage() {
   const [cart, setCart] = useKept<Line[]>('cart', []);
   const [choosing, setChoosing] = useState<WebItem | null>(null);
   const [placed, setPlaced] = useState<WebOrderPlaced | null>(null);
+  const [paidOnline, setPaidOnline] = useState(false);
+  const [checkoutIds, setCheckoutIds] = useKept<{ checkoutId: string | null; orderId: string | null }>('webCheckoutIds', { checkoutId: null, orderId: null });
+  const [createdCheckout, setCreatedCheckout] = useState<WebCardCheckout | null>(null);
+  const [paymentError, setPaymentError] = useState('');
+  const [paymentNotice, setPaymentNotice] = useState('');
   const [error, setError] = useState('');
   const [activeCategory, setActiveCategory] = useState('');
   const place = usePlaceWebOrder();
+  const createCardCheckout = useCreateWebCardCheckout();
+  const confirmCardCheckout = useConfirmWebCardCheckout();
+  const cancelCardCheckout = useCancelWebCardCheckout();
+  const checkoutOrderId = checkoutIds.orderId ?? '';
+  const checkoutQuery = useGetWebCardCheckout(checkoutOrderId, {
+    query: {
+      enabled: Boolean(checkoutOrderId),
+      queryKey: getGetWebCardCheckoutQueryKey(checkoutOrderId),
+      refetchInterval: checkoutOrderId ? 7_000 : false,
+      retry: false,
+    },
+  });
+  const checkout = checkoutQuery.data ?? createdCheckout;
+  const stripePromise = useMemo(
+    () => checkout?.publishableKey ? loadStripe(checkout.publishableKey) : null,
+    [checkout?.publishableKey],
+  );
+  const clearCheckout = () => {
+    setCheckoutIds({ checkoutId: null, orderId: null });
+    setCreatedCheckout(null);
+    setPaymentError('');
+    setPaymentNotice('');
+  };
+  const confirmPaid = (details?: WebOrderPlaced) => {
+    const paidOrder = details ?? (checkout ? { number: checkout.number, totalCents: checkout.totalCents, pickupMinutes: checkout.pickupMinutes } : null);
+    if (!paidOrder) return;
+    setPaidOnline(true);
+    setPlaced(paidOrder);
+    setCart([]);
+    clearCheckout();
+    void qc.invalidateQueries({ queryKey: getGetWebGuestQueryKey() });
+    void me.refetch();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  useEffect(() => {
+    if (checkoutIds.orderId && checkoutQuery.data?.status === 'paid') confirmPaid({
+      number: checkoutQuery.data.number,
+      totalCents: checkoutQuery.data.totalCents,
+      pickupMinutes: checkoutQuery.data.pickupMinutes,
+    });
+  }, [checkoutIds.orderId, checkoutQuery.data?.status, checkoutQuery.data?.number]);
   const signOut = () => { setToken(null); setSignedIn(false); qc.removeQueries({ queryKey: getGetWebGuestQueryKey() }); };
   const expired = (me.error as { status?: number } | null)?.status === 401;
   const account = signedIn && !expired ? me.data : undefined;
@@ -46,10 +95,69 @@ export function OrderPage() {
   const order = () => {
     setError('');
     place.mutate({ data: { items: cart.map(({ menuItemId, quantity, modifierOptionIds }) => ({ menuItemId, quantity, modifierOptionIds })) } }, {
-      onSuccess: (result) => { setPlaced(result); setCart([]); void me.refetch(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+      onSuccess: (result) => { setPaidOnline(false); setPlaced(result); setCart([]); clearCheckout(); void qc.invalidateQueries({ queryKey: getGetWebGuestQueryKey() }); void me.refetch(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
       onError: (problem) => { if ((problem as { status?: number }).status === 401) signOut(); setError(errorText(problem)); },
     });
   };
+  const startCardCheckout = () => {
+    if (!dataForCheckout?.cardPaymentsEnabled || !cart.length || !account) return;
+    setError('');
+    setPaymentError('');
+    setPaymentNotice('');
+    const checkoutId = checkoutIds.checkoutId ?? globalThis.crypto.randomUUID();
+    setCheckoutIds({ checkoutId, orderId: null });
+    setCreatedCheckout(null);
+    createCardCheckout.mutate({
+      data: {
+        checkoutId,
+        items: cart.map(({ menuItemId, quantity, modifierOptionIds }) => ({ menuItemId, quantity, modifierOptionIds })),
+      },
+    }, {
+      onSuccess: (result) => {
+        setCheckoutIds({ checkoutId, orderId: result.orderId });
+        setCreatedCheckout(result);
+      },
+      onError: (problem) => setPaymentError(errorText(problem, 'We could not start secure checkout. Please try again.')),
+    });
+  };
+  const verifyCardPayment = () => {
+    if (!checkoutIds.orderId) return;
+    setPaymentError('');
+    confirmCardCheckout.mutate({ orderId: checkoutIds.orderId }, {
+      onSuccess: (result) => {
+        if (result.status === 'paid') confirmPaid(result.order);
+        else if (result.status === 'processing') {
+          setPaymentNotice(result.message || 'Payment is processing. We are checking with the payment provider.');
+          void checkoutQuery.refetch();
+          void qc.invalidateQueries({ queryKey: getGetWebGuestQueryKey() });
+        } else if (result.status === 'requires_payment_method') {
+          setPaymentNotice('');
+          setPaymentError(result.message || 'That card could not be charged. Update your card details and try again.');
+          void checkoutQuery.refetch();
+        } else {
+          setPaymentNotice(result.message || 'This checkout was canceled.');
+          clearCheckout();
+        }
+      },
+      onError: (problem) => setPaymentError(errorText(problem, 'We could not verify the payment yet. Try checking again.')),
+    });
+  };
+  const cancelCheckout = () => {
+    if (!checkoutIds.orderId) {
+      clearCheckout();
+      return;
+    }
+    setPaymentError('');
+    cancelCardCheckout.mutate({ orderId: checkoutIds.orderId }, {
+      onSuccess: (result) => {
+        if (result.status === 'canceled') clearCheckout();
+        else if (result.status === 'paid') confirmPaid(result.order);
+        else setPaymentNotice(result.message || 'The payment is still processing. We will keep checking its status.');
+      },
+      onError: (problem) => setPaymentError(errorText(problem, 'We could not cancel this checkout. Please try again.')),
+    });
+  };
+  const dataForCheckout = store.data;
   const categories = useMemo(() => store.data ? [...new Set(store.data.items.map((item) => item.category))] : [], [store.data]);
   useEffect(() => { if (categories.length && !categories.includes(activeCategory)) setActiveCategory(categories[0]); }, [categories, activeCategory]);
   if (store.isLoading && !store.data) return <main className="web-page"><div className="web-loading"><div className="web-skeleton web-skeleton-banner"/><div className="web-skeleton"/><div className="web-skeleton"/><div className="web-skeleton"/></div></main>;
@@ -66,7 +174,7 @@ export function OrderPage() {
       <div className="web-hero-note"><span className="web-note-mark"><Bell size={19}/></span><p>{data.about || 'Order ahead. We’ll have it ready when you arrive.'}</p>{data.phone && <a href={`tel:${data.phone}`} data-testid="link-store-phone">Questions? {data.phone}<ArrowRight size={14}/></a>}</div>
     </section>
     {!data.published ? <section className="web-unpublished" data-testid="web-closed"><span className="web-kicker">ONLINE PICKUP</span><h2>Ordering is taking a pause.</h2><p>Check back soon, or give the store a call.</p>{data.phone && <a href={`tel:${data.phone}`}>{data.phone}</a>}</section> : <>
-      {placed && <section className="web-confirmation" role="status" data-testid="web-placed"><span className="web-confirm-icon"><Check size={21}/></span><div><span className="web-kicker">ORDER RECEIVED</span><h2>Thanks — we’ve got it.</h2><p>Order <b>#{placed.number}</b> · {money(placed.totalCents)} · ready in about {placed.pickupMinutes} minutes. Pay when you pick up.</p></div><button type="button" aria-label="Dismiss order confirmation" onClick={() => setPlaced(null)} data-testid="button-dismiss-confirmation"><X size={18}/></button></section>}
+      {placed && <section className="web-confirmation" role="status" data-testid="web-placed"><span className="web-confirm-icon"><Check size={21}/></span><div><span className="web-kicker">{paidOnline ? 'PAYMENT VERIFIED' : 'ORDER RECEIVED'}</span><h2>{paidOnline ? 'Paid securely. We’ll see you soon.' : 'Thanks — we’ve got it.'}</h2><p>Order <b>#{placed.number}</b> · {money(placed.totalCents)} · ready in about {placed.pickupMinutes} minutes. {paidOnline ? 'Your payment is confirmed.' : 'Pay when you pick up.'}</p></div><button type="button" aria-label="Dismiss order confirmation" onClick={() => setPlaced(null)} data-testid="button-dismiss-confirmation"><X size={18}/></button></section>}
       <div className="web-section-heading"><div><span className="web-kicker">THE MENU</span><h2>Good things, made to order.</h2></div><span className="web-menu-count">{data.items.length} items</span></div>
       <div className="web-category-bar" role="tablist" aria-label="Menu categories">{categories.map((category) => <button type="button" role="tab" aria-selected={activeCategory === category} className={`web-category ${activeCategory === category ? 'active' : ''}`} key={category} onClick={() => setActiveCategory(category)} data-testid={`tab-category-${category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>{category}<span>{data.items.filter((item) => item.category === category).length}</span></button>)}</div>
       <div className="web-layout">
@@ -84,11 +192,32 @@ export function OrderPage() {
         <aside className="web-sidebar" id="your-order">
           <section className="web-order-panel"><div className="web-panel-heading"><div><span className="web-kicker">PICKUP ORDER</span><h2>Your bag <span>{itemCount}</span></h2></div><ShoppingBag size={19}/></div>
             {cart.length === 0 ? <div className="web-cart-empty"><span className="web-empty-bag"><ShoppingBag size={21}/></span><strong>Your bag is waiting.</strong><p>Add a favorite from the menu to get started.</p></div> : <div className="web-cart-lines">{cart.map((line) => <div className="web-cart-line" key={line.key} data-testid={`row-cart-${line.menuItemId}`}><div className="web-cart-copy"><strong>{line.name}</strong>{line.choices && <small>{line.choices}</small>}<span>{money(line.priceCents)} each</span></div><div className="web-cart-controls"><button type="button" aria-label={`Remove one ${line.name}`} onClick={() => removeOne(line.key)} data-testid={`button-remove-${line.menuItemId}`}><Minus size={14}/></button><b>{line.quantity}</b><button type="button" aria-label={`Add one ${line.name}`} disabled={line.quantity >= 10} onClick={() => setCart((lines) => lines.map((entry) => entry.key === line.key ? { ...entry, quantity: Math.min(10, entry.quantity + 1) } : entry))} data-testid={`button-increase-${line.menuItemId}`}><Plus size={14}/></button></div><strong className="web-line-total">{money(line.priceCents * line.quantity)}</strong></div>)}</div>}
-            <div className="web-subtotal"><span>Subtotal</span><strong data-testid="text-cart-subtotal">{money(total)}</strong></div><p className="web-tax-note">Tax added at pickup · pay when you arrive</p>{error && <div className="error-banner" role="alert" data-testid="status-order-error">{error}</div>}
-            {account ? <><button type="button" className="web-checkout-button" data-testid="button-place-order" disabled={!cart.length || place.isPending} onClick={order}>{place.isPending ? 'Sending your order…' : <>Place pickup order <ArrowRight size={17}/></>}</button><div className="web-account-row"><span><UserRound size={15}/> {account.name}</span><button type="button" onClick={signOut} className="web-text-button" data-testid="button-sign-out">Sign out</button></div></> : signedIn && !expired ? <div className="web-profile-loading" data-testid="status-profile-loading"><span className="web-loading-dot"/> Loading your profile…</div> : <ProfileForm onSignedIn={(token) => { setToken(token); qc.removeQueries({ queryKey: getGetWebGuestQueryKey() }); setSignedIn(true); if (expired) void me.refetch(); }}/ >}
+            <div className="web-subtotal"><span>Subtotal</span><strong data-testid="text-cart-subtotal">{money(total)}</strong></div><p className="web-tax-note">{checkout ? 'Tax is included in the secure total. Card payment is charged immediately when confirmed.' : 'Tax is calculated at checkout · pay at pickup or online now'}</p>{error && <div className="error-banner" role="alert" data-testid="status-order-error">{error}</div>}
+            {account ? <><div className="web-payment-choice">
+              {!checkoutIds.orderId && <><button type="button" className="web-checkout-button" data-testid="button-place-order" disabled={!cart.length || place.isPending || createCardCheckout.isPending} onClick={order}>{place.isPending ? 'Sending your order…' : <>Pay at pickup <ArrowRight size={17}/></>}</button>
+              {data.cardPaymentsEnabled && <button type="button" className="web-card-start" data-testid="button-start-card-checkout" disabled={!cart.length || place.isPending || createCardCheckout.isPending} onClick={startCardCheckout}>{createCardCheckout.isPending ? 'Preparing secure checkout…' : <><CreditCard size={16}/> Pay online now</>}</button>}
+              {!data.cardPaymentsEnabled && <p className="web-card-unavailable" data-testid="status-card-checkout-disabled">Online card payment is not available yet. You can pay when you pick up.</p>}</>}
+              {createCardCheckout.isPending && <div className="web-payment-status" role="status"><span className="web-loading-dot"/> Setting up a secure payment session…</div>}
+              {checkoutIds.orderId && <section className="web-payment-box" aria-label="Secure card payment">
+                <div className="web-payment-box-head"><span className="web-secure-mark"><LockKeyhole size={15}/></span><div><b>Secure card payment</b><small>Charged now · {checkout ? money(checkout.totalCents) : money(total)}</small></div><span className="web-secure-label">STRIPE TEST</span></div>
+                {checkoutQuery.isLoading && !checkout && <div className="web-payment-status"><span className="web-loading-dot"/> Resuming your checkout…</div>}
+                {checkoutQuery.isError && !checkout && <div className="web-payment-status web-payment-error" role="alert"><p>{errorText(checkoutQuery.error, 'We could not resume secure checkout.')}</p><button type="button" className="web-text-button" onClick={() => void checkoutQuery.refetch()}>Try again</button></div>}
+                {checkout?.status === 'processing' && <div className="web-payment-status" role="status"><span className="web-loading-dot"/> Payment processing. We are checking its status before confirming your order.</div>}
+                {checkout?.status === 'canceled' && <div className="web-payment-status" role="status">This checkout was canceled. Your bag is still here.</div>}
+                {checkout?.status === 'paid' && <div className="web-payment-status" role="status">Payment verified. Updating your order…</div>}
+                {checkout?.status === 'ready' && checkout.clientSecret && stripePromise && !paymentNotice && <Elements stripe={stripePromise} options={{ clientSecret: checkout.clientSecret, appearance: { theme: isDark ? 'night' : 'stripe', variables: { colorPrimary: '#e99a2b', borderRadius: '3px', fontFamily: 'Poppins, sans-serif' } } }}>
+                  <StripePaymentForm busy={confirmCardCheckout.isPending} error={paymentError} onError={setPaymentError} onVerify={verifyCardPayment}/>
+                </Elements>}
+                {checkout?.status === 'ready' && !checkout.clientSecret && <div className="web-payment-status" role="status">Secure payment details are not ready yet. Check again in a moment.<button type="button" className="web-text-button" onClick={() => void checkoutQuery.refetch()}>Check status</button></div>}
+                {paymentError && !(checkout?.status === 'ready' && checkout.clientSecret) && <div className="error-banner" role="alert" data-testid="status-card-payment-error">{paymentError}</div>}
+                {paymentNotice && <div className="web-payment-status" role="status">{paymentNotice}</div>}
+                {checkout?.status === 'canceled' && <button type="button" className="web-text-button" onClick={clearCheckout}>Return to your bag</button>}
+                {checkoutIds.orderId && checkout?.status !== 'paid' && <div className="web-payment-actions"><button type="button" className="web-text-button" disabled={confirmCardCheckout.isPending} onClick={verifyCardPayment}>Check payment status</button><button type="button" className="web-text-button" disabled={cancelCardCheckout.isPending} onClick={cancelCheckout}>{cancelCardCheckout.isPending ? 'Canceling…' : 'Cancel checkout'}</button></div>}
+              </section>}
+            </div><div className="web-account-row"><span><UserRound size={15}/> {account.name}</span><button type="button" onClick={signOut} className="web-text-button" data-testid="button-sign-out">Sign out</button></div></> : signedIn && !expired ? <div className="web-profile-loading" data-testid="status-profile-loading"><span className="web-loading-dot"/> Loading your profile…</div> : <ProfileForm onSignedIn={(token) => { setToken(token); qc.removeQueries({ queryKey: getGetWebGuestQueryKey() }); setSignedIn(true); if (expired) void me.refetch(); }}/ >}
           </section>
           {account && <section className="web-history-panel"><div className="web-panel-heading"><div><span className="web-kicker">YOUR ACCOUNT</span><h2>Past orders</h2></div><ChevronDown size={17}/></div>{account.orders.length ? <div className="web-history-list">{account.orders.map((past) => <article className="web-history-row" key={`${past.number}${past.at}`} data-testid={`row-past-order-${past.number}`}><div className="web-history-main"><strong>#{past.number}</strong><span>{new Date(past.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span><small>{past.summary}</small></div><div className="web-history-total"><b>{money(past.totalCents)}</b><span data-testid={`status-past-order-${past.number}`}>{past.status}</span></div></article>)}</div> : <p className="web-no-history" data-testid="status-no-past-orders">Your past orders will show up here.</p>}</section>}
-          <div className="web-trust-note"><span><Check size={14}/></span><p>Prepared fresh by {data.name}. Pay in person at pickup.</p></div>
+          <div className="web-trust-note"><span><Check size={14}/></span><p>{checkout ? `Payment details are collected securely by Stripe. ${data.name} never sees or stores your card number.` : `Prepared fresh by ${data.name}. ${data.cardPaymentsEnabled ? 'Choose to pay online now or at pickup.' : 'Pay in person at pickup.'}`}</p></div>
         </aside>
       </div>
     </>}
@@ -107,6 +236,45 @@ function ProfileForm({ onSignedIn }: { onSignedIn: (token: string) => void }) {
   return <form className="web-profile" onSubmit={submit}><div className="web-profile-head"><span className="web-profile-icon"><UserRound size={17}/></span><div><span className="web-kicker">QUICK CHECKOUT</span><h3>{fresh ? 'Create your profile' : 'Welcome back'}</h3></div></div><p className="web-profile-intro">{fresh ? 'A few details, then your order is on its way.' : 'Sign in to place your pickup order.'}</p>
     {fresh && field('name', 'Name', { required: true, maxLength: 60, autoComplete: 'name', placeholder: 'Your name' })}{field('phone', 'Phone', { type: 'tel', required: true, autoComplete: 'tel', placeholder: 'For order updates' })}{fresh && field('email', 'Email', { type: 'email', required: true, maxLength: 120, autoComplete: 'email', placeholder: 'you@example.com' })}{fresh && field('birthDate', 'Birth date (optional)', { type: 'date', autoComplete: 'bday' })}{field('password', fresh ? 'Password · 8 characters minimum' : 'Password', { type: 'password', required: true, minLength: fresh ? 8 : 1, maxLength: 100, autoComplete: fresh ? 'new-password' : 'current-password', placeholder: 'Enter password' })}
     {error && <div className="error-banner" role="alert" data-testid="status-profile-error">{error}</div>}<button className="web-checkout-button" data-testid="button-web-profile" disabled={busy}>{busy ? 'One moment…' : fresh ? <>Create profile <ArrowRight size={17}/></> : <>Sign in <ArrowRight size={17}/></>}</button><button type="button" className="web-text-button web-profile-switch" onClick={() => { setFresh(!fresh); setError(''); }} data-testid="button-switch-profile-mode">{fresh ? 'Already have a profile? Sign in' : 'New here? Create a profile'}</button>
+  </form>;
+}
+
+function StripePaymentForm({ busy, error, onError, onVerify }: {
+  busy: boolean;
+  error: string;
+  onError: (message: string) => void;
+  onVerify: () => void;
+}) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [submitting, setSubmitting] = useState(false);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!stripe || !elements || submitting || busy) return;
+    setSubmitting(true);
+    onError('');
+    const validation = await elements.submit();
+    if (validation.error) {
+      onError(validation.error.message || 'Check your card details and try again.');
+      setSubmitting(false);
+      return;
+    }
+    const result = await stripe.confirmPayment({
+      elements,
+      confirmParams: { return_url: window.location.href },
+      redirect: 'if_required',
+    });
+    if (result.error) onError(result.error.message || 'Your card could not be confirmed. Try another payment method.');
+    else onVerify();
+    setSubmitting(false);
+  };
+  return <form className="web-stripe-form" onSubmit={submit}>
+    <PaymentElement options={{ layout: 'tabs' }}/>
+    {error && <div className="error-banner" role="alert" data-testid="status-card-payment-error">{error}</div>}
+    <p className="web-stripe-privacy"><LockKeyhole size={13}/> Stripe test mode. No real money moves. Card details go directly to Stripe, not Bell.</p>
+    <button type="submit" className="web-checkout-button" data-testid="button-confirm-card-payment" disabled={!stripe || submitting || busy}>
+      {submitting || busy ? 'Confirming secure payment…' : <>Pay securely <ArrowRight size={17}/></>}
+    </button>
   </form>;
 }
 

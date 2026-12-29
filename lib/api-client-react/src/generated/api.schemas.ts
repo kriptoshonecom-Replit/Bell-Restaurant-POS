@@ -141,6 +141,7 @@ export interface WebStore {
   about: string;
   hours: string;
   pickupMinutes: number;
+  cardPaymentsEnabled: boolean;
   items: WebItem[];
 }
 
@@ -211,6 +212,53 @@ export interface WebOrderPlaced {
   number: string;
   totalCents: number;
   pickupMinutes: number;
+}
+
+export interface WebCardCheckoutInput {
+  checkoutId: string;
+  /**
+     * @minItems 1
+     * @maxItems 30
+     */
+  items: WebOrderLine[];
+}
+
+export type WebCardCheckoutStatus = typeof WebCardCheckoutStatus[keyof typeof WebCardCheckoutStatus];
+
+
+export const WebCardCheckoutStatus = {
+  ready: 'ready',
+  processing: 'processing',
+  paid: 'paid',
+  canceled: 'canceled',
+} as const;
+
+export interface WebCardCheckout {
+  orderId: string;
+  number: string;
+  totalCents: number;
+  pickupMinutes: number;
+  currency: string;
+  publishableKey: string;
+  /** @nullable */
+  clientSecret: string | null;
+  status: WebCardCheckoutStatus;
+}
+
+export type WebCardPaymentResultStatus = typeof WebCardPaymentResultStatus[keyof typeof WebCardPaymentResultStatus];
+
+
+export const WebCardPaymentResultStatus = {
+  paid: 'paid',
+  processing: 'processing',
+  requires_payment_method: 'requires_payment_method',
+  canceled: 'canceled',
+} as const;
+
+export interface WebCardPaymentResult {
+  status: WebCardPaymentResultStatus;
+  order?: WebOrderPlaced;
+  message: string;
 }
 
 export interface Saved {

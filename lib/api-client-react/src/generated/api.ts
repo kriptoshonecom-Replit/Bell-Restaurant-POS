@@ -100,6 +100,9 @@ import type {
   TransferInput,
   VoidInput,
   WebAccount,
+  WebCardCheckout,
+  WebCardCheckoutInput,
+  WebCardPaymentResult,
   WebOrderInput,
   WebOrderPlaced,
   WebRegistration,
@@ -7814,5 +7817,322 @@ export const usePlaceWebOrder = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getPlaceWebOrderMutationOptions(options), queryClient);
+    }
+
+export const getCreateWebCardCheckoutUrl = () => {
+
+
+
+
+  return `/api/web/card-checkouts`
+}
+
+/**
+ * @summary createWebCardCheckout
+ */
+export const createWebCardCheckout = async (webCardCheckoutInput: WebCardCheckoutInput, options?: Parameters<typeof customFetch>[1]): Promise<WebCardCheckout> => {
+
+  return customFetch<WebCardCheckout>(getCreateWebCardCheckoutUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(webCardCheckoutInput)
+  }
+);}
+
+
+
+
+
+export const getCreateWebCardCheckoutMutationKey = () => ['createWebCardCheckout'] as const;
+
+export const getCreateWebCardCheckoutMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWebCardCheckout>>, TError,CreateWebCardCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createWebCardCheckout>>, TError,CreateWebCardCheckoutMutationVariables, TContext> => {
+
+const mutationKey = getCreateWebCardCheckoutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWebCardCheckout>>, CreateWebCardCheckoutMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createWebCardCheckout(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateWebCardCheckoutMutationResult = NonNullable<Awaited<ReturnType<typeof createWebCardCheckout>>>
+    export type CreateWebCardCheckoutMutationBody = BodyType<WebCardCheckoutInput>
+    export type CreateWebCardCheckoutMutationError = ErrorType<ApiError>
+    export type CreateWebCardCheckoutMutationVariables = {data: BodyType<WebCardCheckoutInput>}
+
+    /** @summary createWebCardCheckout */
+export const useCreateWebCardCheckout = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWebCardCheckout>>, TError,CreateWebCardCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createWebCardCheckout>>,
+        TError,
+        CreateWebCardCheckoutMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateWebCardCheckoutMutationOptions(options), queryClient);
+    }
+
+export const getGetWebCardCheckoutUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/web/card-checkouts/${orderId}`
+}
+
+/**
+ * @summary getWebCardCheckout
+ */
+export const getWebCardCheckout = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<WebCardCheckout> => {
+
+  return customFetch<WebCardCheckout>(getGetWebCardCheckoutUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWebCardCheckoutQueryKey = (orderId: string,) => {
+    return [
+    `/api/web/card-checkouts/${orderId}`
+    ] as const;
+    }
+
+
+export const getGetWebCardCheckoutQueryOptions = <TData = Awaited<ReturnType<typeof getWebCardCheckout>>, TError = ErrorType<ApiError>>(orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebCardCheckout>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWebCardCheckoutQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWebCardCheckout>>> = ({ signal }) => getWebCardCheckout(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWebCardCheckout>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWebCardCheckoutQueryResult = NonNullable<Awaited<ReturnType<typeof getWebCardCheckout>>>
+export type GetWebCardCheckoutQueryError = ErrorType<ApiError>
+
+
+/** @summary getWebCardCheckout */
+export function useGetWebCardCheckout<TData = Awaited<ReturnType<typeof getWebCardCheckout>>, TError = ErrorType<ApiError>>(
+ orderId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebCardCheckout>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWebCardCheckout>>,
+          TError,
+          Awaited<ReturnType<typeof getWebCardCheckout>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebCardCheckout */
+export function useGetWebCardCheckout<TData = Awaited<ReturnType<typeof getWebCardCheckout>>, TError = ErrorType<ApiError>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebCardCheckout>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWebCardCheckout>>,
+          TError,
+          Awaited<ReturnType<typeof getWebCardCheckout>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebCardCheckout */
+export function useGetWebCardCheckout<TData = Awaited<ReturnType<typeof getWebCardCheckout>>, TError = ErrorType<ApiError>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebCardCheckout>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary getWebCardCheckout */
+export function useGetWebCardCheckout<TData = Awaited<ReturnType<typeof getWebCardCheckout>>, TError = ErrorType<ApiError>>(
+ orderId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWebCardCheckout>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetWebCardCheckoutQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getConfirmWebCardCheckoutUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/web/card-checkouts/${orderId}/confirm`
+}
+
+/**
+ * @summary confirmWebCardCheckout
+ */
+export const confirmWebCardCheckout = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<WebCardPaymentResult> => {
+
+  return customFetch<WebCardPaymentResult>(getConfirmWebCardCheckoutUrl(orderId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getConfirmWebCardCheckoutMutationKey = () => ['confirmWebCardCheckout'] as const;
+
+export const getConfirmWebCardCheckoutMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmWebCardCheckout>>, TError,ConfirmWebCardCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmWebCardCheckout>>, TError,ConfirmWebCardCheckoutMutationVariables, TContext> => {
+
+const mutationKey = getConfirmWebCardCheckoutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmWebCardCheckout>>, ConfirmWebCardCheckoutMutationVariables> = (props) => {
+          const {orderId} = props ?? {};
+
+          return  confirmWebCardCheckout(orderId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmWebCardCheckoutMutationResult = NonNullable<Awaited<ReturnType<typeof confirmWebCardCheckout>>>
+
+    export type ConfirmWebCardCheckoutMutationError = ErrorType<ApiError>
+    export type ConfirmWebCardCheckoutMutationVariables = {orderId: string}
+
+    /** @summary confirmWebCardCheckout */
+export const useConfirmWebCardCheckout = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmWebCardCheckout>>, TError,ConfirmWebCardCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmWebCardCheckout>>,
+        TError,
+        ConfirmWebCardCheckoutMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmWebCardCheckoutMutationOptions(options), queryClient);
+    }
+
+export const getCancelWebCardCheckoutUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/web/card-checkouts/${orderId}/cancel`
+}
+
+/**
+ * @summary cancelWebCardCheckout
+ */
+export const cancelWebCardCheckout = async (orderId: string, options?: Parameters<typeof customFetch>[1]): Promise<WebCardPaymentResult> => {
+
+  return customFetch<WebCardPaymentResult>(getCancelWebCardCheckoutUrl(orderId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelWebCardCheckoutMutationKey = () => ['cancelWebCardCheckout'] as const;
+
+export const getCancelWebCardCheckoutMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelWebCardCheckout>>, TError,CancelWebCardCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelWebCardCheckout>>, TError,CancelWebCardCheckoutMutationVariables, TContext> => {
+
+const mutationKey = getCancelWebCardCheckoutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelWebCardCheckout>>, CancelWebCardCheckoutMutationVariables> = (props) => {
+          const {orderId} = props ?? {};
+
+          return  cancelWebCardCheckout(orderId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelWebCardCheckoutMutationResult = NonNullable<Awaited<ReturnType<typeof cancelWebCardCheckout>>>
+
+    export type CancelWebCardCheckoutMutationError = ErrorType<ApiError>
+    export type CancelWebCardCheckoutMutationVariables = {orderId: string}
+
+    /** @summary cancelWebCardCheckout */
+export const useCancelWebCardCheckout = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelWebCardCheckout>>, TError,CancelWebCardCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelWebCardCheckout>>,
+        TError,
+        CancelWebCardCheckoutMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelWebCardCheckoutMutationOptions(options), queryClient);
     }
 

@@ -1,5 +1,5 @@
 // Kitchen display and manager screens.
-import { asc, desc, eq, gt, inArray, isNull, and, isNotNull } from "drizzle-orm";
+import { asc, desc, eq, gt, inArray, isNull, and, isNotNull, or } from "drizzle-orm";
 import { Router, type IRouter, type RequestHandler } from "express";
 import {
   AdjustTipBody,
@@ -232,7 +232,10 @@ router.get("/admin/checks", async (_req, res): Promise<void> => {
   const settlement = await lastSettlement();
   const staff = await db.select().from(posStaff);
   const orders = await db.select().from(posOrders)
-    .where(and(eq(posOrders.status, "paid"), gt(posOrders.closedAt, settlement)))
+    .where(and(
+      or(eq(posOrders.status, "paid"), and(eq(posOrders.status, "closed"), eq(posOrders.source, "web"))),
+      gt(posOrders.closedAt, settlement),
+    ))
     .orderBy(desc(posOrders.closedAt));
   const checks = await Promise.all(orders.map(async (order) => {
     const snapshot = await loadOrder(order.id);
@@ -271,7 +274,8 @@ router.post("/admin/payments/:paymentId/refund", async (req, res): Promise<void>
     const [payment] = await tx.select().from(posPayments).where(eq(posPayments.id, paymentId)).for("update");
     if (!payment) throw new Refusal("Payment not found.", 404);
     const [order] = await tx.select().from(posOrders).where(eq(posOrders.id, payment.orderId)).for("update");
-    if (!order || order.status !== "paid" || !order.closedAt || order.closedAt <= settlement) {
+    const closedOrder = order?.status === "paid" || (order?.status === "closed" && order.source === "web");
+    if (!order || !closedOrder || !order.closedAt || order.closedAt <= settlement) {
       throw new Refusal("Only a check closed since the last end of day can be refunded.");
     }
     if (!["approved", "refund_pending"].includes(payment.status)) throw new Refusal("This payment is not refundable.");
@@ -323,7 +327,8 @@ router.post("/admin/orders/:orderId/reopen", async (req, res): Promise<void> => 
   const settlement = await lastSettlement();
   const result = await db.transaction(async (tx) => {
     const [order] = await tx.select().from(posOrders).where(eq(posOrders.id, orderId)).for("update");
-    if (!order || order.status !== "paid" || !order.closedAt || order.closedAt <= settlement) {
+    const closedOrder = order?.status === "paid" || (order?.status === "closed" && order.source === "web");
+    if (!order || !closedOrder || !order.closedAt || order.closedAt <= settlement) {
       throw new Refusal("Only a check closed since the last end of day can be reopened.");
     }
     const payments = await tx.select().from(posPayments).where(eq(posPayments.orderId, orderId));

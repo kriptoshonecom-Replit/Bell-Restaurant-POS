@@ -402,3 +402,42 @@
 /* Flies up and away just before the message is cleared at five seconds. */
 .fly-away { animation:fly-away .4s ease-in 4.6s forwards; }
 @keyframes fly-away { to { opacity:0; transform:translateY(-140%); } }
+
+/* Guest card checkout: explicit payment choice, clear charge timing, and a quiet secure handoff. */
+.web-payment-choice { display:grid; gap:9px; }
+.web-card-start {
+  min-height:46px; display:flex; align-items:center; justify-content:center; gap:9px;
+  padding:0 13px; border:1px solid var(--web-line); border-radius:3px;
+  color:var(--web-ink); background:transparent; font-size:11px; font-weight:700;
+  transition:transform .16s,border-color .16s,background .16s;
+}
+.web-card-start > span { margin-left:auto; font:11px 'DM Mono',monospace; }
+.web-card-start:hover:not(:disabled) { transform:translateY(-1px); border-color:var(--web-orange); background:var(--web-accent); }
+.web-card-start svg { color:var(--web-orange); }
+.web-card-start:disabled { opacity:.45; cursor:not-allowed; }
+.web-card-unavailable { margin:0; padding:10px 11px; border-left:2px solid var(--web-line); color:var(--web-muted); font-size:9px; line-height:1.5; }
+.web-payment-box { margin-top:5px; padding:14px; border:1px solid var(--web-line); background:var(--web-paper); }
+.web-payment-box-head { display:flex; align-items:center; gap:10px; margin-bottom:13px; padding-bottom:12px; border-bottom:1px solid var(--web-line); }
+.web-secure-mark { width:31px; height:31px; display:grid; place-items:center; flex:none; color:var(--web-orange); background:var(--web-accent); border-radius:50%; }
+.web-payment-box-head > div { display:grid; gap:3px; min-width:0; }
+.web-payment-box-head b { font:14px Georgia,serif; font-weight:400; }
+.web-payment-box-head small { color:var(--web-muted); font:9px 'DM Mono',monospace; }
+.web-secure-label { margin-left:auto; color:var(--web-muted); font:8px 'DM Mono',monospace; letter-spacing:.12em; }
+.web-stripe-form { display:grid; gap:12px; }
+.web-stripe-privacy { display:flex; align-items:center; gap:6px; margin:0; color:var(--web-muted); font-size:9px; line-height:1.4; }
+.web-stripe-privacy svg { flex:none; color:var(--web-orange); }
+.web-payment-status { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:11px; color:var(--web-muted); font-size:10px; line-height:1.5; background:var(--web-accent); }
+.web-payment-status p { flex-basis:100%; margin:0; }
+.web-payment-status .web-text-button { margin-left:auto; }
+.web-payment-error { color:hsl(var(--destructive)); }
+.web-payment-actions { display:flex; justify-content:space-between; gap:12px; padding-top:10px; border-top:1px solid var(--web-line); }
+.web-payment-actions .web-text-button { font-size:9px; }
+.web-payment-actions button:disabled { opacity:.5; }
+.web-payment-box .error-banner { margin:0; padding:10px; font-size:10px; }
+.web-payment-box .web-checkout-button { min-height:45px; }
+.web-payment-box :focus-visible { outline-offset:2px; }
+@media(max-width:700px) {
+  .web-payment-box { padding:12px; }
+  .web-card-start { justify-content:flex-start; }
+  .web-card-start > span { margin-left:auto; }
+}

@@ -16,5 +16,6 @@ export interface WebStore {
   about: string;
   hours: string;
   pickupMinutes: number;
+  cardPaymentsEnabled: boolean;
   items: WebItem[];
 }

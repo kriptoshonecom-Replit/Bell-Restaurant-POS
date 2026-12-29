@@ -101,12 +101,17 @@ export async function requireAccess(order: Order, staff: Staff): Promise<void> {
  * Loads an order the signed-in person may change. A bill that is already
  * part-paid is locked.
  */
-export async function editableOrder(orderId: string, staff: Staff, { allowPartPaid = false } = {}) {
+export async function editableOrder(orderId: string, staff: Staff, { allowPartPaid = false, allowPaidWebOrder = false } = {}) {
   const snapshot = await loadOrder(orderId);
   const { order, dto } = snapshot;
   if (!activeStatuses.includes(order.status)) throw new Refusal("This order is already closed.");
   await requireAccess(order, staff);
-  if (!allowPartPaid && dto.paidCents > 0) throw new Refusal("This bill is part-paid and can no longer be changed.");
+  const fullyPaidWebCardOrder = allowPaidWebOrder &&
+    order.source === "web" &&
+    Boolean(order.webCheckoutId) &&
+    dto.balanceCents === 0 &&
+    snapshot.payments.some((payment) => payment.status === "approved" && payment.provider === "stripe" && payment.tenderType === "card");
+  if (!allowPartPaid && dto.paidCents > 0 && !fullyPaidWebCardOrder) throw new Refusal("This bill is part-paid and can no longer be changed.");
   if (order.pendingIntentId) {
     await releasePending(order);
     return editableOrder(orderId, staff, { allowPartPaid });

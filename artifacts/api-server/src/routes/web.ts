@@ -3,14 +3,34 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type RequestHandler } from "express";
-import { PlaceWebOrderBody, RegisterWebGuestBody, SaveWebSettingsBody, SignInWebGuestBody } from "@workspace/api-zod";
-import { db, posGuests, posOrderItems, posOrders, posProductGroups, posStores } from "@workspace/db";
+import {
+  CancelWebCardCheckoutParams,
+  CancelWebCardCheckoutResponse,
+  ConfirmWebCardCheckoutParams,
+  ConfirmWebCardCheckoutResponse,
+  CreateWebCardCheckoutBody,
+  CreateWebCardCheckoutResponse,
+  GetWebCardCheckoutParams,
+  GetWebCardCheckoutResponse,
+  PlaceWebOrderBody,
+  RegisterWebGuestBody,
+  SaveWebSettingsBody,
+  SignInWebGuestBody,
+} from "@workspace/api-zod";
+import { db, posGuests, posOrderItems, posOrders, posStores } from "@workspace/db";
 import { audit, randomUUID, Refusal, requireStaff, signValue, staffOf } from "../lib/auth";
 import { currentStore } from "../lib/banner";
 import { cleanPhone, cleanProfile, ordersOf, type Guest } from "../lib/guests";
+import {
+  cancelWebCardCheckout,
+  confirmWebCardCheckout,
+  createWebCardCheckout,
+  getWebCardCheckout,
+  webCardPaymentsEnabled,
+  webOrderLineDrafts,
+} from "../lib/web-card-checkouts";
 import { storeMenu } from "../lib/menu";
 import { activeStatuses, loadOrder } from "../lib/orders";
-import { chooseModifiers } from "./pos";
 
 const router: IRouter = Router();
 const hashWith = promisify(scrypt) as (password: string, salt: string, length: number) => Promise<Buffer>;
@@ -75,7 +95,7 @@ router.get("/web/store", async (_req, res): Promise<void> => {
   const store = await currentStore();
   const settings = settingsOf(store);
   if (!settings.published) {
-    res.json({ ...settings, name: store.name, address: "", phone: "", headline: "", about: "", hours: "", items: [] });
+    res.json({ ...settings, cardPaymentsEnabled: false, name: store.name, address: "", phone: "", headline: "", about: "", hours: "", items: [] });
     return;
   }
   const setup = await storeMenu();
@@ -83,6 +103,7 @@ router.get("/web/store", async (_req, res): Promise<void> => {
   const categories = new Map(setup.categories.filter((category) => menus.has(category.menuId)).map((category) => [category.id, category.name]));
   res.json({
     ...settings,
+    cardPaymentsEnabled: webCardPaymentsEnabled(),
     name: store.name,
     address: store.address,
     phone: store.phone,
@@ -97,8 +118,9 @@ const tokenFor = (guest: Guest) => {
   return `${payload}.${signValue(`web:${payload}`)}`;
 };
 
-async function signedInGuest(req: Request): Promise<Guest> {
-  const store = await published();
+async function signedInGuest(req: Request, requirePublished = true): Promise<Guest> {
+  const store = await currentStore();
+  if (requirePublished && !store.web.published) throw new Refusal("Online ordering is not open.", 404);
   const [id, expires, signature] = (req.headers.authorization?.replace(/^Bearer /, "") ?? "").split(".");
   const expected = Buffer.from(signValue(`web:${id}.${expires}`));
   const given = Buffer.from(signature ?? "");
@@ -149,7 +171,7 @@ router.get("/web/me", async (req, res): Promise<void> => {
     name: guest.name, phone: guest.phone, email: guest.email, birthDate: guest.birthDate,
     orders: orders.slice(0, 10).map(({ order, summary, totalCents }) => ({
       number: numberOf(order.id), at: order.openedAt.toISOString(), summary, totalCents,
-      status: order.status === "open" ? "Received" : order.status === "sent" ? "Being prepared" : "Complete",
+      status: order.status === "payment_pending" ? "Payment pending" : order.status === "open" ? "Received" : order.status === "sent" ? "Being prepared" : "Complete",
     })),
   });
 });
@@ -157,33 +179,46 @@ router.get("/web/me", async (req, res): Promise<void> => {
 router.post("/web/orders", async (req, res): Promise<void> => {
   const guest = await signedInGuest(req);
   const body = valid(PlaceWebOrderBody.safeParse(req.body));
-  const setup = await storeMenu();
-  const groups = await db.select().from(posProductGroups);
-  const activeMenus = new Set(setup.menus.filter((menu) => menu.active).map((menu) => menu.id));
-  const onSale = new Set(setup.categories.filter((category) => activeMenus.has(category.menuId)).map((category) => category.id));
   const orderId = `order-${randomUUID()}`;
-  const lines = body.items.map((line) => {
-    const item = setup.items.find((entry) => entry.id === line.menuItemId && entry.available && onSale.has(entry.categoryId!));
-    if (!item) throw new Refusal("Something in your order is no longer available. Reload the page.");
-    const selections = chooseModifiers(item.modifierGroups, line.modifierOptionIds, false);
-    return {
-      id: `line-${randomUUID()}`, orderId, menuItemId: item.id, name: item.name, station: item.station,
-      taxRateBps: groups.find((group) => group.id === item.groupId)?.taxRateBps ?? null,
-      seatNumber: 1, quantity: line.quantity, unitPriceCents: item.priceCents,
-      modifierPriceCents: selections.reduce((sum, selection) => sum + selection.priceCents, 0),
-      modifierSelections: selections, notes: line.notes?.trim() ?? "",
-    };
-  });
+  const drafts = await webOrderLineDrafts(body.items);
   // The order waits unsent in Quick Orders until a server checks it and sends it.
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${guest.id}))`);
-    const waiting = await tx.select().from(posOrders).where(and(eq(posOrders.guestId, guest.id), eq(posOrders.source, "web"), inArray(posOrders.status, activeStatuses)));
+    const waiting = await tx.select().from(posOrders).where(and(eq(posOrders.guestId, guest.id), eq(posOrders.source, "web"), inArray(posOrders.status, [...activeStatuses, "payment_pending"])));
     if (waiting.length >= 3) throw new Refusal("You already have three orders waiting. Please call the store.");
     await tx.insert(posOrders).values({ id: orderId, mode: "takeaway", label: `Takeaway · ${guest.name}`, guestCount: 1, source: "web", guestId: guest.id, guestName: guest.name });
-    await tx.insert(posOrderItems).values(lines);
+    await tx.insert(posOrderItems).values(drafts.map((line) => ({ ...line, id: `line-${randomUUID()}`, orderId })));
   });
   const { dto } = await loadOrder(orderId);
   res.json({ number: numberOf(orderId), totalCents: dto.totalCents, pickupMinutes: settingsOf(await currentStore()).pickupMinutes });
+});
+
+router.post("/web/card-checkouts", async (req, res): Promise<void> => {
+  const guest = await signedInGuest(req, false);
+  const body = valid(CreateWebCardCheckoutBody.safeParse(req.body));
+  const result = await createWebCardCheckout(guest, body);
+  res.json(CreateWebCardCheckoutResponse.parse(result));
+});
+
+router.get("/web/card-checkouts/:orderId", async (req, res): Promise<void> => {
+  const guest = await signedInGuest(req, false);
+  const params = valid(GetWebCardCheckoutParams.safeParse(req.params));
+  const result = await getWebCardCheckout(guest, params.orderId);
+  res.json(GetWebCardCheckoutResponse.parse(result));
+});
+
+router.post("/web/card-checkouts/:orderId/confirm", async (req, res): Promise<void> => {
+  const guest = await signedInGuest(req, false);
+  const params = valid(ConfirmWebCardCheckoutParams.safeParse(req.params));
+  const result = await confirmWebCardCheckout(guest, params.orderId);
+  res.json(ConfirmWebCardCheckoutResponse.parse(result));
+});
+
+router.post("/web/card-checkouts/:orderId/cancel", async (req, res): Promise<void> => {
+  const guest = await signedInGuest(req, false);
+  const params = valid(CancelWebCardCheckoutParams.safeParse(req.params));
+  const result = await cancelWebCardCheckout(guest, params.orderId);
+  res.json(CancelWebCardCheckoutResponse.parse(result));
 });
 
 export default router;

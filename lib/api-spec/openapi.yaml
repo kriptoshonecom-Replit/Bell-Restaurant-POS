@@ -1839,6 +1839,105 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /web/card-checkouts:
+    post:
+      operationId: createWebCardCheckout
+      tags: [pos]
+      summary: createWebCardCheckout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebCardCheckoutInput" }
+      responses:
+        "200":
+          description: Card checkout created or resumed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebCardCheckout" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/card-checkouts/{orderId}:
+    get:
+      operationId: getWebCardCheckout
+      tags: [pos]
+      summary: getWebCardCheckout
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Card checkout status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebCardCheckout" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/card-checkouts/{orderId}/confirm:
+    post:
+      operationId: confirmWebCardCheckout
+      tags: [pos]
+      summary: confirmWebCardCheckout
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Payment result verified by Stripe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebCardPaymentResult" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+  /web/card-checkouts/{orderId}/cancel:
+    post:
+      operationId: cancelWebCardCheckout
+      tags: [pos]
+      summary: cancelWebCardCheckout
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Checkout canceled or payment confirmed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WebCardPaymentResult" }
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "409":
+          description: Not possible
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
 components:
   schemas:
     Guest:
@@ -1966,8 +2065,9 @@ components:
         about: { type: string }
         hours: { type: string }
         pickupMinutes: { type: integer }
+        cardPaymentsEnabled: { type: boolean }
         items: { type: array, items: { $ref: "#/components/schemas/WebItem" } }
-      required: [published, name, address, phone, headline, about, hours, pickupMinutes, items]
+      required: [published, name, address, phone, headline, about, hours, pickupMinutes, cardPaymentsEnabled, items]
     WebRegistration:
       type: object
       properties:
@@ -2026,6 +2126,31 @@ components:
         totalCents: { type: integer }
         pickupMinutes: { type: integer }
       required: [number, totalCents, pickupMinutes]
+    WebCardCheckoutInput:
+      type: object
+      properties:
+        checkoutId: { type: string, format: uuid }
+        items: { type: array, minItems: 1, maxItems: 30, items: { $ref: "#/components/schemas/WebOrderLine" } }
+      required: [checkoutId, items]
+    WebCardCheckout:
+      type: object
+      properties:
+        orderId: { type: string }
+        number: { type: string }
+        totalCents: { type: integer }
+        pickupMinutes: { type: integer }
+        currency: { type: string }
+        publishableKey: { type: string }
+        clientSecret: { type: ["string", "null"] }
+        status: { type: string, enum: [ready, processing, paid, canceled] }
+      required: [orderId, number, totalCents, pickupMinutes, currency, publishableKey, clientSecret, status]
+    WebCardPaymentResult:
+      type: object
+      properties:
+        status: { type: string, enum: [paid, processing, requires_payment_method, canceled] }
+        order: { $ref: "#/components/schemas/WebOrderPlaced" }
+        message: { type: string }
+      required: [status, message]
     Saved:
       type: object
       properties:
