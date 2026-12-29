@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type ProviderSettingsStripeWebhookSecret = typeof ProviderSettingsStripeWebhookSecret[keyof typeof ProviderSettingsStripeWebhookSecret];
+export type SecretStatusState = typeof SecretStatusState[keyof typeof SecretStatusState];
 
 
-export const ProviderSettingsStripeWebhookSecret = {
+export const SecretStatusState = {
   missing: 'missing',
   ready: 'ready',
   invalid: 'invalid',

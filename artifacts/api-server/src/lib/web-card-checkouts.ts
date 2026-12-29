@@ -14,7 +14,7 @@ import { randomUUID, Refusal } from "./auth";
 import { chooseModifiers } from "./modifiers";
 import { loadOrder, storeTaxBps } from "./orders";
 import { failure, testStripe } from "./stripe";
-import { stripePublishableKey } from "./providers";
+import { providerSecret, stripePublishableKey } from "./providers";
 import { storeMenu } from "./menu";
 import type { Guest } from "./guests";
 import { validateWebPaymentMethod } from "./web-saved-cards";
@@ -43,7 +43,7 @@ const paymentPendingStatus = "payment_pending";
 const currency = (process.env.STRIPE_CURRENCY ?? "usd").toLowerCase();
 
 async function stripeConfig() {
-  const stripe = testStripe();
+  const stripe = await testStripe();
   const publishableKey = await stripePublishableKey();
   if (!stripe || !publishableKey.startsWith("pk_test_")) {
     throw new Refusal("Online card payment is not configured for test mode.", 409);
@@ -56,7 +56,7 @@ async function stripeConfig() {
 
 export async function webCardPaymentsEnabled(): Promise<boolean> {
   return Boolean(
-    testStripe() &&
+    (await testStripe()) &&
       (await stripePublishableKey()).startsWith("pk_test_") &&
       /^[a-z]{3}$/.test(currency),
   );
@@ -153,9 +153,9 @@ async function paidPayment(orderId: string) {
  * the same finalization and idempotency checks.
  */
 export async function handleWebCardStripeWebhook(rawBody: Buffer, signature?: string): Promise<void> {
-  const stripe = testStripe();
-  const signingSecret = process.env.STRIPE_WEBHOOK_SECRET ?? "";
-  if (!stripe || !signingSecret.startsWith("whsec_")) {
+  const stripe = await testStripe();
+  const signingSecret = await providerSecret("stripeWebhookSecret");
+  if (!stripe || !signingSecret) {
     throw new Refusal("Stripe test webhook is not configured.", 503);
   }
   if (!signature) throw new Refusal("Stripe signature is required.", 400);

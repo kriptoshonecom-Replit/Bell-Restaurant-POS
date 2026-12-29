@@ -6,12 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ProviderSettingsStripePublishableKeySource } from './providerSettingsStripePublishableKeySource';
-import type { ProviderSettingsStripeSecretKey } from './providerSettingsStripeSecretKey';
-import type { ProviderSettingsStripeWebhookSecret } from './providerSettingsStripeWebhookSecret';
+import type { SecretStatus } from './secretStatus';
 
 export type ProviderSettingsStripe = {
-  secretKey: ProviderSettingsStripeSecretKey;
-  webhookSecret: ProviderSettingsStripeWebhookSecret;
+  secretKey: SecretStatus;
+  webhookSecret: SecretStatus;
   publishableKey: string;
   publishableKeySource: ProviderSettingsStripePublishableKeySource;
 };

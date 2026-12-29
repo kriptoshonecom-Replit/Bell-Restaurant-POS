@@ -17,7 +17,7 @@ type SavedCard = {
 };
 
 async function stripeConfig() {
-  const stripe = testStripe();
+  const stripe = await testStripe();
   const key = await stripePublishableKey();
   if (!stripe || !key.startsWith("pk_test_")) {
     throw new Refusal("Saved cards are only available in Stripe test mode.", 409);
@@ -26,7 +26,7 @@ async function stripeConfig() {
 }
 
 export async function webSavedCardsEnabled(): Promise<boolean> {
-  return Boolean(testStripe() && (await stripePublishableKey()).startsWith("pk_test_"));
+  return Boolean(await testStripe() && (await stripePublishableKey()).startsWith("pk_test_"));
 }
 
 function customerIdOf(

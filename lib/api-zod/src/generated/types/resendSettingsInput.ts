@@ -11,4 +11,7 @@ export interface ResendSettingsInput {
   fromEmail: string;
   /** @maxLength 60 */
   fromName: string;
+  /** @maxLength 255 */
+  apiKey?: string;
+  removeApiKey?: boolean;
 }

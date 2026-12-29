@@ -1486,23 +1486,28 @@ export interface StaffPinInput {
   pin: string;
 }
 
-export type ProviderSettingsStripeSecretKey = typeof ProviderSettingsStripeSecretKey[keyof typeof ProviderSettingsStripeSecretKey];
+export type SecretStatusState = typeof SecretStatusState[keyof typeof SecretStatusState];
 
 
-export const ProviderSettingsStripeSecretKey = {
+export const SecretStatusState = {
   missing: 'missing',
   ready: 'ready',
   invalid: 'invalid',
 } as const;
 
-export type ProviderSettingsStripeWebhookSecret = typeof ProviderSettingsStripeWebhookSecret[keyof typeof ProviderSettingsStripeWebhookSecret];
+export type SecretStatusSource = typeof SecretStatusSource[keyof typeof SecretStatusSource];
 
 
-export const ProviderSettingsStripeWebhookSecret = {
-  missing: 'missing',
-  ready: 'ready',
-  invalid: 'invalid',
+export const SecretStatusSource = {
+  saved: 'saved',
+  environment: 'environment',
+  none: 'none',
 } as const;
+
+export interface SecretStatus {
+  state: SecretStatusState;
+  source: SecretStatusSource;
+}
 
 export type ProviderSettingsStripePublishableKeySource = typeof ProviderSettingsStripePublishableKeySource[keyof typeof ProviderSettingsStripePublishableKeySource];
 
@@ -1514,23 +1519,14 @@ export const ProviderSettingsStripePublishableKeySource = {
 } as const;
 
 export type ProviderSettingsStripe = {
-  secretKey: ProviderSettingsStripeSecretKey;
-  webhookSecret: ProviderSettingsStripeWebhookSecret;
+  secretKey: SecretStatus;
+  webhookSecret: SecretStatus;
   publishableKey: string;
   publishableKeySource: ProviderSettingsStripePublishableKeySource;
 };
 
-export type ProviderSettingsResendApiKey = typeof ProviderSettingsResendApiKey[keyof typeof ProviderSettingsResendApiKey];
-
-
-export const ProviderSettingsResendApiKey = {
-  missing: 'missing',
-  ready: 'ready',
-  invalid: 'invalid',
-} as const;
-
 export type ProviderSettingsResend = {
-  apiKey: ProviderSettingsResendApiKey;
+  apiKey: SecretStatus;
   fromEmail: string;
   fromName: string;
 };
@@ -1543,6 +1539,12 @@ export interface ProviderSettings {
 export interface StripeSettingsInput {
   /** @maxLength 255 */
   publishableKey: string;
+  /** @maxLength 255 */
+  secretKey?: string;
+  /** @maxLength 255 */
+  webhookSecret?: string;
+  removeSecretKey?: boolean;
+  removeWebhookSecret?: boolean;
 }
 
 export interface ResendSettingsInput {
@@ -1550,6 +1552,9 @@ export interface ResendSettingsInput {
   fromEmail: string;
   /** @maxLength 60 */
   fromName: string;
+  /** @maxLength 255 */
+  apiKey?: string;
+  removeApiKey?: boolean;
 }
 
 export interface TestEmailInput {

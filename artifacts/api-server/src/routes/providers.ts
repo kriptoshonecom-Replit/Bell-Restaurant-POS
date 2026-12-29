@@ -2,7 +2,7 @@
 import { Router, type IRouter, type RequestHandler } from "express";
 import { SaveResendSettingsBody, SaveStripeSettingsBody, SendTestEmailBody } from "@workspace/api-zod";
 import { audit, isAdmin, Refusal, requireStaff, staffOf } from "../lib/auth";
-import { providerStatus, saveProviderSettings, sendTestEmail } from "../lib/providers";
+import { providerStatus, saveProviderSettings, secretUpdate, sendTestEmail } from "../lib/providers";
 import { failure, testStripe } from "../lib/stripe";
 
 const router: IRouter = Router();
@@ -34,10 +34,15 @@ router.get("/admin/providers", async (_req, res): Promise<void> => {
 });
 
 router.put("/admin/providers/stripe", async (req, res): Promise<void> => {
-  const key = valid(SaveStripeSettingsBody.safeParse(req.body)).publishableKey.trim();
+  const body = valid(SaveStripeSettingsBody.safeParse(req.body));
+  const key = body.publishableKey.trim();
   // Refusing anything else also stops a secret key being stored here by mistake.
   if (key && !/^pk_test_[A-Za-z0-9]+$/.test(key)) throw new Refusal("Enter a test publishable key. It starts with pk_test_.", 400);
-  await saveProviderSettings({ stripePublishableKey: key });
+  await saveProviderSettings({
+    stripePublishableKey: key,
+    ...secretUpdate("stripeSecretKey", body.secretKey, body.removeSecretKey, "Enter a test secret key. It starts with sk_test_ or rk_test_."),
+    ...secretUpdate("stripeWebhookSecret", body.webhookSecret, body.removeWebhookSecret, "Enter the webhook signing secret. It starts with whsec_."),
+  });
   await audit(res.locals.actor, "stripe-settings", "default");
   res.json({ message: "Stripe settings saved." });
 });
@@ -48,14 +53,18 @@ router.put("/admin/providers/resend", async (req, res): Promise<void> => {
   const fromName = body.fromName.trim();
   if (fromEmail && !email.test(fromEmail)) throw new Refusal("Enter a valid sender email address.", 400);
   if (/[<>"\r\n]/.test(fromName)) throw new Refusal("The sender name cannot contain quotes or angle brackets.", 400);
-  await saveProviderSettings({ resendFromEmail: fromEmail, resendFromName: fromName });
+  await saveProviderSettings({
+    resendFromEmail: fromEmail,
+    resendFromName: fromName,
+    ...secretUpdate("resendApiKey", body.apiKey, body.removeApiKey, "Enter a Resend API key. It starts with re_."),
+  });
   await audit(res.locals.actor, "resend-settings", "default");
   res.json({ message: "Email settings saved." });
 });
 
 router.post("/admin/providers/stripe/test", async (_req, res): Promise<void> => {
-  const stripe = testStripe();
-  if (!stripe) throw new Refusal("Add a test STRIPE_SECRET_KEY secret first.");
+  const stripe = await testStripe();
+  if (!stripe) throw new Refusal("Save a test secret key first.");
   try {
     await stripe.balance.retrieve();
   } catch (error) {

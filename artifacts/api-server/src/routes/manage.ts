@@ -271,7 +271,7 @@ router.post("/admin/payments/:paymentId/refund", async (req, res): Promise<void>
   await requireManagerRole(staffOf(res).id);
   const paymentId = String(req.params.paymentId);
   const settlement = await lastSettlement();
-  const stripe = testStripe();
+  const stripe = await testStripe();
   const reserved = await db.transaction(async (tx) => {
     const [payment] = await tx.select().from(posPayments).where(eq(posPayments.id, paymentId)).for("update");
     if (!payment) throw new Refusal("Payment not found.", 404);
@@ -420,7 +420,7 @@ router.post("/admin/devices/:deviceId/test", async (req, res): Promise<void> => 
   if (!device) throw new Refusal("Device not found.", 404);
   let result = "Virtual test only. No physical device was contacted.";
   if (device.kind === "pin_pad") {
-    const stripe = testStripe();
+    const stripe = await testStripe();
     try {
       if (!stripe) result = "Stripe sandbox key not added.";
       else {

@@ -3416,21 +3416,27 @@ components:
       properties:
         pin: { type: string, pattern: "^[0-9]{4,8}$" }
       required: [pin]
+    SecretStatus:
+      type: object
+      properties:
+        state: { type: string, enum: [missing, ready, invalid] }
+        source: { type: string, enum: [saved, environment, none] }
+      required: [state, source]
     ProviderSettings:
       type: object
       properties:
         stripe:
           type: object
           properties:
-            secretKey: { type: string, enum: [missing, ready, invalid] }
-            webhookSecret: { type: string, enum: [missing, ready, invalid] }
+            secretKey: { $ref: "#/components/schemas/SecretStatus" }
+            webhookSecret: { $ref: "#/components/schemas/SecretStatus" }
             publishableKey: { type: string }
             publishableKeySource: { type: string, enum: [saved, environment, none] }
           required: [secretKey, webhookSecret, publishableKey, publishableKeySource]
         resend:
           type: object
           properties:
-            apiKey: { type: string, enum: [missing, ready, invalid] }
+            apiKey: { $ref: "#/components/schemas/SecretStatus" }
             fromEmail: { type: string }
             fromName: { type: string }
           required: [apiKey, fromEmail, fromName]
@@ -3439,12 +3445,18 @@ components:
       type: object
       properties:
         publishableKey: { type: string, maxLength: 255 }
+        secretKey: { type: string, maxLength: 255 }
+        webhookSecret: { type: string, maxLength: 255 }
+        removeSecretKey: { type: boolean }
+        removeWebhookSecret: { type: boolean }
       required: [publishableKey]
     ResendSettingsInput:
       type: object
       properties:
         fromEmail: { type: string, maxLength: 120 }
         fromName: { type: string, maxLength: 60 }
+        apiKey: { type: string, maxLength: 255 }
+        removeApiKey: { type: boolean }
       required: [fromEmail, fromName]
     TestEmailInput:
       type: object

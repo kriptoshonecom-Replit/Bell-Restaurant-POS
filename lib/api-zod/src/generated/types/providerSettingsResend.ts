@@ -5,10 +5,10 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
-import type { ProviderSettingsResendApiKey } from './providerSettingsResendApiKey';
+import type { SecretStatus } from './secretStatus';
 
 export type ProviderSettingsResend = {
-  apiKey: ProviderSettingsResendApiKey;
+  apiKey: SecretStatus;
   fromEmail: string;
   fromName: string;
 };

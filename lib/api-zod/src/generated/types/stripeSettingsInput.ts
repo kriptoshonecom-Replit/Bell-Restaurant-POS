@@ -9,4 +9,10 @@
 export interface StripeSettingsInput {
   /** @maxLength 255 */
   publishableKey: string;
+  /** @maxLength 255 */
+  secretKey?: string;
+  /** @maxLength 255 */
+  webhookSecret?: string;
+  removeSecretKey?: boolean;
+  removeWebhookSecret?: boolean;
 }

@@ -2567,13 +2567,22 @@ export const SaveWebSettingsResponse = zod.object({
  */
 export const GetProviderSettingsResponse = zod.object({
   "stripe": zod.object({
-  "secretKey": zod.enum(['missing', 'ready', 'invalid']),
-  "webhookSecret": zod.enum(['missing', 'ready', 'invalid']),
+  "secretKey": zod.object({
+  "state": zod.enum(['missing', 'ready', 'invalid']),
+  "source": zod.enum(['saved', 'environment', 'none'])
+}),
+  "webhookSecret": zod.object({
+  "state": zod.enum(['missing', 'ready', 'invalid']),
+  "source": zod.enum(['saved', 'environment', 'none'])
+}),
   "publishableKey": zod.string(),
   "publishableKeySource": zod.enum(['saved', 'environment', 'none'])
 }),
   "resend": zod.object({
-  "apiKey": zod.enum(['missing', 'ready', 'invalid']),
+  "apiKey": zod.object({
+  "state": zod.enum(['missing', 'ready', 'invalid']),
+  "source": zod.enum(['saved', 'environment', 'none'])
+}),
   "fromEmail": zod.string(),
   "fromName": zod.string()
 })
@@ -2585,10 +2594,18 @@ export const GetProviderSettingsResponse = zod.object({
  */
 export const saveStripeSettingsBodyPublishableKeyMax = 255;
 
+export const saveStripeSettingsBodySecretKeyMax = 255;
+
+export const saveStripeSettingsBodyWebhookSecretMax = 255;
+
 
 
 export const SaveStripeSettingsBody = zod.object({
-  "publishableKey": zod.string().max(saveStripeSettingsBodyPublishableKeyMax)
+  "publishableKey": zod.string().max(saveStripeSettingsBodyPublishableKeyMax),
+  "secretKey": zod.string().max(saveStripeSettingsBodySecretKeyMax).optional(),
+  "webhookSecret": zod.string().max(saveStripeSettingsBodyWebhookSecretMax).optional(),
+  "removeSecretKey": zod.boolean().optional(),
+  "removeWebhookSecret": zod.boolean().optional()
 })
 
 export const SaveStripeSettingsResponse = zod.object({
@@ -2611,11 +2628,15 @@ export const saveResendSettingsBodyFromEmailMax = 120;
 
 export const saveResendSettingsBodyFromNameMax = 60;
 
+export const saveResendSettingsBodyApiKeyMax = 255;
+
 
 
 export const SaveResendSettingsBody = zod.object({
   "fromEmail": zod.string().max(saveResendSettingsBodyFromEmailMax),
-  "fromName": zod.string().max(saveResendSettingsBodyFromNameMax)
+  "fromName": zod.string().max(saveResendSettingsBodyFromNameMax),
+  "apiKey": zod.string().max(saveResendSettingsBodyApiKeyMax).optional(),
+  "removeApiKey": zod.boolean().optional()
 })
 
 export const SaveResendSettingsResponse = zod.object({

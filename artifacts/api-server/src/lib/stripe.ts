@@ -3,10 +3,12 @@ import { eq } from "drizzle-orm";
 import Stripe from "stripe";
 import { db, posOrders, posPayments } from "@workspace/db";
 import { Refusal } from "./auth";
+import { providerSecret } from "./providers";
 
-export function testStripe(): Stripe | null {
-  const key = process.env.STRIPE_SECRET_KEY ?? "";
-  return /^(sk|rk)_test_/.test(key) ? new Stripe(key) : null;
+export async function testStripe(): Promise<Stripe | null> {
+  // Only returns a test key.
+  const key = await providerSecret("stripeSecretKey");
+  return key ? new Stripe(key) : null;
 }
 
 // Stripe's authentication errors echo part of the key, so they are replaced.
@@ -33,7 +35,7 @@ export async function recordIntent(intent: Stripe.PaymentIntent): Promise<void> 
 
 /** Cancels a card request still waiting on the PIN pad, so the bill can change safely. */
 export async function releasePending(order: typeof posOrders.$inferSelect): Promise<void> {
-  const stripe = testStripe();
+  const stripe = await testStripe();
   if (order.pendingIntentId && stripe) {
     try {
       let intent = await stripe.paymentIntents.retrieve(order.pendingIntentId);
@@ -52,7 +54,7 @@ export const intentOf = (paymentId: string) => paymentId.replace(/^stripe-/, "")
 
 /** Charges a held card payment, with its tip, as one amount. */
 export async function capturePayment(payment: typeof posPayments.$inferSelect, tipCents: number): Promise<void> {
-  const stripe = testStripe();
+  const stripe = await testStripe();
   if (!stripe) throw new Refusal("Stripe test mode is unavailable. The card was not charged.");
   const id = intentOf(payment.id);
   const total = payment.amountCents + tipCents;

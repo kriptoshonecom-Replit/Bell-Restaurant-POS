@@ -80,7 +80,7 @@ async function toDto(intent: Stripe.PaymentIntent) {
 }
 
 router.get("/pos/terminal", requireStaff, async (req, res): Promise<void> => {
-  const stripe = testStripe();
+  const stripe = await testStripe();
   let configured = false;
   let message = "Stripe sandbox key not added yet.";
   if (stripe) {
@@ -99,7 +99,7 @@ router.get("/pos/terminal", requireStaff, async (req, res): Promise<void> => {
 router.post("/pos/orders/:orderId/terminal-payment", requireStaff, async (req, res): Promise<void> => {
   const params = StartTerminalPaymentParams.safeParse(req.params);
   const body = StartTerminalPaymentBody.safeParse(req.body);
-  const stripe = testStripe();
+  const stripe = await testStripe();
   if (!params.success || !body.success) {
     res.status(400).json({ error: "Invalid payment request" });
     return;
@@ -141,7 +141,7 @@ router.post("/pos/orders/:orderId/terminal-payment", requireStaff, async (req, r
 router.post("/pos/terminal-payments/:paymentIntentId/present", requireStaff, async (req, res): Promise<void> => {
   const params = PresentTestCardParams.safeParse(req.params);
   const body = PresentTestCardBody.safeParse(req.body);
-  const stripe = testStripe();
+  const stripe = await testStripe();
   if (!params.success || !body.success || !stripe) {
     res.status(409).json({ error: "The test PIN pad is not available." });
     return;
@@ -168,7 +168,7 @@ router.post("/pos/terminal-payments/:paymentIntentId/present", requireStaff, asy
 
 router.post("/pos/terminal-payments/:paymentIntentId/cancel", requireStaff, async (req, res): Promise<void> => {
   const params = CancelTerminalPaymentParams.safeParse(req.params);
-  const stripe = testStripe();
+  const stripe = await testStripe();
   if (!params.success || !stripe) {
     res.status(409).json({ error: "The test PIN pad is not available." });
     return;

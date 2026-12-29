@@ -250,6 +250,7 @@ button { cursor: pointer; }
 .provider-state { font-size:11px; font-weight:700; color:hsl(var(--muted-foreground)); }
 .provider-state.ready { color:hsl(var(--primary)); }
 .provider-state.invalid { color:hsl(var(--destructive)); }
+.secret-state { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:5px; min-height:26px; }
 .setup-steps { list-style:decimal; padding-left:18px; display:grid; gap:8px; font-size:12px; line-height:1.55; }
 .setup-steps a { color:hsl(var(--primary)); text-decoration:underline; }
 .setup-steps code { overflow-wrap:anywhere; }
