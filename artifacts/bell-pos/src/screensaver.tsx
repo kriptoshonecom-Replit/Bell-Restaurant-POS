@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { version } from '../package.json';
 
 const IDLE_MS = 10_000;
-const SWING_INTERVAL_MS = 40_000;
+const SWING_INTERVAL_MS = 15_000;
 
 const dateText = (now: Date) => now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 const timeText = (now: Date) => now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });

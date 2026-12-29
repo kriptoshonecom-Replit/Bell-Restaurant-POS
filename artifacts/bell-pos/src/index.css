@@ -1134,22 +1134,36 @@ button { cursor: pointer; }
 .screensaver { position:fixed; inset:0; z-index:200; background:#0d0b0a; overflow:hidden; cursor:pointer; }
 .screensaver-lockup { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:clamp(12px,2vw,24px); pointer-events:none; }
 .screensaver-bell { display:block; position:relative; top:auto; left:auto; flex:none; width:clamp(58px,8vw,110px); height:auto; transform-origin:50% 14%; will-change:transform; }
-.screensaver-bell.swinging { animation:screensaver-bell-swivel 5s ease-in-out both; }
+.screensaver-bell.swinging { animation:screensaver-bell-swivel 10s ease-in-out both; }
 .screensaver-wordmark { display:block; flex:none; height:clamp(70px,12vw,118px); aspect-ratio:284 / 227; background:url('/bell-logo.png') no-repeat right center / auto 100%; }
 .screensaver-store-logo { display:block; position:relative; top:auto; left:auto; width:clamp(112px,20vw,210px); max-height:clamp(70px,12vw,118px); height:auto; object-fit:contain; }
 .screensaver-info { position:absolute; left:0; right:0; bottom:18px; display:flex; flex-wrap:wrap; justify-content:center; gap:0 6px; color:#b9b0a6; font-size:12px; }
 .screensaver-info strong { font-weight:700; }
 @keyframes screensaver-bell-swivel {
   0% { transform:rotate(0deg); }
-  10% { transform:rotate(-19deg); }
-  20% { transform:rotate(17deg); }
-  30% { transform:rotate(-14deg); }
-  40% { transform:rotate(10deg); }
-  50% { transform:rotate(-7deg); }
-  60% { transform:rotate(5deg); }
-  70% { transform:rotate(-3deg); }
-  80% { transform:rotate(2deg); }
-  90% { transform:rotate(-1deg); }
+  4% { transform:rotate(-20deg); }
+  8% { transform:rotate(18deg); }
+  12% { transform:rotate(-16deg); }
+  16% { transform:rotate(14deg); }
+  20% { transform:rotate(-12deg); }
+  24% { transform:rotate(10deg); }
+  28% { transform:rotate(-8deg); }
+  32% { transform:rotate(7deg); }
+  36% { transform:rotate(-6deg); }
+  40% { transform:rotate(5deg); }
+  44% { transform:rotate(-4deg); }
+  48% { transform:rotate(3.5deg); }
+  52% { transform:rotate(-3deg); }
+  56% { transform:rotate(2.5deg); }
+  60% { transform:rotate(-2deg); }
+  64% { transform:rotate(1.5deg); }
+  68% { transform:rotate(-1deg); }
+  72% { transform:rotate(.8deg); }
+  76% { transform:rotate(-.6deg); }
+  80% { transform:rotate(.4deg); }
+  84% { transform:rotate(-.3deg); }
+  88% { transform:rotate(.2deg); }
+  92% { transform:rotate(-.1deg); }
   100% { transform:rotate(0deg); }
 }
 @media (prefers-reduced-motion:reduce) { .screensaver-bell.swinging { animation:none; } }
