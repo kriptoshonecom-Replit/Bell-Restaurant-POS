@@ -650,6 +650,19 @@ button { cursor: pointer; }
   .order-mode .order-header-tools { gap:7px; }
 }
 
+@media (min-width:1121px) {
+  .order-mode .order-screen {
+    display:grid;
+    grid-template-columns:minmax(350px,.34fr) minmax(0,.66fr);
+    grid-template-rows:auto minmax(0,1fr);
+    column-gap:clamp(12px,1.5vw,22px);
+  }
+  .order-mode .order-screen-head { grid-column:2; grid-row:1; min-width:0; }
+  .order-mode .order-workspace { display:contents; }
+  .order-mode .ticket-sheet { grid-column:1; grid-row:1 / 3; min-height:0; }
+  .order-mode .menu-station { grid-column:2; grid-row:2; min-height:0; }
+}
+
 /**
  * Using the elevate system.
  * Automatic contrast adjustment.
