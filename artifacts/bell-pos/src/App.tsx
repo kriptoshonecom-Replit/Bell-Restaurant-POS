@@ -167,7 +167,12 @@ function Home() {
   const [category, setCategory] = useKept('menuCategory', '');
   const [menuChoice, setMenuChoice] = useKept('menuChoice', '');
   const [section, setSection] = useKept('section', '');
-  const [notice, setNotice] = useState('');
+  const [notice, setNoticeValue] = useState('');
+  const [noticeVersion, setNoticeVersion] = useState(0);
+  const setNotice = (message: string) => {
+    setNoticeValue(message);
+    if (message) setNoticeVersion((version) => version + 1);
+  };
   const [menuSearch, setMenuSearch] = useState('');
   const [screen, setScreen] = useKept<'floor' | 'order' | 'design' | 'menu' | 'guests'>('screen', 'floor');
   // A tab left on the former online ordering screen goes back to the floor.
@@ -184,7 +189,7 @@ function Home() {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(''), 5_000);
     return () => window.clearTimeout(timer);
-  }, [notice]);
+  }, [notice, noticeVersion]);
   useEffect(() => {
     if (!floorNotice) return;
     const timer = window.setTimeout(() => setFloorNotice(''), 5_000);
@@ -978,7 +983,7 @@ function Home() {
             <div className="order-header-tools"><span className="order-elapsed"><Clock3 size={15} /> {since(currentOrder.openedAt)}</span><button className="order-lock-button" data-testid="button-lock-terminal-order" onClick={lockTerminal}><LockKeyhole size={16} /> Lock</button><button className="theme-toggle order-theme" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-order">{isDark ? <Sun size={18} /> : <Moon size={18} />}</button></div>
           </header>
 
-          {notice && <div key={notice} className="order-notice fly-away" role="status" data-testid="status-notice">{notice}</div>}
+          {notice && <div key={noticeVersion} className="order-notice" role="status" data-testid="status-notice">{notice}</div>}
 
           <div className="order-workspace">
             <aside className="ticket-sheet" data-testid="order-ticket">
