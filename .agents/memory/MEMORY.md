@@ -1,1 +1,2 @@
 - [WEB pickup alerts](web-pickup-alerts.md) — customers see ready-for-pickup status on the open WEB page only; no SMS, email, or push for now.
+- [API integration tests](api-integration-tests.md) — Node's built-in TypeScript loader cannot resolve this workspace's extensionless imports; exercise the API over HTTP.
