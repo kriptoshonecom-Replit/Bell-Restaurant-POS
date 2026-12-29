@@ -403,6 +403,8 @@ export interface MenuCategory {
   /** @nullable */
   parentId: string | null;
   name: string;
+  /** @minimum 0 */
+  sortOrder: number;
 }
 
 export interface ProductGroup {
@@ -478,6 +480,17 @@ export interface CategoryInput {
      * @maxLength 50
      */
   name: string;
+}
+
+export interface CategoryOrderInput {
+  menuId: string;
+  /** @nullable */
+  parentId: string | null;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  categoryIds: string[];
 }
 
 export interface ProductGroupInput {

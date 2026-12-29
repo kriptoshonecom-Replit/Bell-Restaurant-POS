@@ -21,6 +21,7 @@ export * from './brand';
 export * from './brandState';
 export * from './bumpInput';
 export * from './categoryInput';
+export * from './categoryOrderInput';
 export * from './closedCheck';
 export * from './closedCheckMode';
 export * from './closedCheckPayment';

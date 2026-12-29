@@ -12,4 +12,6 @@ export interface MenuCategory {
   /** @nullable */
   parentId: string | null;
   name: string;
+  /** @minimum 0 */
+  sortOrder: number;
 }

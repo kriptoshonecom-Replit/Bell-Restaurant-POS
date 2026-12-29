@@ -26,6 +26,8 @@ export const getPosBootstrapResponseTablesItemXMax = 100;
 export const getPosBootstrapResponseTablesItemYMin = 0;
 export const getPosBootstrapResponseTablesItemYMax = 100;
 
+export const getPosBootstrapResponseCategoriesItemSortOrderMin = 0;
+
 export const getPosBootstrapResponseMenuItemsItemModifierGroupsItemOptionsItemPriceCentsMin = 0;
 
 export const getPosBootstrapResponseFloorsItemNameMin = 1;
@@ -83,7 +85,8 @@ export const GetPosBootstrapResponse = zod.object({
   "id": zod.string(),
   "menuId": zod.string(),
   "parentId": zod.string().nullable(),
-  "name": zod.string()
+  "name": zod.string(),
+  "sortOrder": zod.int().min(getPosBootstrapResponseCategoriesItemSortOrderMin)
 })),
   "menus": zod.array(zod.object({
   "id": zod.string(),
@@ -2097,6 +2100,8 @@ export const SaveFloorPlanResponse = zod.object({
 /**
  * @summary getMenuSetup
  */
+export const getMenuSetupResponseCategoriesItemSortOrderMin = 0;
+
 export const getMenuSetupResponseItemsItemModifierGroupsItemOptionsItemPriceCentsMin = 0;
 
 
@@ -2112,7 +2117,8 @@ export const GetMenuSetupResponse = zod.object({
   "id": zod.string(),
   "menuId": zod.string(),
   "parentId": zod.string().nullable(),
-  "name": zod.string()
+  "name": zod.string(),
+  "sortOrder": zod.int().min(getMenuSetupResponseCategoriesItemSortOrderMin)
 })),
   "groups": zod.array(zod.object({
   "id": zod.string(),
@@ -2218,6 +2224,26 @@ export const CreateCategoryBody = zod.object({
 })
 
 export const CreateCategoryResponse = zod.object({
+  "message": zod.string(),
+  "id": zod.string()
+})
+
+
+/**
+ * @summary reorderMenuCategories
+ */
+export const reorderMenuCategoriesBodyCategoryIdsMin = 1;
+export const reorderMenuCategoriesBodyCategoryIdsMax = 100;
+
+
+
+export const ReorderMenuCategoriesBody = zod.object({
+  "menuId": zod.string(),
+  "parentId": zod.string().nullable(),
+  "categoryIds": zod.array(zod.string()).min(reorderMenuCategoriesBodyCategoryIdsMin).max(reorderMenuCategoriesBodyCategoryIdsMax)
+})
+
+export const ReorderMenuCategoriesResponse = zod.object({
   "message": zod.string(),
   "id": zod.string()
 })

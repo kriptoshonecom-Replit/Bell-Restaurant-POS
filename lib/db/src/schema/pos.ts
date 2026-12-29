@@ -76,6 +76,7 @@ export const posCategories = pgTable("pos_categories", {
   menuId: text("menu_id").notNull(),
   parentId: text("parent_id"),
   name: text("name").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
 });
 
 // What kind of product it is (food, drink...). A null rate means the store's tax rate.

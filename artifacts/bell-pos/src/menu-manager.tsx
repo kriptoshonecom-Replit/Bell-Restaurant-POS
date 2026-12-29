@@ -1,10 +1,10 @@
 // Menu management: menus, categories and sub-categories, product groups and items.
 import { FormEvent, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowLeft, GripVertical, Plus, Search, Trash2 } from 'lucide-react';
 import {
   getGetMenuSetupQueryKey, getGetPosBootstrapQueryKey, useGetMenuSetup,
-  useCreateCategory, useCreateMenu, useCreateMenuItem, useCreateProductGroup,
+  useCreateCategory, useCreateMenu, useCreateMenuItem, useCreateProductGroup, useReorderMenuCategories,
   useDeleteCategory, useDeleteMenu, useDeleteMenuItem, useDeleteProductGroup,
   useSetMenuItemActive, useUpdateCategory, useUpdateMenu, useUpdateMenuItem, useUpdateProductGroup,
 } from '@workspace/api-client-react';
@@ -58,6 +58,7 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
   const o = { request };
   const createMenu = useCreateMenu(o), updateMenu = useUpdateMenu(o), deleteMenu = useDeleteMenu(o);
   const createCategory = useCreateCategory(o), updateCategory = useUpdateCategory(o), deleteCategory = useDeleteCategory(o);
+  const reorderCategories = useReorderMenuCategories(o);
   const createGroup = useCreateProductGroup(o), updateGroup = useUpdateProductGroup(o), deleteGroup = useDeleteProductGroup(o);
   const createItem = useCreateMenuItem(o), updateItem = useUpdateMenuItem(o), deleteItem = useDeleteMenuItem(o), setActive = useSetMenuItemActive(o);
   const [view, setView] = useState<'items' | 'groups'>('items');
@@ -66,6 +67,9 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [clean, setClean] = useState('');
+  const [draggedCategoryId, setDraggedCategoryId] = useState('');
+  const [dropCategoryId, setDropCategoryId] = useState('');
+  const categoryDrag = useRef<{ id: string; parentId: string | null; targetId: string | null; pointerId: number } | null>(null);
 
   // A banner may not have a menu yet.
   const menu = data.menus.find((entry) => entry.id === menuId) ?? data.menus[0] ?? { id: '', name: 'this banner', active: true, shared: false };
@@ -74,7 +78,10 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
   const isShared = (categoryId: string) => data.menus.some((entry) => entry.shared && data.categories.some((c) => c.id === categoryId && c.menuId === entry.id));
   // New and moved items stay within menus this screen may shape.
   const ownData = { ...data, categories: data.categories.filter((entry) => !isShared(entry.id)) };
-  const tops = inMenu.filter((entry) => !entry.parentId);
+  const categoryOrder = (parentId: string | null) => inMenu
+    .filter((entry) => entry.parentId === parentId)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+  const tops = categoryOrder(null);
   const category = inMenu.find((entry) => entry.id === categoryId) ?? null;
   const pathOf = (id: string) => {
     const leaf = data.categories.find((entry) => entry.id === id);
@@ -100,6 +107,70 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
     const name = window.prompt(title, current)?.trim();
     if (name) then(name.slice(0, 50));
   };
+  const persistCategoryOrder = (parentId: string | null, sourceId: string, targetId: string) => {
+    const categoryIds = categoryOrder(parentId).map((entry) => entry.id);
+    const from = categoryIds.indexOf(sourceId);
+    const to = categoryIds.indexOf(targetId);
+    if (from < 0 || to < 0 || from === to || !menu.id) return;
+    const [moving] = categoryIds.splice(from, 1);
+    categoryIds.splice(to, 0, moving);
+    reorderCategories.mutate({ data: { menuId: menu.id, parentId, categoryIds } }, handlers());
+  };
+  const beginCategoryDrag = (entry: MenuSetup['categories'][number], event: React.PointerEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    categoryDrag.current = { id: entry.id, parentId: entry.parentId, targetId: entry.id, pointerId: event.pointerId };
+    setDraggedCategoryId(entry.id);
+    setDropCategoryId(entry.id);
+  };
+  const moveCategoryDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = categoryDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-menu-category-id]');
+    if (!hit || hit.dataset.menuCategoryParent !== (drag.parentId ?? '')) {
+      drag.targetId = null;
+      setDropCategoryId('');
+      return;
+    }
+    drag.targetId = hit.dataset.menuCategoryId ?? drag.id;
+    setDropCategoryId(drag.targetId);
+  };
+  const endCategoryDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = categoryDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    categoryDrag.current = null;
+    setDraggedCategoryId('');
+    setDropCategoryId('');
+    if (drag.targetId) persistCategoryOrder(drag.parentId, drag.id, drag.targetId);
+  };
+  const categoryRow = (entry: MenuSetup['categories'][number]) => <div
+    key={entry.id}
+    className={`menu-admin-category-row ${entry.parentId ? 'sub' : ''} ${draggedCategoryId === entry.id ? 'dragging' : ''} ${dropCategoryId === entry.id && draggedCategoryId !== entry.id ? 'drop-target' : ''}`}
+    data-menu-category-id={entry.id}
+    data-menu-category-parent={entry.parentId ?? ''}
+  >
+    <button type="button" className={`menu-admin-category ${entry.id === category?.id ? 'active' : ''}`} onClick={() => { setCategoryId(entry.id); setSearch(''); }}>{entry.name}</button>
+    {!shared && <button
+      type="button"
+      className="menu-admin-reorder-handle"
+      aria-label={`Reorder ${entry.name}`}
+      aria-keyshortcuts="ArrowUp ArrowDown"
+      data-testid={`reorder-category-${entry.id}`}
+      title="Drag to reorder; use arrow keys to move"
+      onPointerDown={(event) => beginCategoryDrag(entry, event)}
+      onPointerMove={moveCategoryDrag}
+      onPointerUp={endCategoryDrag}
+      onPointerCancel={() => { categoryDrag.current = null; setDraggedCategoryId(''); setDropCategoryId(''); }}
+      onKeyDown={(event) => {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        const siblings = categoryOrder(entry.parentId).map((item) => item.id);
+        const index = siblings.indexOf(entry.id);
+        const target = siblings[index + (event.key === 'ArrowUp' ? -1 : 1)];
+        if (target) persistCategoryOrder(entry.parentId, entry.id, target);
+      }}
+    ><GripVertical size={16} /></button>}
+  </div>;
 
   return <>
     <div className="design-row">
@@ -110,8 +181,12 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
 
     <div className="design-row menu-admin-toolbar" role="toolbar" aria-label="Menu actions">
       {view === 'items' && <>
-        {data.menus.map((entry) => <button type="button" key={entry.id} className="button" aria-pressed={entry.id === menu.id} onClick={() => { setMenuId(entry.id); setCategoryId(''); setSearch(''); }}>{entry.name}{entry.shared && ' · banner'}{!entry.active && ' (off)'}</button>)}
-        <button type="button" className="button" data-testid="button-add-menu" onClick={() => ask('Name of the new menu', '', (name) => createMenu.mutate({ data: { name, active: true } }, handlers((result) => { setMenuId(result.id); setCategoryId(''); })))}><Plus size={15} /> Menu</button>
+        <label className="menu-admin-menu-picker">
+          <span className="sr-only">Select menu</span>
+          <select className="field-select" aria-label="Select menu" data-testid="select-menu" value={menu.id} disabled={!data.menus.length} onChange={(event) => { setMenuId(event.target.value); setCategoryId(''); setSearch(''); }}>
+            {data.menus.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}{entry.shared ? ' · banner' : ''}{!entry.active ? ' (off)' : ''}</option>)}
+          </select>
+        </label>
       </>}
       <button type="button" className="button" aria-pressed={view === 'items'} onClick={() => setView('items')}>Menus &amp; items</button>
       <button type="button" className="button" aria-pressed={view === 'groups'} data-testid="button-product-groups" onClick={() => { if (discardOk()) { setDraft(null); setView('groups'); } }}>Product groups &amp; tax</button>
@@ -120,6 +195,7 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
         <button type="button" className="button" onClick={() => updateMenu.mutate({ id: menu.id, data: { name: menu.name, active: !menu.active } }, handlers())}>{menu.active ? 'Turn menu off' : 'Turn menu on'}</button>
         <button type="button" className="button" aria-label="Remove menu" onClick={() => { if (window.confirm(`Remove ${menu.name}?`)) deleteMenu.mutate({ id: menu.id }, handlers()); }}><Trash2 size={15} /></button>
       </>}
+      {view === 'items' && <button type="button" className="button menu-admin-add-menu" data-testid="button-add-menu" onClick={() => ask('Name of the new menu', '', (name) => createMenu.mutate({ data: { name, active: true } }, handlers((result) => { setMenuId(result.id); setCategoryId(''); })))}><Plus size={15} /> Menu</button>}
     </div>
 
     {view === 'groups' ? <section className="menu-admin-panel menu-admin-groups" aria-label="Product groups">
@@ -131,7 +207,7 @@ function MenuEditor({ data, request, message, setMessage, handlers, onBack }: {
       <div className="menu-admin-body">
         <nav className="menu-admin-panel" aria-label="Categories">
           <button type="button" className={`menu-admin-category ${!category ? 'active' : ''}`} onClick={() => setCategoryId('')}>All in {menu.name}</button>
-          {tops.map((top) => [top, ...inMenu.filter((entry) => entry.parentId === top.id)].map((entry) => <button type="button" key={entry.id} className={`menu-admin-category ${entry.parentId ? 'sub' : ''} ${entry.id === category?.id ? 'active' : ''}`} onClick={() => { setCategoryId(entry.id); setSearch(''); }}>{entry.name}</button>))}
+          {tops.flatMap((top) => [top, ...categoryOrder(top.id)].map(categoryRow))}
           {shared && <p>Shared by the banner. {data.editable ? 'You can change price and availability.' : 'Changes are made in the back office.'}</p>}
           {menu.id && !shared && <><button type="button" className="button" data-testid="button-add-category" onClick={() => ask('Name of the new category', '', (name) => createCategory.mutate({ data: { menuId: menu.id, parentId: null, name } }, handlers((result) => setCategoryId(result.id))))}><Plus size={15} /> Category</button></>}
           {category && !shared && <>

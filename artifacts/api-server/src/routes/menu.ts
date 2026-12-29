@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { Router, type IRouter, type Response } from "express";
 import {
   CreateCategoryBody, CreateMenuBody, CreateMenuItemBody, CreateProductGroupBody,
-  SetMenuItemActiveBody, UpdateCategoryBody, UpdateMenuBody, UpdateMenuItemBody, UpdateProductGroupBody,
+  ReorderMenuCategoriesBody, SetMenuItemActiveBody, UpdateCategoryBody, UpdateMenuBody, UpdateMenuItemBody, UpdateProductGroupBody,
 } from "@workspace/api-zod";
 import { db, posCategories, posMenuItems, posMenus, posProductGroups, posStores, type PosMenuModifierGroup } from "@workspace/db";
 import { audit, isAdmin, randomUUID, Refusal, requireManagerTools, requireStaff, staffOf } from "../lib/auth";
@@ -105,8 +105,35 @@ router.post("/admin/menu-setup/categories", async (req, res): Promise<void> => {
   if (body.parentId && !categories.some((entry) => entry.id === body.parentId && entry.menuId === body.menuId && !entry.parentId)) throw new Refusal("Sub-categories go one level deep.", 400);
   const id = `category-${randomUUID()}`;
   const name = named(body.name, categories.filter((entry) => entry.menuId === body.menuId && entry.parentId === body.parentId), null);
-  await db.insert(posCategories).values({ id, menuId: body.menuId, parentId: body.parentId, name });
+  const sortOrder = categories
+    .filter((entry) => entry.menuId === body.menuId && entry.parentId === body.parentId)
+    .reduce((highest, entry) => Math.max(highest, entry.sortOrder), -1) + 1;
+  await db.insert(posCategories).values({ id, menuId: body.menuId, parentId: body.parentId, name, sortOrder });
   res.json({ message: `${name} added.`, id });
+});
+router.post("/admin/menu-setup/categories/reorder", async (req, res): Promise<void> => {
+  const body = valid(ReorderMenuCategoriesBody.safeParse(req.body));
+  const setup = await scoped(res);
+  found(setup.menus.find((entry) => entry.id === body.menuId));
+  ownMenu(setup, res, body.menuId);
+  if (body.parentId && !setup.categories.some((entry) => entry.id === body.parentId && entry.menuId === body.menuId && !entry.parentId)) {
+    throw new Refusal("Sub-categories must belong to a top-level category.", 400);
+  }
+  const siblings = setup.categories
+    .filter((entry) => entry.menuId === body.menuId && entry.parentId === body.parentId)
+    .map((entry) => entry.id);
+  if (new Set(body.categoryIds).size !== body.categoryIds.length ||
+      body.categoryIds.length !== siblings.length ||
+      body.categoryIds.some((id) => !siblings.includes(id))) {
+    throw new Refusal("Reload the menu and try reordering these categories again.", 400);
+  }
+  await db.transaction(async (tx) => {
+    for (const [sortOrder, id] of body.categoryIds.entries()) {
+      await tx.update(posCategories).set({ sortOrder }).where(eq(posCategories.id, id));
+    }
+  });
+  await audit(actorOf(res), "menu-category-reorder", body.menuId, `${body.parentId ?? "top-level"}: ${body.categoryIds.join(",")}`);
+  res.json({ message: "Category order saved.", id: body.menuId });
 });
 router.post("/admin/menu-setup/categories/:id", async (req, res): Promise<void> => {
   const body = valid(UpdateCategoryBody.safeParse(req.body));

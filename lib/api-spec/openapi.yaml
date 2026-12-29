@@ -1597,6 +1597,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Saved" }
+  /admin/menu-setup/categories/reorder:
+    post:
+      operationId: reorderMenuCategories
+      tags: [pos]
+      summary: reorderMenuCategories
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoryOrderInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saved" }
   /admin/menu-setup/categories/{id}:
     post:
       operationId: updateCategory
@@ -2803,7 +2819,8 @@ components:
         menuId: { type: string }
         parentId: { type: [string, "null"] }
         name: { type: string }
-      required: [id, menuId, parentId, name]
+        sortOrder: { type: integer, minimum: 0 }
+      required: [id, menuId, parentId, name, sortOrder]
     ProductGroup:
       type: object
       properties:
@@ -2833,6 +2850,17 @@ components:
         parentId: { type: [string, "null"] }
         name: { type: string, minLength: 1, maxLength: 50 }
       required: [menuId, parentId, name]
+    CategoryOrderInput:
+      type: object
+      properties:
+        menuId: { type: string }
+        parentId: { type: [string, "null"] }
+        categoryIds:
+          type: array
+          items: { type: string }
+          minItems: 1
+          maxItems: 100
+      required: [menuId, parentId, categoryIds]
     ProductGroupInput:
       type: object
       properties:

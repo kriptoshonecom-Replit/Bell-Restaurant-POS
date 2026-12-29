@@ -47,7 +47,8 @@ export async function ensureMenu() {
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('bell-menu'))`);
     const menus = await tx.select().from(posMenus).orderBy(asc(posMenus.sortOrder), asc(posMenus.name));
-    const categories = await tx.select().from(posCategories).orderBy(asc(posCategories.name));
+    const categories = await tx.select().from(posCategories)
+      .orderBy(asc(posCategories.menuId), asc(posCategories.parentId), asc(posCategories.sortOrder), asc(posCategories.name));
     const groups = await tx.select().from(posProductGroups).orderBy(asc(posProductGroups.name));
     const items = await tx.select().from(posMenuItems).orderBy(asc(posMenuItems.category), asc(posMenuItems.name));
     if (!menus.length) menus.push(...await tx.insert(posMenus).values({ id: `menu-${randomUUID()}`, name: "Main menu" }).returning());

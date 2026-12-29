@@ -37,6 +37,7 @@ import type {
   BrandState,
   BumpInput,
   CategoryInput,
+  CategoryOrderInput,
   ClosedCheck,
   ClosedPayment,
   DeviceInput,
@@ -6632,6 +6633,78 @@ export const useCreateCategory = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCreateCategoryMutationOptions(options), queryClient);
+    }
+
+export const getReorderMenuCategoriesUrl = () => {
+
+
+
+
+  return `/api/admin/menu-setup/categories/reorder`
+}
+
+/**
+ * @summary reorderMenuCategories
+ */
+export const reorderMenuCategories = async (categoryOrderInput: CategoryOrderInput, options?: Parameters<typeof customFetch>[1]): Promise<Saved> => {
+
+  return customFetch<Saved>(getReorderMenuCategoriesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(categoryOrderInput)
+  }
+);}
+
+
+
+
+
+export const getReorderMenuCategoriesMutationKey = () => ['reorderMenuCategories'] as const;
+
+export const getReorderMenuCategoriesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderMenuCategories>>, TError,ReorderMenuCategoriesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderMenuCategories>>, TError,ReorderMenuCategoriesMutationVariables, TContext> => {
+
+const mutationKey = getReorderMenuCategoriesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderMenuCategories>>, ReorderMenuCategoriesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  reorderMenuCategories(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderMenuCategoriesMutationResult = NonNullable<Awaited<ReturnType<typeof reorderMenuCategories>>>
+    export type ReorderMenuCategoriesMutationBody = BodyType<CategoryOrderInput>
+    export type ReorderMenuCategoriesMutationError = ErrorType<unknown>
+    export type ReorderMenuCategoriesMutationVariables = {data: BodyType<CategoryOrderInput>}
+
+    /** @summary reorderMenuCategories */
+export const useReorderMenuCategories = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderMenuCategories>>, TError,ReorderMenuCategoriesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reorderMenuCategories>>,
+        TError,
+        ReorderMenuCategoriesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReorderMenuCategoriesMutationOptions(options), queryClient);
     }
 
 export const getUpdateCategoryUrl = (id: string,) => {
