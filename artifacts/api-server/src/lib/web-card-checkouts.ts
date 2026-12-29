@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import Stripe from "stripe";
 import {
   db,
+  posGuests,
   posOrderItems,
   posOrders,
   posPayments,
@@ -145,6 +146,73 @@ async function paidPayment(orderId: string) {
   )))[0];
 }
 
+/**
+ * Verifies and reconciles Stripe's test-mode WEB payment events. Browser
+ * confirmation remains available, so the webhook and status endpoint share
+ * the same finalization and idempotency checks.
+ */
+export async function handleWebCardStripeWebhook(rawBody: Buffer, signature?: string): Promise<void> {
+  const stripe = testStripe();
+  const signingSecret = process.env.STRIPE_WEBHOOK_SECRET ?? "";
+  if (!stripe || !signingSecret.startsWith("whsec_")) {
+    throw new Refusal("Stripe test webhook is not configured.", 503);
+  }
+  if (!signature) throw new Refusal("Stripe signature is required.", 400);
+
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(rawBody, signature, signingSecret);
+  } catch {
+    throw new Refusal("Invalid Stripe webhook signature.", 400);
+  }
+  if (event.livemode) throw new Refusal("Only Stripe test-mode events are accepted.", 400);
+
+  // Failures and unrelated events are acknowledged without changing an order.
+  if (event.type !== "payment_intent.succeeded") return;
+  const intent = event.data.object as Stripe.PaymentIntent;
+  if (intent.livemode || intent.status !== "succeeded" || intent.amount_received !== intent.amount) return;
+  const { orderId, guestId, storeId, source, checkoutId } = intent.metadata;
+  if (!orderId || !guestId || !storeId || source !== "web" || !checkoutId) return;
+
+  const store = await currentStore();
+  if (!store || store.id !== storeId) return;
+  const [guest] = await db.select().from(posGuests).where(and(
+    eq(posGuests.id, guestId),
+    eq(posGuests.storeId, store.id),
+  ));
+  if (!guest) return;
+  const [order] = await db.select().from(posOrders).where(and(
+    eq(posOrders.id, orderId),
+    eq(posOrders.source, "web"),
+    eq(posOrders.guestId, guest.id),
+    eq(posOrders.webCheckoutId, checkoutId),
+  ));
+  if (!order) return;
+
+  const reconcile = async () => {
+    try {
+      await finalizePaidIntent(order.id, guest, store.id, intent);
+    } catch (error) {
+      // A signed but stale or mismatched event is permanent; acknowledge it
+      // without opening the order. Unexpected database errors still trigger retry.
+      if (!(error instanceof Refusal)) throw error;
+    }
+  };
+  const recorded = await paidPayment(order.id);
+  if (recorded) {
+    await reconcile();
+    return;
+  }
+  if (order.status !== paymentPendingStatus) return;
+  // Stripe can deliver success while the checkout-creation request is still
+  // saving the PaymentIntent ID. Ask Stripe to retry after that write finishes.
+  if (!order.pendingIntentId) {
+    throw new Refusal("The card checkout is still being linked. Stripe should retry this event.", 503);
+  }
+  if (order.pendingIntentId !== intent.id) return;
+  await reconcile();
+}
+
 async function placedFor(orderId: string) {
   const { dto } = await loadOrder(orderId);
   return {
@@ -181,13 +249,24 @@ async function finalizePaidIntent(orderId: string, guest: Guest, storeId: string
       eq(posPayments.status, "approved"),
     ));
     if (recorded) {
-      if (recorded.status !== "approved" || recorded.amountCents !== dto.totalCents) {
-        throw new Refusal("A different payment is already recorded for this order.", 409);
-      }
-      if (recorded.id !== `stripe-${intent.id}`) {
+      if (
+        recorded.provider !== "stripe" ||
+        recorded.id !== `stripe-${intent.id}` ||
+        recorded.amountCents !== dto.totalCents
+      ) {
         throw new Refusal("A different payment is already recorded for this order.", 409);
       }
       return;
+    }
+    const [samePaymentId] = await tx.select().from(posPayments).where(eq(posPayments.id, `stripe-${intent.id}`));
+    if (
+      samePaymentId &&
+      (samePaymentId.orderId !== orderId ||
+        samePaymentId.provider !== "stripe" ||
+        samePaymentId.status !== "approved" ||
+        samePaymentId.amountCents !== dto.totalCents)
+    ) {
+      throw new Refusal("This Stripe payment is already linked to another payment record.", 409);
     }
     if (locked.status !== paymentPendingStatus || locked.pendingIntentId !== intent.id) {
       throw new Refusal("This card checkout is no longer waiting for payment.", 409);

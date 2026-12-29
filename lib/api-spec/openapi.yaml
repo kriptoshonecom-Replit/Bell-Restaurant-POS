@@ -1760,6 +1760,38 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
+  /webhooks/stripe:
+    post:
+      operationId: receiveStripeWebhook
+      tags: [pos]
+      summary: Reconcile test-mode WEB card payments
+      description: Accepts signed Stripe test-mode events; successful WEB PaymentIntents are matched to their pending orders.
+      parameters:
+        - { in: header, name: Stripe-Signature, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200":
+          description: Event verified and handled or safely ignored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  received: { type: boolean, const: true }
+        "400":
+          description: Missing or invalid Stripe signature, or live-mode event
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "503":
+          description: Test-mode Stripe webhook configuration is unavailable or the checkout is still being linked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
   /web/register:
     post:
       operationId: registerWebGuest

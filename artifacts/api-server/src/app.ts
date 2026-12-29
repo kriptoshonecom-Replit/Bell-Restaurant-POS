@@ -4,6 +4,7 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { Refusal } from "./lib/auth";
 import { logger } from "./lib/logger";
+import { handleWebCardStripeWebhook } from "./lib/web-card-checkouts";
 
 const app: Express = express();
 
@@ -30,6 +31,19 @@ app.use(
   }),
 );
 app.use(cors());
+// Stripe signs the exact request bytes, so this route must run before JSON parsing.
+app.post("/api/webhooks/stripe", express.raw({ type: "application/json" }), async (req, res, next) => {
+  try {
+    if (!Buffer.isBuffer(req.body)) {
+      res.status(400).json({ error: "A raw Stripe event body is required." });
+      return;
+    }
+    await handleWebCardStripeWebhook(req.body, req.header("stripe-signature"));
+    res.status(200).json({ received: true });
+  } catch (error) {
+    next(error);
+  }
+});
 // Room for a store logo, which is sent inside the request.
 app.use(express.json({ limit: "600kb" }));
 app.use(express.urlencoded({ extended: true }));
