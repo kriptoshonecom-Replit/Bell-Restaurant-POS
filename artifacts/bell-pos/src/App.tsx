@@ -1007,8 +1007,8 @@ function Home() {
               </div>
             </div>
             <div className="order-header-tools">
-              <button className="theme-toggle order-theme" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-order">{isDark ? <Sun size={18} /> : <Moon size={18} />}</button>
               <button className="back-floor-button" data-testid="button-back-to-floor" onClick={() => setScreen('floor')}>Floor</button>
+              <button className="theme-toggle order-theme" onClick={() => setIsDark((value) => !value)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="toggle-theme-order">{isDark ? <Sun size={18} /> : <Moon size={18} />}</button>
             </div>
           </header>
 
