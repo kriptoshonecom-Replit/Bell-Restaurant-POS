@@ -159,6 +159,17 @@ export async function settle(orderId: string): Promise<void> {
   }
 }
 
+/** Online orders are paid before pickup, so collecting the food is what finishes them. Unpaid ones stay open. */
+export async function closeCollectedWebOrders(orderId?: string): Promise<void> {
+  const orders = await db.select({ id: posOrders.id }).from(posOrders)
+    .where(and(eq(posOrders.source, "web"), inArray(posOrders.status, activeStatuses), orderId ? eq(posOrders.id, orderId) : undefined));
+  for (const { id } of orders) {
+    const { items } = await loadOrder(id);
+    const food = items.filter((item) => item.status !== "voided");
+    if (food.length > 0 && food.every((item) => item.pickedUpAt)) await settle(id);
+  }
+}
+
 /** Orders with food at the pass. Paid orders stay listed until it is picked up. */
 export async function readyOrders() {
   const rows = await db

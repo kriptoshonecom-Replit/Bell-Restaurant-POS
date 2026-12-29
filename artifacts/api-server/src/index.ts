@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { closeCollectedWebOrders } from "./lib/orders";
 
 const rawPort = process.env["PORT"];
 
@@ -22,4 +23,6 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+  // Clears paid online orders that were collected but left open.
+  closeCollectedWebOrders().catch((error) => logger.error({ err: error }, "Could not close collected web orders"));
 });

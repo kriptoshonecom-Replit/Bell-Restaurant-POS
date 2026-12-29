@@ -20,7 +20,7 @@ import { buildReport, closeShift, lastSettlement, saveReport } from "../lib/repo
 import { releasePending } from "../lib/stripe";
 import { resetStaffPin } from "../lib/credentials";
 import { currentBanner } from "../lib/banner";
-import { activeStatuses, loadOrder, settle, storeTaxBps } from "../lib/orders";
+import { activeStatuses, closeCollectedWebOrders, loadOrder, settle, storeTaxBps } from "../lib/orders";
 import { capturePayment, failure, intentOf, testStripe } from "../lib/stripe";
 
 const router: IRouter = Router();
@@ -82,6 +82,7 @@ router.post("/pos/orders/:orderId/picked-up", requireStaff, async (req, res): Pr
   await db.update(posOrderItems).set({ pickedUpAt: new Date() })
     .where(and(eq(posOrderItems.orderId, orderId), isNotNull(posOrderItems.readyAt), isNull(posOrderItems.pickedUpAt)));
   await audit(staffOf(res).id, "picked-up", orderId);
+  await closeCollectedWebOrders(orderId);
   res.json({ message: "Picked up." });
 });
 
