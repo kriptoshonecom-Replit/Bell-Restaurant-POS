@@ -122,6 +122,12 @@ export const GetPosBootstrapResponse = zod.object({
   "sentTickets": zod.int(),
   "netSalesCents": zod.int()
 }),
+  "permissions": zod.array(zod.enum(['pos', 'checkout', 'kds', 'manager_tools', 'cash_drawer'])),
+  "availableRoles": zod.array(zod.object({
+  "name": zod.string(),
+  "declaration": zod.string(),
+  "permissions": zod.array(zod.enum(['pos', 'checkout', 'kds', 'manager_tools', 'cash_drawer']))
+})),
   "shiftSummary": zod.object({
   "cashCents": zod.int(),
   "cardCents": zod.int(),
@@ -710,7 +716,12 @@ export const SignInResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "isManager": zod.boolean(),
-  "isKitchen": zod.boolean()
+  "isKitchen": zod.boolean(),
+  "roles": zod.array(zod.object({
+  "name": zod.string(),
+  "declaration": zod.string(),
+  "permissions": zod.array(zod.enum(['pos', 'checkout', 'kds', 'manager_tools', 'cash_drawer']))
+}))
 }),
   "shift": zod.union([zod.object({
   "id": zod.string(),
@@ -720,10 +731,99 @@ export const SignInResponse = zod.object({
 
 
 /**
+ * @summary List roles available to this store
+ */
+export const ListAdminRolesResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "declaration": zod.string(),
+  "permissions": zod.array(zod.enum(['pos', 'checkout', 'kds', 'manager_tools', 'cash_drawer'])),
+  "builtIn": zod.boolean()
+})
+export const ListAdminRolesResponse = zod.array(ListAdminRolesResponseItem)
+
+
+/**
+ * @summary Create a store role
+ */
+export const createAdminRoleBodyNameMin = 2;
+export const createAdminRoleBodyNameMax = 40;
+
+export const createAdminRoleBodyDeclarationMax = 240;
+
+
+
+export const CreateAdminRoleBody = zod.object({
+  "name": zod.string().min(createAdminRoleBodyNameMin).max(createAdminRoleBodyNameMax),
+  "declaration": zod.string().max(createAdminRoleBodyDeclarationMax),
+  "permissions": zod.array(zod.enum(['pos', 'checkout', 'kds', 'manager_tools', 'cash_drawer']))
+})
+
+export const CreateAdminRoleResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "declaration": zod.string(),
+  "permissions": zod.array(zod.enum(['pos', 'checkout', 'kds', 'manager_tools', 'cash_drawer'])),
+  "builtIn": zod.boolean()
+})
+
+
+/**
+ * @summary Update a role declaration and access limits
+ */
+export const UpdateAdminRoleParams = zod.object({
+  "roleId": zod.coerce.string()
+})
+
+export const updateAdminRoleBodyDeclarationMax = 240;
+
+
+
+export const UpdateAdminRoleBody = zod.object({
+  "declaration": zod.string().max(updateAdminRoleBodyDeclarationMax),
+  "permissions": zod.array(zod.enum(['pos', 'checkout', 'kds', 'manager_tools', 'cash_drawer']))
+})
+
+export const UpdateAdminRoleResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "declaration": zod.string(),
+  "permissions": zod.array(zod.enum(['pos', 'checkout', 'kds', 'manager_tools', 'cash_drawer'])),
+  "builtIn": zod.boolean()
+})
+
+
+/**
+ * @summary Set a staff member's assigned roles
+ */
+export const SetStaffRolesParams = zod.object({
+  "staffId": zod.coerce.string()
+})
+
+export const setStaffRolesBodyRoleNamesItemMin = 2;
+export const setStaffRolesBodyRoleNamesItemMax = 40;
+
+
+
+export const SetStaffRolesBody = zod.object({
+  "roleNames": zod.array(zod.string().min(setStaffRolesBodyRoleNamesItemMin).max(setStaffRolesBodyRoleNamesItemMax))
+})
+
+export const SetStaffRolesResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
  * @summary clockIn
  */
+export const clockInBodyRoleMin = 1;
+export const clockInBodyRoleMax = 60;
+
+
+
 export const ClockInBody = zod.object({
-  "role": zod.enum(['Manager', 'Server', 'Bartender', 'Cashier'])
+  "role": zod.string().min(clockInBodyRoleMin).max(clockInBodyRoleMax)
 })
 
 export const ClockInResponse = zod.object({
@@ -735,13 +835,16 @@ export const ClockInResponse = zod.object({
 /**
  * @summary changeRole
  */
+export const changeRoleBodyRoleMin = 1;
+export const changeRoleBodyRoleMax = 60;
+
 export const changeRoleBodyManagerCodeMin = 4;
 export const changeRoleBodyManagerCodeMax = 40;
 
 
 
 export const ChangeRoleBody = zod.object({
-  "role": zod.enum(['Manager', 'Server', 'Bartender', 'Cashier']),
+  "role": zod.string().min(changeRoleBodyRoleMin).max(changeRoleBodyRoleMax),
   "managerCode": zod.string().min(changeRoleBodyManagerCodeMin).max(changeRoleBodyManagerCodeMax)
 })
 
@@ -1061,7 +1164,15 @@ export const GetAdminOverviewResponse = zod.object({
   "name": zod.string(),
   "isManager": zod.boolean(),
   "isKitchen": zod.boolean(),
+  "roleNames": zod.array(zod.string()),
   "active": zod.boolean()
+})),
+  "roles": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "declaration": zod.string(),
+  "permissions": zod.array(zod.enum(['pos', 'checkout', 'kds', 'manager_tools', 'cash_drawer'])),
+  "builtIn": zod.boolean()
 })),
   "devices": zod.array(zod.object({
   "id": zod.string(),
@@ -1198,6 +1309,9 @@ export const createStaffBodyNameMax = 60;
 export const createStaffBodyPinRegExp = new RegExp('^[0-9]{4,8}$');
 export const createStaffBodyCardMax = 40;
 
+export const createStaffBodyRoleNamesItemMin = 2;
+export const createStaffBodyRoleNamesItemMax = 40;
+
 
 
 export const CreateStaffBody = zod.object({
@@ -1205,7 +1319,8 @@ export const CreateStaffBody = zod.object({
   "pin": zod.string().regex(createStaffBodyPinRegExp),
   "card": zod.string().max(createStaffBodyCardMax).optional(),
   "isManager": zod.boolean(),
-  "isKitchen": zod.boolean().optional()
+  "isKitchen": zod.boolean().optional(),
+  "roleNames": zod.array(zod.string().min(createStaffBodyRoleNamesItemMin).max(createStaffBodyRoleNamesItemMax))
 })
 
 export const CreateStaffResponse = zod.object({
@@ -1640,6 +1755,7 @@ export const GetOfficeStoreStaffResponseItem = zod.object({
   "name": zod.string(),
   "isManager": zod.boolean(),
   "isKitchen": zod.boolean(),
+  "roleNames": zod.array(zod.string()),
   "active": zod.boolean()
 })
 export const GetOfficeStoreStaffResponse = zod.array(GetOfficeStoreStaffResponseItem)

@@ -3,7 +3,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { Router, type IRouter, type RequestHandler } from "express";
 import { ResetGuestPasswordBody, SavePhoneGuestBody, UpdateGuestBody } from "@workspace/api-zod";
 import { db, posGuests, posOrders, posStores } from "@workspace/db";
-import { audit, isAdmin, randomUUID, Refusal, requireStaff, shiftOf, staffOf } from "../lib/auth";
+import { audit, isAdmin, randomUUID, Refusal, requireManagerTools, requireStaff, shiftOf, staffOf } from "../lib/auth";
 import { currentStore } from "../lib/banner";
 import { resetGuestWebPassword } from "../lib/credentials";
 import { cleanPhone, cleanProfile, guestDetail, guestDto, isVisit, ordersOf, storeGuest } from "../lib/guests";
@@ -62,15 +62,11 @@ const manage: RequestHandler = async (req, res, next) => {
     next();
     return;
   }
-  void requireStaff(req, res, async () => {
-    if (!staffOf(res).isManager) {
-      res.status(403).json({ error: "Manager account required." });
-      return;
-    }
+  void requireStaff(req, res, () => requireManagerTools(req, res, async () => {
     res.locals.actor = staffOf(res).id;
     res.locals.storeId = (await currentStore()).id;
     next();
-  });
+  }));
 };
 router.use("/admin/guests", manage);
 

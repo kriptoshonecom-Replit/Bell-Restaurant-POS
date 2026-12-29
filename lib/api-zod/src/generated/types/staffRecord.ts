@@ -11,5 +11,6 @@ export interface StaffRecord {
   name: string;
   isManager: boolean;
   isKitchen: boolean;
+  roleNames: string[];
   active: boolean;
 }

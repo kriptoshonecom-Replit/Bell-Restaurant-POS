@@ -7,11 +7,13 @@
  */
 import type { Device } from './device';
 import type { PrintJob } from './printJob';
+import type { RoleRecord } from './roleRecord';
 import type { StaffRecord } from './staffRecord';
 
 export interface AdminOverview {
   taxRateBps: number;
   staff: StaffRecord[];
+  roles: RoleRecord[];
   devices: Device[];
   jobs: PrintJob[];
 }

@@ -2,6 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { db, posAudit, posShifts, posStaff } from "@workspace/db";
+import { roleAllows } from "./roles";
 
 function secret(): string {
   const value = process.env.SESSION_SECRET;
@@ -98,7 +99,7 @@ export async function openShift(staffId: string): Promise<Shift | null> {
   return shift ?? null;
 }
 
-const signedIn = (allowed: (staff: Staff) => boolean, refusal: string): RequestHandler => async (req: Request, res: Response, next: NextFunction) => {
+const signedIn = (allowed: (staff: Staff) => boolean | Promise<boolean>, refusal: string): RequestHandler => async (req: Request, res: Response, next: NextFunction) => {
   const [staffId, expires, signature] = (req.headers.authorization?.replace(/^Bearer /, "") ?? "").split(".");
   const expected = Buffer.from(sign(`session:${staffId}.${expires}`));
   const given = Buffer.from(signature ?? "");
@@ -108,7 +109,7 @@ const signedIn = (allowed: (staff: Staff) => boolean, refusal: string): RequestH
     res.status(401).json({ error: "Sign in again." });
     return;
   }
-  if (!allowed(staff)) {
+  if (!await allowed(staff)) {
     res.status(403).json({ error: refusal });
     return;
   }
@@ -118,8 +119,34 @@ const signedIn = (allowed: (staff: Staff) => boolean, refusal: string): RequestH
 
 /** Terminal and back-office actions: everyone except Kitchen Expediters. */
 export const requireStaff = signedIn((staff) => !staff.isKitchen, "Kitchen Expediters can only use the kitchen display.");
-/** The kitchen display: Kitchen Expediters and managers. */
-export const requireKitchen = signedIn((staff) => staff.isKitchen || staff.isManager, "Only Kitchen Expediters and managers can open the kitchen display.");
+/** The kitchen display: Kitchen Expediters, managers, and staff assigned a KDS-enabled role. */
+export const requireKitchen = signedIn(async (staff) => staff.isKitchen || staff.isManager || (
+  await Promise.all(staff.roleNames.map((role) => roleAllows(role, false, "kds")))
+).some(Boolean), "Your account does not have kitchen display access.");
+
+export const requireRolePermission = (permission: Parameters<typeof roleAllows>[2]): RequestHandler => async (_req, res, next) => {
+  const staff = staffOf(res);
+  const shift = await openShift(staff.id);
+  if (!shift) throw new Refusal("You are clocked out. Sign in again.", 401);
+  if (!await roleAllows(shift.role, staff.isManager, permission)) {
+    throw new Refusal(`Your ${shift.role} role does not allow this action.`, 403);
+  }
+  next();
+};
+
+export const requireManagerTools: RequestHandler = async (_req, res, next) => {
+  const staff = staffOf(res);
+  if (!staff.isManager) {
+    res.status(403).json({ error: "Manager account required." });
+    return;
+  }
+  const shift = await openShift(staff.id);
+  if (!shift || !await roleAllows(shift.role, true, "manager_tools")) {
+    res.status(403).json({ error: "Your current role does not allow manager tools." });
+    return;
+  }
+  next();
+};
 
 export const staffOf = (res: Response) => res.locals.staff as Staff;
 

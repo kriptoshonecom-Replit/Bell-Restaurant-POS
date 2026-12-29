@@ -1,7 +1,7 @@
 import { Readable } from "node:stream";
 import { RequestMenuImageUploadBody, RequestMenuImageUploadResponse } from "@workspace/api-zod";
 import { Router, type IRouter, type RequestHandler } from "express";
-import { isAdmin, requireStaff, staffOf } from "../lib/auth";
+import { isAdmin, requireManagerTools, requireStaff } from "../lib/auth";
 import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
 
 const router: IRouter = Router();
@@ -12,13 +12,7 @@ const managerOrAdmin: RequestHandler = (req, res, next) => {
     next();
     return;
   }
-  requireStaff(req, res, () => {
-    if (!staffOf(res).isManager) {
-      res.status(403).json({ error: "Manager account required." });
-      return;
-    }
-    next();
-  });
+  requireStaff(req, res, () => requireManagerTools(req, res, next));
 };
 
 router.post("/storage/uploads/request-url", managerOrAdmin, async (req, res): Promise<void> => {

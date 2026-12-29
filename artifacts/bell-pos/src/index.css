@@ -436,7 +436,7 @@ button { cursor: pointer; }
 .role-main { max-width:650px; }.role-identity { display:flex;align-items:center;gap:18px;margin-bottom:49px; }.staff-initials { width:62px;height:62px;border-radius:9px;background:hsl(var(--accent));border:1px solid hsl(var(--primary) / .4);color:var(--kiosk-emphasis);display:grid;place-items:center;font-size:24px;font-weight:800; }
 .role-identity .eyebrow { color:var(--kiosk-emphasis); }.role-identity h1 { font-size:clamp(27px,4vw,42px);letter-spacing:-1.9px;margin:5px 0; }.role-identity p { margin:0;color:hsl(var(--muted-foreground));font-size:14px; }
 .role-picker-label { color:hsl(var(--muted-foreground));font:10px var(--app-font-mono);letter-spacing:.15em;margin-bottom:11px; }.role-options { display:grid;gap:9px; }
-.role-option { min-height:72px;width:100%;display:flex;align-items:center;gap:17px;text-align:left;border:1px solid hsl(var(--border));border-radius:8px;background:hsl(var(--card));color:hsl(var(--foreground));padding:0 19px;transition:background .16s,border-color .16s; }.role-option:hover,.role-option.selected { border-color:hsl(var(--primary));background:hsl(var(--accent)); }.role-number { color:hsl(var(--muted-foreground));font:11px var(--app-font-mono); }.role-option strong { flex:1;font-size:16px; }.role-check { width:28px;height:28px;border:1px solid hsl(var(--border));border-radius:50%;display:grid;place-items:center;color:hsl(var(--primary-foreground)); }.role-option.selected .role-check { background:hsl(var(--primary));border-color:hsl(var(--primary)); }
+.role-option { min-height:72px;width:100%;display:flex;align-items:center;gap:17px;text-align:left;border:1px solid hsl(var(--border));border-radius:8px;background:hsl(var(--card));color:hsl(var(--foreground));padding:10px 19px;transition:background .16s,border-color .16s; }.role-option:hover,.role-option.selected { border-color:hsl(var(--primary));background:hsl(var(--accent)); }.role-number { color:hsl(var(--muted-foreground));font:11px var(--app-font-mono); }.role-choice-copy { flex:1;display:flex;flex-direction:column;gap:3px;min-width:0; }.role-choice-copy strong { font-size:16px; }.role-choice-copy small { color:hsl(var(--muted-foreground));font-size:10px;line-height:1.4; }.role-check { width:28px;height:28px;border:1px solid hsl(var(--border));border-radius:50%;display:grid;place-items:center;color:hsl(var(--primary-foreground));flex:none; }.role-option.selected .role-check { background:hsl(var(--primary));border-color:hsl(var(--primary)); }
 .role-continue { display:flex;justify-content:space-between;align-items:center;width:100%;min-height:62px;margin-top:22px;padding:0 20px;border:0;border-radius:8px;background:hsl(var(--primary));color:hsl(var(--primary-foreground));font-weight:800;font-size:14px; }.role-continue svg { transform:rotate(180deg); }.role-continue:disabled { opacity:.42;cursor:not-allowed; }
 .demo-inline { color:hsl(var(--muted-foreground));font-size:10px;margin-top:13px; }
 .role-side { min-height:385px;border-left:1px solid hsl(var(--border));padding:21px 0 10px clamp(25px,4vw,58px);display:flex;flex-direction:column; }.role-side-mark { display:flex;align-items:center;gap:9px;color:var(--kiosk-emphasis);font:10px var(--app-font-mono);letter-spacing:.12em; }.role-side h2 { font-size:clamp(28px,3.4vw,42px);line-height:1.08;letter-spacing:-1.6px;margin:45px 0 15px; }.role-side p { max-width:275px;color:hsl(var(--muted-foreground));font-size:13px;line-height:1.7;margin:0; }.role-exit { margin-top:auto;display:flex;align-items:center;justify-content:space-between;min-height:48px;max-width:210px;border:1px solid hsl(var(--border));border-radius:7px;background:hsl(var(--card));color:hsl(var(--foreground));padding:0 13px;font-size:12px; }.role-side-bottom { color:hsl(var(--muted-foreground));font:9px var(--app-font-mono);letter-spacing:.1em;margin-top:25px; }.role-side-bottom span { color:var(--kiosk-emphasis);margin:0 5px; }
@@ -877,9 +877,28 @@ button { cursor: pointer; }
 .dialog.wide,.manager-dialog { max-height:92dvh; overflow:auto; }
 .manager-dialog { width:min(840px,94vw); }
 .manager-row { display:flex; gap:8px; align-items:center; padding:9px 0; border-bottom:1px solid hsl(var(--border)); }
+.manager-row:has(.staff-roles-editor) { flex-wrap:wrap; }
 .manager-row div { flex:1; display:flex; flex-direction:column; font-size:12px; }
 .manager-row span { color:hsl(var(--muted-foreground)); font-size:11px; }
 .manager-form { display:grid; gap:7px; margin:14px 0; }
+.role-settings { display:grid; gap:15px; }
+.role-editor,.role-card { display:grid; gap:10px; padding:13px; border:1px solid hsl(var(--border)); border-radius:10px; background:hsl(var(--card)); }
+.role-editor h3,.role-list h3 { margin:0; font-size:14px; font-weight:800; }
+.role-list { display:grid; gap:10px; }
+.role-card header { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.role-card h4 { margin:0; font-size:13px; font-weight:800; }
+.role-card header span { color:hsl(var(--muted-foreground)); font-size:10px; }
+.role-declaration-input { min-height:58px; resize:vertical; }
+.role-permissions { display:grid; gap:8px; margin:0; padding:10px; border:1px solid hsl(var(--border)); border-radius:8px; }
+.role-permissions legend { padding:0 4px; font-size:11px; font-weight:800; }
+.role-permission { display:flex; align-items:flex-start; gap:9px; min-height:34px; font-size:11px; cursor:pointer; }
+.role-permission input { margin-top:3px; accent-color:hsl(var(--primary)); }
+.role-permission span { display:flex; flex-direction:column; gap:2px; }
+.role-permission small { color:hsl(var(--muted-foreground)); font-size:10px; line-height:1.35; }
+.staff-roles-editor { flex:1 0 100%; }
+.staff-roles-editor summary { width:max-content; color:hsl(var(--primary)); font-size:11px; font-weight:700; cursor:pointer; }
+.staff-roles-editor .role-permissions { margin-top:8px; }
+.staff-role-picker { margin:6px 0; }
 .manager-catalog { margin-top:12px; }
 .manager-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:8px 0 10px; }
 .manager-section-heading h3,.catalog-form h4 { margin:0; font-size:14px; font-weight:800; }

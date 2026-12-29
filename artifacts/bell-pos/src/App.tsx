@@ -15,7 +15,7 @@ import {
   useOpenPosTable, useRemovePosOrderItem, useSendPosOrder, useSetOrderItemHold, usePickUpOrder,
   useDuplicateOrderItem, useSimulatePosPayment, useGetTerminalStatus, getGetTerminalStatusQueryKey,
 } from '@workspace/api-client-react';
-import type { MenuItem, PaymentTransaction, PosOrder, PosOrderItem, PosTable } from '@workspace/api-client-react';
+import type { MenuItem, PaymentTransaction, PosOrder, PosOrderItem, PosTable, RolePermission, RoleSummary, RoleRecord } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Route,
@@ -73,8 +73,7 @@ type ReceiptSnapshot = {
   quick: boolean;
 };
 
-const staffRoles = ['Server', 'Bartender', 'Cashier'] as const;
-type Role = typeof staffRoles[number] | 'Manager';
+type Role = string;
 // Pale floor colors, handed out in clock-in order.
 const serverColors = ['#d9c9f5', '#c5eac4', '#fad3a8', '#bfdcf7', '#f7c6dc', '#f3e8a6', '#bde8e2', '#f5c1bb'];
 const serverColor = (index: number) => serverColors[index % serverColors.length];
@@ -93,7 +92,7 @@ const QUICK_TAB = 'quick-orders-tab';
 
 type FloorTableView = 'name' | 'amount' | 'server' | 'time';
 type TableSelectionMode = 'attach' | 'detach';
-type Staff = { id: string; name: string; isManager: boolean };
+type Staff = { id: string; name: string; isManager: boolean; isKitchen: boolean; roles?: RoleSummary[] };
 
 function Home() {
   const qc = useQueryClient();
@@ -207,6 +206,18 @@ function Home() {
   }, []);
 
   const data = bootstrap.data;
+  useEffect(() => {
+    if (!staff || !data?.availableRoles) return;
+    setStaff((current) => current ? { ...current, roles: data.availableRoles } : current);
+  }, [data?.availableRoles, staff?.id, setStaff]);
+  const roleOptions: RoleSummary[] = [
+    ...(staff?.isManager ? [{ name: 'Manager', declaration: 'Protected manager account access.', permissions: [] as RolePermission[] }] : []),
+    ...(staff?.roles ?? []).filter((role) => role.permissions.includes('pos')),
+  ];
+  const currentRolePermissions = staff?.isManager && activeRole === 'Manager'
+    ? ['pos', 'checkout', 'kds', 'manager_tools', 'cash_drawer'] as RolePermission[]
+    : data?.permissions ?? staff?.roles?.find((role) => role.name === activeRole)?.permissions ?? [];
+  const canUsePermission = (permission: RolePermission) => currentRolePermissions.includes(permission);
   const defaultQuickOrderMode = node?.type === 'terminal' && node.defaultOrderType === 'Takeaway' ? 'takeaway' : 'quick_service';
   const tables = data?.tables ?? [];
   const selectedTable = tables.find((table) => table.id === selectedTableId) ?? null;
@@ -388,6 +399,10 @@ function Home() {
         clearCodes();
         if (session.staff.isKitchen) {
           setLoginError('Kitchen Expediters sign in on the kitchen display, not the terminal.');
+          return;
+        }
+        if (!session.staff.isManager && !session.staff.roles.some((role) => role.permissions.includes('pos'))) {
+          setLoginError('This account has no POS role. Ask a manager to assign one.');
           return;
         }
         setToken(session.token);
@@ -825,7 +840,7 @@ function Home() {
           <div className="role-topline"><div className="brand"><img className="bell-wordmark" src={brandLogo} alt="Bell" /></div><div className="terminal-label">TERMINAL {terminal.id} · {screenName.toUpperCase()} <i /></div></div>
         <div className="role-layout">
           <div className="role-main"><div className="role-identity"><div className="staff-initials">{staff.name.slice(0, 1)}</div><div><div className="eyebrow">SIGNED IN</div><h1>Welcome back, <em>{staff.name}.</em></h1><p>{isRoleChange ? `Currently working as ${activeRole}. Choose another assigned role.` : 'Choose the role you’re working today.'}</p></div></div>
-            <div className="role-picker-label">{isRoleChange ? 'CHANGE TO AN ASSIGNED ROLE' : 'TODAY’S ASSIGNED ROLES'}</div><div className="role-options">{(staff.isManager ? ['Manager' as const, ...staffRoles] : staffRoles).map((role, index) => <button key={role} className={`role-option ${selectedRole === role ? 'selected' : ''}`} data-testid={`role-${role.toLowerCase().replace(/\s+/g, '-')}`} aria-pressed={selectedRole === role} onClick={() => isRoleChange ? setPendingRole(role) : setActiveRole(role)}><span className="role-number">0{index + 1}</span><strong>{role}</strong><span className="role-check">{selectedRole === role && <Check size={17} />}</span></button>)}</div>
+            <div className="role-picker-label">{isRoleChange ? 'CHANGE TO AN ASSIGNED ROLE' : 'TODAY’S ASSIGNED ROLES'}</div><div className="role-options">{roleOptions.map((role, index) => <button key={role.name} className={`role-option ${selectedRole === role.name ? 'selected' : ''}`} data-testid={`role-${role.name.toLowerCase().replace(/\s+/g, '-')}`} aria-pressed={selectedRole === role.name} onClick={() => isRoleChange ? setPendingRole(role.name) : setActiveRole(role.name)}><span className="role-number">0{index + 1}</span><span className="role-choice-copy"><strong>{role.name}</strong><small>{role.declaration}</small></span><span className="role-check">{selectedRole === role.name && <Check size={17} />}</span></button>)}</div>
             <button className="role-continue" data-testid={isRoleChange ? 'button-request-role-approval' : 'button-clock-in'} disabled={!selectedRole || (isRoleChange && selectedRole === activeRole)} onClick={isRoleChange ? beginManagerApproval : clockIn}>{isRoleChange ? 'Request manager approval' : `Clock in as ${activeRole || '—'}`} <ArrowLeft size={18} /></button>
             <div className="demo-inline">{isRoleChange ? 'A manager PIN or card is required to change roles.' : loginError}</div>
           </div>
@@ -953,7 +968,7 @@ function Home() {
             <button className="floor-quick-action" data-testid="button-table-transfer" onClick={openTransfer}><ArrowRightLeft size={19} /><span>Table<br />transfer</span></button>
             <button className="floor-quick-action" data-testid="button-change-role" onClick={beginRoleChange}><Users size={19} /><span>Change<br />role</span></button>
             {staff?.isManager && <button className="floor-quick-action" data-testid="button-floor-design" onClick={() => { cancelTableSelection(); setScreen('design'); }}><PencilRuler size={19} /><span>Floor<br />design</span></button>}
-            {staff?.isManager && <button className="floor-quick-action" data-testid="button-manage" onClick={() => setManagerOpen(true)}><BadgeCheck size={19} /><span>Manage<br />store</span></button>}
+            {staff?.isManager && canUsePermission('manager_tools') && <button className="floor-quick-action" data-testid="button-manage" onClick={() => setManagerOpen(true)}><BadgeCheck size={19} /><span>Manage<br />store</span></button>}
             <button className="floor-quick-action" data-testid="button-clock-out" onClick={beginClockOut}><LogOut size={19} /><span>Clock<br />out</span></button>
             <button className="floor-quick-action danger" data-testid="button-lock-exit-rail" onClick={lockTerminal}><LockKeyhole size={19} /><span>Lock /<br />exit</span></button>
           </aside>
@@ -1019,7 +1034,7 @@ function Home() {
                 <button className="button kitchen-action" data-testid="button-send-kitchen" onClick={sendOrder} disabled={!hasNewItems || busy}><ChefHat size={18} /> {sendMutation.isPending ? 'Sending…' : 'Send'}</button>
                 {!hasNewItems && !heldCount && grandTotal === 0
                   ? <button className="button primary checkout-action" data-testid="button-release" onClick={releaseOrder} disabled={releaseMutation.isPending}>{currentOrder.tableId ? 'Release table' : 'Close order'}</button>
-                  : <button className="button primary checkout-action" data-testid="button-checkout" onClick={openCheckout} disabled={hasNewItems || heldCount > 0 || balance <= 0}><CreditCard size={18} /> Checkout <span>{money(balance)}</span></button>}
+                  : <button className="button primary checkout-action" data-testid="button-checkout" onClick={openCheckout} disabled={!canUsePermission('checkout') || hasNewItems || heldCount > 0 || balance <= 0} title={!canUsePermission('checkout') ? 'This role does not allow checkout.' : undefined}><CreditCard size={18} /> Checkout <span>{money(balance)}</span></button>}
                 <button className="ticket-clear" data-testid="button-clear-order" onClick={() => setScreen('floor')}><ChevronDown size={15} /> Back to floor · keep ticket</button>
               </div>
             </aside>
@@ -1061,7 +1076,7 @@ function Home() {
       </section></div>}
 
       {approval && currentOrder && <ApprovalDialog approval={approval} order={currentOrder} onClose={() => setApproval(null)} onDone={(message) => { setApproval(null); setNotice(message); refreshOrder(); }} />}
-      {managerOpen && staff?.isManager && <ManagerScreen tables={tables}
+      {managerOpen && staff?.isManager && canUsePermission('manager_tools') && <ManagerScreen tables={tables}
         onClose={() => { setManagerOpen(false); refreshOrder(); }}
         onDayClosed={(report) => { signOut(); setStatement(report); }}
         terminal={terminal}
@@ -1072,6 +1087,14 @@ function Home() {
           localStorage.setItem('bell-terminal-name', next.name);
           setTerminal(next);
         }}
+        onRoleSaved={(role: RoleRecord) => setStaff((current) => current ? {
+          ...current,
+          roles: [...(current.roles ?? []).filter((existing) => existing.name !== role.name), {
+            name: role.name,
+            declaration: role.declaration,
+            permissions: role.permissions,
+          }],
+        } : current)}
       />}
 
       {(kioskStep === 'welcome' || kioskStep === 'pin') && !statement && <Screensaver terminal={`Terminal ${terminal.id} · ${terminal.name}`} />}
@@ -1138,7 +1161,7 @@ function Home() {
           <div className="tip-choices">{[0, ...(data?.tipChoices ?? [])].map((tip) => <button className={`tip-choice ${tipPct === tip ? 'active' : ''}`} key={tip} data-testid={`tip-${tip}`} disabled={cardPending} onClick={() => setTipPct(tip)}>{tip}%</button>)}</div>
           <label className="field-label">Tender type</label>
           <div className="tender-choice-group" role="group" aria-label="Choose simulated cash or card">
-            <button type="button" className={`tender-choice ${tenderType === 'cash' ? 'active' : ''}`} aria-pressed={tenderType === 'cash'} data-testid="tender-cash" onClick={() => setTenderType('cash')} disabled={paymentMutation.isPending || cardPending}><Banknote size={16} /> Cash</button>
+            <button type="button" className={`tender-choice ${tenderType === 'cash' ? 'active' : ''}`} aria-pressed={tenderType === 'cash'} data-testid="tender-cash" onClick={() => setTenderType('cash')} disabled={!canUsePermission('cash_drawer') || paymentMutation.isPending || cardPending} title={!canUsePermission('cash_drawer') ? 'This role does not have cash drawer access.' : undefined}><Banknote size={16} /> Cash</button>
             <button type="button" className={`tender-choice ${tenderType === 'card' ? 'active' : ''}`} aria-pressed={tenderType === 'card'} data-testid="tender-card" onClick={() => setTenderType('card')} disabled={paymentMutation.isPending}><CreditCard size={16} /> Card</button>
           </div>
           {payNow <= 0 ? <div className="simulator-note">Pick at least one item for this check.</div>

@@ -88,7 +88,10 @@ import type {
   ReportSummary,
   ResendSettingsInput,
   RoleChangeInput,
+  RoleCreateInput,
   RoleInput,
+  RoleRecord,
+  RoleUpdateInput,
   Saved,
   Session,
   SettingsInput,
@@ -96,6 +99,7 @@ import type {
   StaffInput,
   StaffPinInput,
   StaffRecord,
+  StaffRolesInput,
   StoreSettings,
   StripeSettingsInput,
   StripeWebhookEvent,
@@ -1501,6 +1505,325 @@ export const useSignIn = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getSignInMutationOptions(options), queryClient);
+    }
+
+export const getListAdminRolesUrl = () => {
+
+
+
+
+  return `/api/admin/roles`
+}
+
+/**
+ * @summary List roles available to this store
+ */
+export const listAdminRoles = async ( options?: Parameters<typeof customFetch>[1]): Promise<RoleRecord[]> => {
+
+  return customFetch<RoleRecord[]>(getListAdminRolesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminRolesQueryKey = () => {
+    return [
+    `/api/admin/roles`
+    ] as const;
+    }
+
+
+export const getListAdminRolesQueryOptions = <TData = Awaited<ReturnType<typeof listAdminRoles>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoles>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminRolesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminRoles>>> = ({ signal }) => listAdminRoles({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminRoles>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminRolesQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminRoles>>>
+export type ListAdminRolesQueryError = ErrorType<unknown>
+
+
+/** @summary List roles available to this store */
+export function useListAdminRoles<TData = Awaited<ReturnType<typeof listAdminRoles>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoles>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminRoles>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminRoles>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List roles available to this store */
+export function useListAdminRoles<TData = Awaited<ReturnType<typeof listAdminRoles>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoles>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminRoles>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminRoles>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List roles available to this store */
+export function useListAdminRoles<TData = Awaited<ReturnType<typeof listAdminRoles>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoles>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List roles available to this store */
+export function useListAdminRoles<TData = Awaited<ReturnType<typeof listAdminRoles>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminRoles>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminRolesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminRoleUrl = () => {
+
+
+
+
+  return `/api/admin/roles`
+}
+
+/**
+ * @summary Create a store role
+ */
+export const createAdminRole = async (roleCreateInput: RoleCreateInput, options?: Parameters<typeof customFetch>[1]): Promise<RoleRecord> => {
+
+  return customFetch<RoleRecord>(getCreateAdminRoleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(roleCreateInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminRoleMutationKey = () => ['createAdminRole'] as const;
+
+export const getCreateAdminRoleMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminRole>>, TError,CreateAdminRoleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminRole>>, TError,CreateAdminRoleMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminRoleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminRole>>, CreateAdminRoleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminRole(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminRoleMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminRole>>>
+    export type CreateAdminRoleMutationBody = BodyType<RoleCreateInput>
+    export type CreateAdminRoleMutationError = ErrorType<ApiError>
+    export type CreateAdminRoleMutationVariables = {data: BodyType<RoleCreateInput>}
+
+    /** @summary Create a store role */
+export const useCreateAdminRole = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminRole>>, TError,CreateAdminRoleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminRole>>,
+        TError,
+        CreateAdminRoleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminRoleMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAdminRoleUrl = (roleId: string,) => {
+
+
+
+
+  return `/api/admin/roles/${roleId}`
+}
+
+/**
+ * @summary Update a role declaration and access limits
+ */
+export const updateAdminRole = async (roleId: string,
+    roleUpdateInput: RoleUpdateInput, options?: Parameters<typeof customFetch>[1]): Promise<RoleRecord> => {
+
+  return customFetch<RoleRecord>(getUpdateAdminRoleUrl(roleId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(roleUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminRoleMutationKey = () => ['updateAdminRole'] as const;
+
+export const getUpdateAdminRoleMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminRole>>, TError,UpdateAdminRoleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminRole>>, TError,UpdateAdminRoleMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminRoleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminRole>>, UpdateAdminRoleMutationVariables> = (props) => {
+          const {roleId,data} = props ?? {};
+
+          return  updateAdminRole(roleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminRoleMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminRole>>>
+    export type UpdateAdminRoleMutationBody = BodyType<RoleUpdateInput>
+    export type UpdateAdminRoleMutationError = ErrorType<ApiError>
+    export type UpdateAdminRoleMutationVariables = {roleId: string;data: BodyType<RoleUpdateInput>}
+
+    /** @summary Update a role declaration and access limits */
+export const useUpdateAdminRole = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminRole>>, TError,UpdateAdminRoleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminRole>>,
+        TError,
+        UpdateAdminRoleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminRoleMutationOptions(options), queryClient);
+    }
+
+export const getSetStaffRolesUrl = (staffId: string,) => {
+
+
+
+
+  return `/api/admin/staff/${staffId}/roles`
+}
+
+/**
+ * @summary Set a staff member's assigned roles
+ */
+export const setStaffRoles = async (staffId: string,
+    staffRolesInput: StaffRolesInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+
+  return customFetch<Message>(getSetStaffRolesUrl(staffId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(staffRolesInput)
+  }
+);}
+
+
+
+
+
+export const getSetStaffRolesMutationKey = () => ['setStaffRoles'] as const;
+
+export const getSetStaffRolesMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setStaffRoles>>, TError,SetStaffRolesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setStaffRoles>>, TError,SetStaffRolesMutationVariables, TContext> => {
+
+const mutationKey = getSetStaffRolesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setStaffRoles>>, SetStaffRolesMutationVariables> = (props) => {
+          const {staffId,data} = props ?? {};
+
+          return  setStaffRoles(staffId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetStaffRolesMutationResult = NonNullable<Awaited<ReturnType<typeof setStaffRoles>>>
+    export type SetStaffRolesMutationBody = BodyType<StaffRolesInput>
+    export type SetStaffRolesMutationError = ErrorType<ApiError>
+    export type SetStaffRolesMutationVariables = {staffId: string;data: BodyType<StaffRolesInput>}
+
+    /** @summary Set a staff member's assigned roles */
+export const useSetStaffRoles = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setStaffRoles>>, TError,SetStaffRolesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setStaffRoles>>,
+        TError,
+        SetStaffRolesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetStaffRolesMutationOptions(options), queryClient);
     }
 
 export const getClockInUrl = () => {

@@ -12,7 +12,7 @@ import {
   StartTerminalPaymentParams,
 } from "@workspace/api-zod";
 import { db, posOrders, posPayments } from "@workspace/db";
-import { requireStaff, shiftOf, staffOf } from "../lib/auth";
+import { requireRolePermission, requireStaff, shiftOf, staffOf } from "../lib/auth";
 import { checkSplit, editableOrder, settle } from "../lib/orders";
 import { failure, isApproved, recordIntent, testStripe } from "../lib/stripe";
 
@@ -79,7 +79,7 @@ async function toDto(intent: Stripe.PaymentIntent) {
   };
 }
 
-router.get("/pos/terminal", requireStaff, async (req, res): Promise<void> => {
+router.get("/pos/terminal", requireStaff, requireRolePermission("checkout"), async (req, res): Promise<void> => {
   const stripe = await testStripe();
   let configured = false;
   let message = "Stripe sandbox key not added yet.";
@@ -96,7 +96,7 @@ router.get("/pos/terminal", requireStaff, async (req, res): Promise<void> => {
   res.json(GetTerminalStatusResponse.parse({ configured, message }));
 });
 
-router.post("/pos/orders/:orderId/terminal-payment", requireStaff, async (req, res): Promise<void> => {
+router.post("/pos/orders/:orderId/terminal-payment", requireStaff, requireRolePermission("checkout"), async (req, res): Promise<void> => {
   const params = StartTerminalPaymentParams.safeParse(req.params);
   const body = StartTerminalPaymentBody.safeParse(req.body);
   const stripe = await testStripe();
@@ -139,7 +139,7 @@ router.post("/pos/orders/:orderId/terminal-payment", requireStaff, async (req, r
   }
 });
 
-router.post("/pos/terminal-payments/:paymentIntentId/present", requireStaff, async (req, res): Promise<void> => {
+router.post("/pos/terminal-payments/:paymentIntentId/present", requireStaff, requireRolePermission("checkout"), async (req, res): Promise<void> => {
   const params = PresentTestCardParams.safeParse(req.params);
   const body = PresentTestCardBody.safeParse(req.body);
   const stripe = await testStripe();

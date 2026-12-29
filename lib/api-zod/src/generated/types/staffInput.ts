@@ -18,4 +18,9 @@ export interface StaffInput {
   card?: string;
   isManager: boolean;
   isKitchen?: boolean;
+  /**
+     * @items.minLength 2
+     * @items.maxLength 40
+     */
+  roleNames: string[];
 }

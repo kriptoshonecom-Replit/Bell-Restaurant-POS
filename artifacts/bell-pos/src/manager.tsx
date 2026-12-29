@@ -2,9 +2,9 @@ import { FormEvent, useState } from 'react';
 import { BookOpen, Contact, ChefHat, X } from 'lucide-react';
 import {
   getGetPosBootstrapQueryKey,
-  useCreateDevice, useCreateStaff, useGetAdminOverview, useResetStaffPin, useSetDeviceActive, useSetStaffActive, useTestDevice, useUpdateSettings,
+  useCreateDevice, useCreateStaff, useGetAdminOverview, useResetStaffPin, useSetDeviceActive, useSetStaffActive, useSetStaffRoles, useTestDevice, useUpdateSettings,
 } from '@workspace/api-client-react';
-import type { DeviceInputKind, PosTable } from '@workspace/api-client-react';
+import type { DeviceInputKind, PosTable, RoleRecord } from '@workspace/api-client-react';
 import type { ReportData } from '@workspace/db/report';
 import { ReportsPanel } from '@/reports';
 import { TipsPanel } from '@/tips';
@@ -14,6 +14,7 @@ import { StaffPinResetDialog, type ResettableStaff } from '@/staff-pin-reset';
 import { ProviderSettingsPanel } from '@/provider-settings';
 import { WebSettingsPanel } from '@/web-settings';
 import { TablePanel } from '@/table-manager';
+import { RoleSettingsPanel } from '@/role-settings';
 import { errorText, useKept } from '@/session';
 
 const kinds: Record<DeviceInputKind, string> = {
@@ -22,7 +23,7 @@ const kinds: Record<DeviceInputKind, string> = {
 
 type TerminalIdentity = { id: string; name: string };
 
-export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, onTerminalChange, onOpenPage }: {
+export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, onTerminalChange, onOpenPage, onRoleSaved }: {
   paired: boolean;
   tables: PosTable[];
   onOpenPage: (page: 'menu' | 'guests') => void;
@@ -30,20 +31,23 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
   onDayClosed: (report: { name: string; data: ReportData }) => void;
   terminal: TerminalIdentity;
   onTerminalChange: (terminal: TerminalIdentity) => void;
+  onRoleSaved: (role: RoleRecord) => void;
 }) {
   const overview = useGetAdminOverview();
   const createStaff = useCreateStaff();
   const staffActive = useSetStaffActive();
+  const staffRolesMutation = useSetStaffRoles();
   const settings = useUpdateSettings();
   const createDevice = useCreateDevice();
   const deviceActive = useSetDeviceActive();
   const testDevice = useTestDevice();
   const resetPin = useResetStaffPin();
-  const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'devices' | 'staff' | 'tables' | 'store' | 'brand' | 'terminal' | 'online' | 'payments' | 'email'>('managerTab', 'reports');
+  const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'devices' | 'staff' | 'tables' | 'store' | 'brand' | 'terminal' | 'online' | 'payments' | 'email' | 'roles'>('managerTab', 'reports');
   const [message, setMessage] = useState('');
   const [resetStaff, setResetStaff] = useState<ResettableStaff | null>(null);
   const [resetPinError, setResetPinError] = useState('');
-  const [staff, setStaff] = useState({ name: '', pin: '', card: '', isManager: false, isKitchen: false });
+  const [staff, setStaff] = useState({ name: '', pin: '', card: '', isManager: false, isKitchen: false, roleNames: ['Server'] });
+  const [roleAssignments, setRoleAssignments] = useState<Record<string, string[]>>({});
   const [device, setDevice] = useState({ kind: 'receipt_printer' as DeviceInputKind, name: '', station: '', address: '' });
   const [tax, setTax] = useState('');
   const [terminalName, setTerminalName] = useState(terminal.name);
@@ -55,7 +59,7 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
 
   const addStaff = (event: FormEvent) => {
     event.preventDefault();
-    createStaff.mutate({ data: staff }, { ...handlers, onSuccess: (result) => { handlers.onSuccess(result); setStaff({ name: '', pin: '', card: '', isManager: false, isKitchen: false }); } });
+    createStaff.mutate({ data: staff }, { ...handlers, onSuccess: (result) => { handlers.onSuccess(result); setStaff({ name: '', pin: '', card: '', isManager: false, isKitchen: false, roleNames: ['Server'] }); } });
   };
   const addDevice = (event: FormEvent) => {
     event.preventDefault();
@@ -79,7 +83,7 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
         </div></div>
         <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
       </div>
-      <div className="section-tabs">{(['reports', 'tips', 'checks', 'devices', 'staff', 'tables', 'store', 'brand', 'terminal', 'online', 'payments', 'email'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'tables' ? 'Table management' : name === 'store' ? 'Tax' : name === 'brand' ? 'Customization' : name === 'online' ? 'Online ordering' : name === 'payments' ? 'Payments' : name === 'email' ? 'Email' : 'Terminal'}</button>)}</div>
+      <div className="section-tabs">{(['reports', 'tips', 'checks', 'devices', 'staff', 'tables', 'store', 'brand', 'terminal', 'online', 'payments', 'email', 'roles'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'tables' ? 'Table management' : name === 'store' ? 'Tax' : name === 'brand' ? 'Customization' : name === 'online' ? 'Online ordering' : name === 'payments' ? 'Payments' : name === 'email' ? 'Email' : name === 'roles' ? 'Roles' : 'Terminal'}</button>)}</div>
       {message && <div className="status-message" role="status" data-testid="manager-message">{message}</div>}
       {overview.isError && <div className="error-banner" role="alert">{errorText(overview.error)}</div>}
 
@@ -112,20 +116,58 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
 
       {data && tab === 'staff' && <>
         {data.staff.map((person) => <div className="manager-row" key={person.id}>
-          <div><strong>{person.name}</strong><span>{person.isManager ? 'Manager' : person.isKitchen ? 'Kitchen Expediter' : 'Staff'}{!person.active && ' · off'}</span></div>
+          <div><strong>{person.name}</strong><span>{person.isManager ? 'Manager' : person.isKitchen ? 'Kitchen Expediter' : 'Staff'}{person.roleNames.length > 0 && ` · ${person.roleNames.join(', ')}`}{!person.active && ' · off'}</span></div>
           <button className="button small" type="button" data-testid={`reset-staff-pin-${person.id}`} onClick={() => { setResetPinError(''); setResetStaff(person); }}>Reset PIN</button>
           <button className="button small" onClick={() => staffActive.mutate({ staffId: person.id, data: { active: !person.active } }, handlers)}>{person.active ? 'Turn off' : 'Turn on'}</button>
+          <details className="staff-roles-editor">
+            <summary>Assign roles</summary>
+            <fieldset className="role-permissions">
+              <legend>POS roles</legend>
+              {data.roles.map((role) => {
+                const selected = roleAssignments[person.id] ?? person.roleNames;
+                return <label className="role-permission" key={role.id}>
+                  <input type="checkbox" data-testid={`checkbox-staff-${person.id}-role-${role.id}`} checked={selected.includes(role.name)} onChange={() => setRoleAssignments((current) => ({
+                    ...current,
+                    [person.id]: selected.includes(role.name) ? selected.filter((entry) => entry !== role.name) : [...selected, role.name],
+                  }))} />
+                  <span><strong>{role.name}</strong><small>{role.declaration || 'No declaration provided.'}</small></span>
+                </label>;
+              })}
+              <button type="button" className="button small" data-testid={`button-save-staff-roles-${person.id}`} disabled={staffRolesMutation.isPending} onClick={() => {
+                const selected = roleAssignments[person.id] ?? person.roleNames;
+                staffRolesMutation.mutate({ staffId: person.id, data: { roleNames: selected } }, {
+                  onSuccess: (result) => { setRoleAssignments((current) => ({ ...current, [person.id]: selected })); handlers.onSuccess(result); },
+                  onError: handlers.onError,
+                });
+              }}>Save assigned roles</button>
+            </fieldset>
+          </details>
         </div>)}
         <form className="manager-form" onSubmit={addStaff}>
           <input className="field-input" aria-label="Staff name" placeholder="Name" required maxLength={60} data-testid="input-staff-name" value={staff.name} onChange={(event) => setStaff({ ...staff, name: event.target.value })} />
           <input className="field-input" aria-label="PIN" placeholder="PIN, 4–8 digits" type="password" autoComplete="new-password" inputMode="numeric" pattern="[0-9]{4,8}" required data-testid="input-staff-pin" value={staff.pin} onChange={(event) => setStaff({ ...staff, pin: event.target.value })} />
           <input className="field-input" aria-label="Card code" placeholder="Card code (optional)" type="password" autoComplete="off" maxLength={40} value={staff.card} onChange={(event) => setStaff({ ...staff, card: event.target.value })} />
-          <select className="field-select" aria-label="Role" data-testid="select-staff-role" value={staff.isManager ? 'manager' : staff.isKitchen ? 'kitchen' : 'staff'} onChange={(event) => setStaff({ ...staff, isManager: event.target.value === 'manager', isKitchen: event.target.value === 'kitchen' })}>
+          <select className="field-select" aria-label="Account type" data-testid="select-staff-role" value={staff.isManager ? 'manager' : staff.isKitchen ? 'kitchen' : 'staff'} onChange={(event) => setStaff((current) => ({
+            ...current,
+            isManager: event.target.value === 'manager',
+            isKitchen: event.target.value === 'kitchen',
+            roleNames: event.target.value === 'kitchen' ? [] : current.roleNames.length ? current.roleNames : ['Server'],
+          }))}>
             <option value="staff">Staff (terminal)</option>
             <option value="kitchen">Kitchen Expediter (kitchen display only)</option>
             <option value="manager">Manager (admin)</option>
           </select>
-          <button className="button primary" data-testid="button-add-staff">Add person</button>
+          {!staff.isKitchen && <fieldset className="role-permissions staff-role-picker">
+            <legend>Assign POS roles</legend>
+            {data.roles.map((role) => <label className="role-permission" key={role.id}>
+              <input type="checkbox" data-testid={`checkbox-new-staff-role-${role.id}`} checked={staff.roleNames.includes(role.name)} onChange={() => setStaff((current) => ({
+                ...current,
+                roleNames: current.roleNames.includes(role.name) ? current.roleNames.filter((entry) => entry !== role.name) : [...current.roleNames, role.name],
+              }))} />
+              <span><strong>{role.name}</strong><small>{role.declaration || 'No declaration provided.'}</small></span>
+            </label>)}
+          </fieldset>}
+          <button className="button primary" data-testid="button-add-staff" disabled={createStaff.isPending || (!staff.isManager && !staff.isKitchen && staff.roleNames.length === 0)}>Add person</button>
         </form>
       </>}
 
@@ -142,6 +184,8 @@ export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, 
       {tab === 'payments' && <ProviderSettingsPanel key="stripe" provider="stripe" />}
 
       {tab === 'email' && <ProviderSettingsPanel key="resend" provider="resend" />}
+
+      {data && tab === 'roles' && <RoleSettingsPanel roles={data.roles} onMessage={setMessage} onRoleSaved={(role) => { onRoleSaved(role); void overview.refetch(); }} />}
 
       {tab === 'terminal' && <form className="manager-form terminal-manager-form" onSubmit={saveTerminal}>
         <div className="dialog-copy">Each browser keeps its own terminal identity, so the same POS can identify separate service stations.</div>

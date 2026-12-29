@@ -833,6 +833,23 @@ export interface PosSummary {
   netSalesCents: number;
 }
 
+export type RolePermission = typeof RolePermission[keyof typeof RolePermission];
+
+
+export const RolePermission = {
+  pos: 'pos',
+  checkout: 'checkout',
+  kds: 'kds',
+  manager_tools: 'manager_tools',
+  cash_drawer: 'cash_drawer',
+} as const;
+
+export interface RoleSummary {
+  name: string;
+  declaration: string;
+  permissions: RolePermission[];
+}
+
 export interface ShiftSalesSummary {
   cashCents: number;
   cardCents: number;
@@ -952,6 +969,8 @@ export interface PosBootstrap {
   menus: Menu[];
   menuItems: MenuItem[];
   summary: PosSummary;
+  permissions: RolePermission[];
+  availableRoles: RoleSummary[];
   shiftSummary: ShiftSalesSummary;
   recentActivity: PosActivity[];
   quickOrders: PosOrder[];
@@ -1262,6 +1281,7 @@ export interface StaffProfile {
   name: string;
   isManager: boolean;
   isKitchen: boolean;
+  roles: RoleSummary[];
 }
 
 export interface Shift {
@@ -1275,37 +1295,58 @@ export interface Session {
   shift: Shift | null;
 }
 
-export type RoleInputRole = typeof RoleInputRole[keyof typeof RoleInputRole];
-
-
-export const RoleInputRole = {
-  Manager: 'Manager',
-  Server: 'Server',
-  Bartender: 'Bartender',
-  Cashier: 'Cashier',
-} as const;
-
 export interface RoleInput {
-  role: RoleInputRole;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  role: string;
 }
 
-export type RoleChangeInputRole = typeof RoleChangeInputRole[keyof typeof RoleChangeInputRole];
-
-
-export const RoleChangeInputRole = {
-  Manager: 'Manager',
-  Server: 'Server',
-  Bartender: 'Bartender',
-  Cashier: 'Cashier',
-} as const;
-
 export interface RoleChangeInput {
-  role: RoleChangeInputRole;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  role: string;
   /**
      * @minLength 4
      * @maxLength 40
      */
   managerCode: string;
+}
+
+export interface RoleRecord {
+  id: string;
+  name: string;
+  declaration: string;
+  permissions: RolePermission[];
+  builtIn: boolean;
+}
+
+export interface RoleCreateInput {
+  /**
+     * @minLength 2
+     * @maxLength 40
+     */
+  name: string;
+  /** @maxLength 240 */
+  declaration: string;
+  permissions: RolePermission[];
+}
+
+export interface RoleUpdateInput {
+  /** @maxLength 240 */
+  declaration: string;
+  permissions: RolePermission[];
+}
+
+export interface StaffRolesInput {
+  /**
+     * @items.minLength 2
+     * @items.maxLength 40
+     */
+  roleNames: string[];
 }
 
 export interface ManagerInput {
@@ -1455,6 +1496,7 @@ export interface StaffRecord {
   name: string;
   isManager: boolean;
   isKitchen: boolean;
+  roleNames: string[];
   active: boolean;
 }
 
@@ -1490,6 +1532,7 @@ export interface PrintJob {
 export interface AdminOverview {
   taxRateBps: number;
   staff: StaffRecord[];
+  roles: RoleRecord[];
   devices: Device[];
   jobs: PrintJob[];
 }
@@ -1567,6 +1610,11 @@ export interface StaffInput {
   card?: string;
   isManager: boolean;
   isKitchen?: boolean;
+  /**
+     * @items.minLength 2
+     * @items.maxLength 40
+     */
+  roleNames: string[];
 }
 
 export interface GuestPasswordInput {

@@ -6,7 +6,7 @@ import {
   SetMenuItemActiveBody, UpdateCategoryBody, UpdateMenuBody, UpdateMenuItemBody, UpdateProductGroupBody,
 } from "@workspace/api-zod";
 import { db, posCategories, posMenuItems, posMenus, posProductGroups, posStores, type PosMenuModifierGroup } from "@workspace/db";
-import { audit, isAdmin, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
+import { audit, isAdmin, randomUUID, Refusal, requireManagerTools, requireStaff, staffOf } from "../lib/auth";
 import { bannerMenu, nextSku, storeMenu } from "../lib/menu";
 
 const router: IRouter = Router();
@@ -35,14 +35,10 @@ router.use("/admin/menu-setup", (req, res, next) => {
     next();
     return;
   }
-  void requireStaff(req, res, () => {
-    if (!staffOf(res).isManager) {
-      res.status(403).json({ error: "Manager account required." });
-      return;
-    }
+  void requireStaff(req, res, () => requireManagerTools(req, res, () => {
     res.locals.actor = staffOf(res).id;
     next();
-  });
+  }));
 });
 
 type Scope = Awaited<ReturnType<typeof bannerMenu>> & Partial<Awaited<ReturnType<typeof storeMenu>>>;

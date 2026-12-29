@@ -16,6 +16,8 @@ import type { PosOrder } from './posOrder';
 import type { PosSummary } from './posSummary';
 import type { PosTable } from './posTable';
 import type { ReadyOrder } from './readyOrder';
+import type { RolePermission } from './rolePermission';
+import type { RoleSummary } from './roleSummary';
 import type { ShiftSalesSummary } from './shiftSalesSummary';
 
 export interface PosBootstrap {
@@ -24,6 +26,8 @@ export interface PosBootstrap {
   menus: Menu[];
   menuItems: MenuItem[];
   summary: PosSummary;
+  permissions: RolePermission[];
+  availableRoles: RoleSummary[];
   shiftSummary: ShiftSalesSummary;
   recentActivity: PosActivity[];
   quickOrders: PosOrder[];

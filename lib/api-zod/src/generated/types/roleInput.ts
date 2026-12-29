@@ -5,8 +5,11 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
-import type { RoleInputRole } from './roleInputRole';
 
 export interface RoleInput {
-  role: RoleInputRole;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  role: string;
 }

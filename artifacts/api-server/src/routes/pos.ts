@@ -28,7 +28,8 @@ import {
   VoidOrderItemParams,
 } from "@workspace/api-zod";
 import { db, posDevices, posMenuItems, posOrderItems, posOrders, posPayments, posProductGroups, posShifts, posStaff, posTables } from "@workspace/db";
-import { audit, findByCode, randomUUID, Refusal, requireManagerCode, requireStaff, shiftOf, staffOf } from "../lib/auth";
+import { audit, findByCode, randomUUID, Refusal, requireManagerCode, requireRolePermission, requireStaff, shiftOf, staffOf } from "../lib/auth";
+import { roleAllows, rolePermissions, roleSummaries, listRoles } from "../lib/roles";
 import { releasePending } from "../lib/stripe";
 import { chooseModifiers, priceOf } from "../lib/modifiers";
 import { ensureFloors } from "../lib/floors";
@@ -42,7 +43,7 @@ import { storeGuest } from "../lib/guests";
 const router: IRouter = Router();
 
 // Every table and payment action needs an open shift.
-router.use("/pos", requireStaff, async (_req, res, next) => {
+router.use("/pos", requireStaff, requireRolePermission("pos"), async (_req, res, next) => {
   await shiftOf(res);
   next();
 });
@@ -132,11 +133,17 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
   const openShifts = await db.select().from(posShifts).where(isNull(posShifts.closedAt)).orderBy(posShifts.openedAt);
   const colorOf = (staffId: string | null | undefined) => openShifts.find((entry) => entry.staffId === staffId)?.color ?? null;
   const override = staff.isManager && shift.role === "Manager";
+  const permissions = await rolePermissions(shift.role, staff.isManager);
+  const availableRoles = staff.isManager
+    ? await roleSummaries((await listRoles()).map((role) => role.name))
+    : await roleSummaries(staff.roleNames);
   const mine = payments.filter((payment) => payment.shiftId === shift.id && payment.staffId === staff.id);
   const sum = (tender: string) => mine.reduce((total, payment) => total + (payment.tenderType === tender ? payment.amountCents : 0), 0);
 
   res.json({
     readyOrders: await readyOrders(),
+    permissions,
+    availableRoles,
     tipChoices: await currentTipChoices(),
     quickOrderModes,
     floors: floors.map(({ id, name, elements }) => ({ id, name, elements })),
@@ -424,10 +431,13 @@ router.post("/pos/orders/:orderId/send", async (req, res): Promise<void> => {
   res.json((await loadOrder(orderId)).dto);
 });
 
-router.post("/pos/orders/:orderId/payments", async (req, res): Promise<void> => {
+router.post("/pos/orders/:orderId/payments", requireRolePermission("checkout"), async (req, res): Promise<void> => {
   const { orderId } = parse(SimulatePosPaymentParams, req.params);
   const body = parse(SimulatePosPaymentBody, req.body);
   const shift = await shiftOf(res);
+  if (body.tenderType === "cash" && !await roleAllows(shift.role, staffOf(res).isManager, "cash_drawer")) {
+    throw new Refusal("Your current role does not have cash drawer access.", 403);
+  }
   const { order, items, taxBps } = await editableOrder(orderId, staffOf(res), { allowPartPaid: true });
   if (items.some((item) => item.status === "new")) throw new Refusal("Send or release all items before checkout.");
   const message = `Simulator ${body.outcome} as ${body.tenderType}. No real payment was processed.`;

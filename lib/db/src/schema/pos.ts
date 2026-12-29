@@ -250,8 +250,23 @@ export const posStaff = pgTable("pos_staff", {
   isManager: boolean("is_manager").notNull().default(false),
   // Kitchen Expediter: may use the kitchen display and nothing else.
   isKitchen: boolean("is_kitchen").notNull().default(false),
+  roleNames: text("role_names").array().notNull().default(sql`ARRAY['Server', 'Bartender', 'Cashier']::text[]`),
   active: boolean("active").notNull().default(true),
 });
+
+export const posRoles = pgTable("pos_roles", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  declaration: text("declaration").notNull().default(""),
+  permissions: text("permissions").array().notNull().default(sql`ARRAY['pos', 'checkout', 'cash_drawer']::text[]`),
+  builtIn: boolean("built_in").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("pos_roles_name_lower_idx").on(sql`lower(${table.name})`),
+]);
+export const insertPosRoleSchema = createInsertSchema(posRoles).omit({ createdAt: true });
+export type InsertPosRole = z.infer<typeof insertPosRoleSchema>;
+export type PosRoleRecord = typeof posRoles.$inferSelect;
 
 export const posShifts = pgTable("pos_shifts", {
   id: text("id").primaryKey(),

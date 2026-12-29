@@ -32,7 +32,7 @@ import {
   SignInWebGuestBody,
 } from "@workspace/api-zod";
 import { db, posGuests, posOrderItems, posOrders, posPayments, posStores } from "@workspace/db";
-import { audit, randomUUID, Refusal, requireStaff, signValue, staffOf } from "../lib/auth";
+import { audit, randomUUID, Refusal, requireManagerTools, requireStaff, signValue, staffOf } from "../lib/auth";
 import { configuredHours, currentStore } from "../lib/banner";
 import { hashWebPassword } from "../lib/credentials";
 import { emailReady, sendEmail } from "../lib/providers";
@@ -76,13 +76,7 @@ const settingsOf = (store: typeof posStores.$inferSelect) => ({
 });
 
 const manager: RequestHandler = (req, res, next) => {
-  void requireStaff(req, res, () => {
-    if (!staffOf(res).isManager) {
-      res.status(403).json({ error: "Manager account required." });
-      return;
-    }
-    next();
-  });
+  void requireStaff(req, res, () => requireManagerTools(req, res, next));
 };
 
 router.get("/admin/web", manager, async (_req, res): Promise<void> => {

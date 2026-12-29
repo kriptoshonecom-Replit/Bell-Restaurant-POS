@@ -5,10 +5,12 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+import type { RoleSummary } from './roleSummary';
 
 export interface StaffProfile {
   id: string;
   name: string;
   isManager: boolean;
   isKitchen: boolean;
+  roles: RoleSummary[];
 }

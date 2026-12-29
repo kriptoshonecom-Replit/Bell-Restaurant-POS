@@ -6,24 +6,39 @@ import { audit, createToken, findByCode, openShift, randomUUID, Refusal, require
 import { ensureDemoData } from "../lib/demo-data";
 import { closeShift } from "../lib/reports";
 import { activeStatuses } from "../lib/orders";
+import { ensureRoleCatalog, listRoles, roleAllows, roleNamesExist, roleSummaries } from "../lib/roles";
 
 const router: IRouter = Router();
 const shiftDto = (shift: { id: string; role: string }) => ({ id: shift.id, role: shift.role });
 
 // The Manager role belongs to manager accounts; approval alone does not grant it.
-function requireRoleAllowed(res: Response, role: string): void {
-  if (role === "Manager" && !staffOf(res).isManager) throw new Refusal("Only a manager account can use the Manager role.", 403);
+async function requireRoleAllowed(res: Response, role: string): Promise<void> {
+  const staff = staffOf(res);
+  if (role === "Manager") {
+    if (!staff.isManager) throw new Refusal("Only a manager account can use the Manager role.", 403);
+    return;
+  }
+  if (!staff.roleNames.includes(role) || !await roleNamesExist([role])) {
+    throw new Refusal("That role is not assigned to this employee.", 403);
+  }
+  if (!await roleAllows(role, staff.isManager, "pos")) {
+    throw new Refusal("That role does not allow POS access.", 403);
+  }
 }
 
 router.post("/auth/login", async (req, res): Promise<void> => {
   await ensureDemoData();
+  await ensureRoleCatalog();
   const body = SignInBody.safeParse(req.body);
   const staff = body.success ? await findByCode(req, body.data.code) : null;
   if (!staff) throw new Refusal("That PIN or card was not recognized.", 401);
   const shift = await openShift(staff.id);
+  const roles = staff.isManager
+    ? await roleSummaries((await listRoles()).map((role) => role.name))
+    : await roleSummaries(staff.roleNames);
   res.json({
     token: createToken(staff.id),
-    staff: { id: staff.id, name: staff.name, isManager: staff.isManager, isKitchen: staff.isKitchen },
+    staff: { id: staff.id, name: staff.name, isManager: staff.isManager, isKitchen: staff.isKitchen, roles },
     shift: shift ? shiftDto(shift) : null,
   });
 });
@@ -31,7 +46,7 @@ router.post("/auth/login", async (req, res): Promise<void> => {
 router.post("/shifts/clock-in", requireStaff, async (req, res): Promise<void> => {
   const body = ClockInBody.safeParse(req.body);
   if (!body.success) throw new Refusal("Choose a role.", 400);
-  requireRoleAllowed(res, body.data.role);
+  await requireRoleAllowed(res, body.data.role);
   const staffId = staffOf(res).id;
   let shift = await openShift(staffId);
   if (!shift) {
@@ -50,7 +65,7 @@ router.post("/shifts/clock-in", requireStaff, async (req, res): Promise<void> =>
 router.post("/shifts/role", requireStaff, async (req, res): Promise<void> => {
   const body = ChangeRoleBody.safeParse(req.body);
   if (!body.success) throw new Refusal("Choose a role and get manager approval.", 400);
-  requireRoleAllowed(res, body.data.role);
+  await requireRoleAllowed(res, body.data.role);
   const manager = await requireManagerCode(req, body.data.managerCode);
   const current = await shiftOf(res);
   const [shift] = await db.update(posShifts).set({ role: body.data.role }).where(eq(posShifts.id, current.id)).returning();

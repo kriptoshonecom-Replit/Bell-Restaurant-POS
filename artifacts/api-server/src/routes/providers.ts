@@ -1,7 +1,7 @@
 // Payment and email provider settings, for store managers and the Bell administrator.
 import { Router, type IRouter, type RequestHandler } from "express";
 import { SaveResendSettingsBody, SaveStripeSettingsBody, SendTestEmailBody } from "@workspace/api-zod";
-import { audit, isAdmin, Refusal, requireStaff, staffOf } from "../lib/auth";
+import { audit, isAdmin, Refusal, requireManagerTools, requireStaff, staffOf } from "../lib/auth";
 import { providerStatus, saveProviderSettings, secretUpdate, sendTestEmail } from "../lib/providers";
 import { failure, testStripe } from "../lib/stripe";
 
@@ -18,14 +18,10 @@ const guard: RequestHandler = (req, res, next) => {
     next();
     return;
   }
-  void requireStaff(req, res, () => {
-    if (!staffOf(res).isManager) {
-      res.status(403).json({ error: "Manager account required." });
-      return;
-    }
+  void requireStaff(req, res, () => requireManagerTools(req, res, () => {
     res.locals.actor = staffOf(res).id;
     next();
-  });
+  }));
 };
 router.use("/admin/providers", guard);
 

@@ -5,17 +5,23 @@ import {
   AdjustTipBody,
   BumpKitchenItemsBody,
   ReadyKitchenItemsBody,
+  CreateAdminRoleBody,
   CreateDeviceBody,
   CreateStaffBody,
   PreviewReportBody,
   RunEndOfDayBody,
+  SetStaffRolesBody,
+  SetStaffRolesParams,
   SetDeviceActiveBody,
   ResetStaffPinBody,
   SetStaffActiveBody,
   UpdateSettingsBody,
+  UpdateAdminRoleBody,
+  UpdateAdminRoleParams,
 } from "@workspace/api-zod";
-import { db, posDevices, posPayments, posOrderItems, posOrders, posPrintJobs, posReports, posSettings, posShifts, posStaff, posTables } from "@workspace/db";
-import { audit, credentialHash, openShift, randomUUID, Refusal, requireKitchen, requireManagerCode, requireStaff, staffOf } from "../lib/auth";
+import { db, posDevices, posPayments, posOrderItems, posOrders, posPrintJobs, posReports, posRoles, posSettings, posShifts, posStaff, posTables } from "@workspace/db";
+import { audit, credentialHash, openShift, randomUUID, Refusal, requireKitchen, requireManagerCode, requireManagerTools, requireRolePermission, requireStaff, staffOf } from "../lib/auth";
+import { ensureRoleCatalog, getRoleById, listRoles, roleAllows, roleDto, roleNamesExist } from "../lib/roles";
 import { buildReport, closeShift, lastSettlement, saveReport } from "../lib/reports";
 import { releasePending } from "../lib/stripe";
 import { resetStaffPin } from "../lib/credentials";
@@ -24,13 +30,7 @@ import { activeStatuses, closeCollectedWebOrders, loadOrder, settle, storeTaxBps
 import { capturePayment, failure, intentOf, testStripe } from "../lib/stripe";
 
 const router: IRouter = Router();
-const requireManager: RequestHandler = (_req, res, next) => {
-  if (!staffOf(res).isManager) {
-    res.status(403).json({ error: "Manager account required." });
-    return;
-  }
-  next();
-};
+const requireManager: RequestHandler = requireManagerTools;
 const valid = <T>(result: { success: boolean; data?: T }): T => {
   if (!result.success) throw new Refusal("Check the details and try again.", 400);
   return result.data as T;
@@ -77,7 +77,7 @@ router.post("/pos/kitchen/ready", requireKitchen, async (req, res): Promise<void
 });
 
 // Any server may run food, so this is not limited to the order's owner.
-router.post("/pos/orders/:orderId/picked-up", requireStaff, async (req, res): Promise<void> => {
+router.post("/pos/orders/:orderId/picked-up", requireStaff, requireRolePermission("pos"), async (req, res): Promise<void> => {
   const orderId = String(req.params.orderId);
   await db.update(posOrderItems).set({ pickedUpAt: new Date() })
     .where(and(eq(posOrderItems.orderId, orderId), isNotNull(posOrderItems.readyAt), isNull(posOrderItems.pickedUpAt)));
@@ -95,7 +95,10 @@ router.use("/admin", (req, res, next) => {
 
 // Changing money after a check is closed needs a manager working in the Manager role.
 async function requireManagerRole(staffId: string): Promise<void> {
-  if ((await openShift(staffId))?.role !== "Manager") throw new Refusal("Switch to the Manager role to adjust tips.", 403);
+  const shift = await openShift(staffId);
+  if (!shift || !await roleAllows(shift.role, true, "manager_tools")) {
+    throw new Refusal("Switch to a role with manager tools access.", 403);
+  }
 }
 
 /** Approved payments on closed checks in the current business day. A settled day stays as reported. */
@@ -215,19 +218,75 @@ router.post("/admin/end-of-day", async (req, res): Promise<void> => {
 });
 
 router.get("/admin", async (_req, res): Promise<void> => {
-  const [taxRateBps, staff, devices, jobs] = await Promise.all([
+  const [taxRateBps, staff, roles, devices, jobs] = await Promise.all([
     storeTaxBps(),
     db.select().from(posStaff).orderBy(asc(posStaff.name)),
+    listRoles(),
     db.select().from(posDevices).orderBy(asc(posDevices.kind), asc(posDevices.name)),
     db.select().from(posPrintJobs).orderBy(desc(posPrintJobs.createdAt)).limit(20),
   ]);
   res.json({
     taxRateBps,
     // Credential hashes never leave the server.
-    staff: staff.map(({ id, name, isManager, isKitchen, active }) => ({ id, name, isManager, isKitchen, active })),
+     staff: staff.map(({ id, name, isManager, isKitchen, roleNames, active }) => ({ id, name, isManager, isKitchen, roleNames, active })),
+     roles: roles.map(roleDto),
     devices,
     jobs,
   });
+});
+
+router.get("/admin/roles", async (_req, res): Promise<void> => {
+  res.json((await listRoles()).map(roleDto));
+});
+
+router.post("/admin/roles", async (req, res): Promise<void> => {
+  const body = valid(CreateAdminRoleBody.safeParse(req.body));
+  const name = body.name.trim();
+  if (name.toLowerCase() === "manager" || name.toLowerCase() === "kitchen expediter") {
+    throw new Refusal("That name is reserved for a protected account type.", 400);
+  }
+  const [created] = await db.insert(posRoles).values({
+    id: `role-${randomUUID()}`,
+    name,
+    declaration: body.declaration.trim(),
+    permissions: [...new Set(body.permissions)],
+    builtIn: false,
+  }).onConflictDoNothing().returning();
+  if (!created) throw new Refusal("A role with that name already exists.", 409);
+  await audit(staffOf(res).id, "role-create", created.id, created.name);
+  res.status(201).json(roleDto(created));
+});
+
+router.put("/admin/roles/:roleId", async (req, res): Promise<void> => {
+  const { roleId } = valid(UpdateAdminRoleParams.safeParse(req.params));
+  const body = valid(UpdateAdminRoleBody.safeParse(req.body));
+  const existing = await getRoleById(roleId);
+  if (!existing) throw new Refusal("Role not found.", 404);
+  const [updated] = await db.update(posRoles).set({
+    declaration: body.declaration.trim(),
+    permissions: [...new Set(body.permissions)],
+  }).where(eq(posRoles.id, roleId)).returning();
+  await audit(staffOf(res).id, "role-update", roleId, updated.name);
+  res.json(roleDto(updated));
+});
+
+router.put("/admin/staff/:staffId/roles", async (req, res): Promise<void> => {
+  const { staffId } = valid(SetStaffRolesParams.safeParse(req.params));
+  const { roleNames: submittedNames } = valid(SetStaffRolesBody.safeParse(req.body));
+  const roleNames = [...new Set(submittedNames)];
+  if (!await roleNamesExist(roleNames)) throw new Refusal("Choose roles that exist in this store.", 400);
+  const [target] = await db.select().from(posStaff).where(eq(posStaff.id, staffId)).limit(1);
+  if (!target) throw new Refusal("Staff member not found.", 404);
+  if (!target.isManager && !target.isKitchen && roleNames.length === 0) {
+    throw new Refusal("Assign at least one role to a staff account.", 400);
+  }
+  const currentShift = await openShift(staffId);
+  if (currentShift && currentShift.role !== "Manager" && !roleNames.includes(currentShift.role)) {
+    throw new Refusal("The employee is currently working in that role. Change it after the shift ends.", 409);
+  }
+  await db.update(posStaff).set({ roleNames }).where(eq(posStaff.id, staffId));
+  await audit(staffOf(res).id, "staff-roles", staffId, roleNames.join(", "));
+  res.json({ message: `Roles saved for ${target.name}.` });
 });
 
 router.get("/admin/checks", async (_req, res): Promise<void> => {
@@ -359,11 +418,16 @@ router.post("/admin/orders/:orderId/reopen", async (req, res): Promise<void> => 
 
 router.post("/admin/staff", async (req, res): Promise<void> => {
   const body = valid(CreateStaffBody.safeParse(req.body));
+  const roleNames = [...new Set(body.roleNames)];
+  if (!await roleNamesExist(roleNames)) throw new Refusal("Choose roles that exist in this store.", 400);
+  if (!body.isManager && !body.isKitchen && roleNames.length === 0) {
+    throw new Refusal("Assign at least one role to a staff account.", 400);
+  }
   const card = body.card?.trim();
   const id = `staff-${randomUUID()}`;
   const [created] = await db
     .insert(posStaff)
-    .values({ id, name: body.name.trim(), isManager: body.isManager, isKitchen: !body.isManager && Boolean(body.isKitchen), pinHash: credentialHash(body.pin), cardHash: card ? credentialHash(card) : null })
+    .values({ id, name: body.name.trim(), isManager: body.isManager, isKitchen: !body.isManager && Boolean(body.isKitchen), roleNames, pinHash: credentialHash(body.pin), cardHash: card ? credentialHash(card) : null })
     .onConflictDoNothing()
     .returning();
   if (!created) throw new Refusal("That PIN or card is already in use. Choose another.");

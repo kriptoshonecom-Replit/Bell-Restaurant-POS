@@ -50,7 +50,10 @@ export default function Kitchen() {
   if (!signedIn) return <PinScreen testId="screen-kitchen-pin" eyebrow="KITCHEN DISPLAY" title="Open the pass." instruction="Enter your staff PIN or swipe your card to continue." min={4} max={8} card dark={isDark} themeControl={{ testId: 'button-kds-theme', onToggle: () => setIsDark((value) => !value) }}
     busy={signIn.isPending} error={signIn.isError ? errorText(signIn.error) : refused}
     onSubmit={(code) => { setRefused(''); signIn.mutate({ data: { code } }, { onSuccess: (session) => {
-      if (!session.staff.isKitchen && !session.staff.isManager) { setRefused('Only Kitchen Expediters and managers can open the kitchen display.'); return; }
+      if (!session.staff.isKitchen && !session.staff.isManager && !session.staff.roles.some((role) => role.permissions.includes('kds'))) {
+        setRefused('This account does not have kitchen display access.');
+        return;
+      }
       setToken(session.token);
       // Drop an error left over from the previous sign-in before reading tickets again.
       queryClient.removeQueries({ queryKey: getListKitchenTicketsQueryKey() });
