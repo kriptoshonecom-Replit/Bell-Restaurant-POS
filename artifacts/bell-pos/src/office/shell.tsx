@@ -12,10 +12,12 @@ import {
   UtensilsCrossed,
   Monitor,
   MonitorCog,
+  Moon,
   Columns3,
   PencilRuler,
   SlidersHorizontal,
   Smartphone,
+  Sun,
   Store as StoreIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -54,11 +56,13 @@ type ShellProps = {
   onSignOut: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  isDark: boolean;
+  onToggleTheme: () => void;
   /** Unsaved changes: leaving would lose them. */
   dirty?: boolean;
 };
 
-export function Shell({ page, banners, banner, store, go: move, onSignOut, children, footer, dirty }: ShellProps) {
+export function Shell({ page, banners, banner, store, go: move, onSignOut, children, footer, isDark, onToggleTheme, dirty }: ShellProps) {
   const go: Go = (...to) => {
     if (dirty && !window.confirm("Leave without saving your changes?")) return;
     move(...to);
@@ -81,10 +85,10 @@ export function Shell({ page, banners, banner, store, go: move, onSignOut, child
   }, [open]);
 
   return (
-    <div className="bo">
+    <div className="bo" data-theme={isDark ? "dark" : "light"}>
       <aside className="bo-side">
         <button type="button" className="bo-logo bo-link" onClick={() => go("Navigator", store.id)}>
-          <img src={`${import.meta.env.BASE_URL}bell-logo.png`} alt="Bell" width={104} height={50} />
+          <img src={`${import.meta.env.BASE_URL}${isDark ? "bell-logo.png" : "bell-logo-light.png"}`} alt="Bell" width={104} height={50} />
         </button>
         <div className="bo-banner" ref={menu}>
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -125,7 +129,13 @@ export function Shell({ page, banners, banner, store, go: move, onSignOut, child
             <ChevronRight size={14} />
             <span aria-current="page">{page === "BannerSettings" ? "Banner settings" : page === "BannerMenus" ? "Banner menus" : page === "Payments" || page === "Email" ? page : store.name}{page === "StoreSettings" ? " · Settings" : page === "NodeSetup" ? " · New node" : page === "FloorPlans" ? " · Floor design" : page === "Guests" ? " · Guests" : page === "Staff" ? " · Staff" : ""}</span>
           </nav>
-          {store.current && !page.startsWith("Banner") && page !== "Payments" && page !== "Email" && <span className="bo-sample">This Bell's store</span>}
+          <div className="bo-top-actions">
+            {store.current && !page.startsWith("Banner") && page !== "Payments" && page !== "Email" && <span className="bo-sample">This Bell's store</span>}
+            <button type="button" className="bo-theme-toggle" aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"} aria-pressed={isDark} title={isDark ? "Switch to light theme" : "Switch to dark theme"} data-testid="button-office-theme" onClick={onToggleTheme}>
+              {isDark ? <Sun size={15} /> : <Moon size={15} />}
+              <span>{isDark ? "Light theme" : "Dark theme"}</span>
+            </button>
+          </div>
         </div>
         <div className="bo-scroll">{children}</div>
         {footer}

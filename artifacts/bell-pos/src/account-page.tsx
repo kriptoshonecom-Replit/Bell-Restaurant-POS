@@ -11,6 +11,7 @@ import {
 } from '@workspace/api-client-react';
 import { errorText, money, setToken, useKept } from '@/session';
 import { useBrand } from '@/brand';
+import { applySurfaceTheme, readSurfaceTheme, saveSurfaceTheme } from '@/surface-theme';
 
 const formatDate = (value: string) => new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const emitTheme = () => window.dispatchEvent(new Event('bell-theme-change'));
@@ -20,7 +21,7 @@ export function AccountPage() {
   const logo = useBrand()?.logo;
   const [resetToken, setResetToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('reset') ?? '');
   const [signedIn, setSignedIn] = useKept('signedIn', false);
-  const [dark, setDark] = useState(() => localStorage.getItem('bell-theme') !== 'light');
+  const [dark, setDark] = useState(() => readSurfaceTheme('web'));
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [setup, setSetup] = useState<{ clientSecret: string; publishableKey: string } | null>(null);
@@ -36,8 +37,8 @@ export function AccountPage() {
     return () => { document.title = 'Bell POS'; };
   }, []);
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark);
-    localStorage.setItem('bell-theme', dark ? 'dark' : 'light');
+    applySurfaceTheme(dark);
+    saveSurfaceTheme('web', dark);
     emitTheme();
   }, [dark]);
   const signOut = () => {

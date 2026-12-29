@@ -15,15 +15,21 @@ import { NodeSetup } from './node-setup';
 import { GuestManager } from '@/guests';
 import { OfficeStaff } from './staff';
 import { ProviderSettingsPanel } from '@/provider-settings';
+import { applySurfaceTheme, readSurfaceTheme, saveSurfaceTheme } from '@/surface-theme';
 import './office.css';
 
-export type PageProps = { banners: OfficeBanner[]; banner: OfficeBanner; store: OfficeStore; nodeId: string | null; go: Go; refresh: () => void; onSignOut: () => void };
+export type PageProps = { banners: OfficeBanner[]; banner: OfficeBanner; store: OfficeStore; nodeId: string | null; go: Go; refresh: () => void; onSignOut: () => void; isDark: boolean; onToggleTheme: () => void };
 
 export default function Office() {
+  const [isDark, setIsDark] = useState(() => readSurfaceTheme('office'));
   useEffect(() => {
     document.title = 'Bell POS BOH';
     return () => { document.title = 'Bell POS'; };
   }, []);
+  useEffect(() => {
+    applySurfaceTheme(isDark);
+    saveSurfaceTheme('office', isDark);
+  }, [isDark]);
 
   const qc = useQueryClient();
   const [signedIn, setSignedIn] = useKept('signedIn', false);
@@ -33,7 +39,7 @@ export default function Office() {
   const signOut = () => { setToken(null); setSignedIn(false); qc.clear(); };
   useEffect(() => { if (status === 401) signOut(); }, [status]);
 
-  if (!signedIn) return <AdminSignIn onSignIn={(token) => { setToken(token); qc.clear(); setSignedIn(true); }} />;
+  if (!signedIn) return <AdminSignIn isDark={isDark} onToggleTheme={() => setIsDark((dark) => !dark)} onSignIn={(token) => { setToken(token); qc.clear(); setSignedIn(true); }} />;
 
   const banners = office.data?.banners ?? [];
   if (!banners.length) return <main className="kitchen-screen">{office.isError ? <div className="error-banner" role="alert">{errorText(office.error)} <button className="button small" onClick={() => void office.refetch()}>Retry</button></div> : <p>Loading back office…</p>}</main>;
@@ -41,6 +47,7 @@ export default function Office() {
   const store = banner.stores.find((s) => s.id === at.storeId) ?? banner.stores[0];
   const props: PageProps = {
     banners, banner, store, nodeId: at.nodeId ?? null, onSignOut: signOut,
+    isDark, onToggleTheme: () => setIsDark((dark) => !dark),
     go: (page, storeId, nodeId) => setAt({ page, storeId, nodeId }),
     refresh: () => void qc.invalidateQueries({ queryKey: getGetOfficeQueryKey() }),
   };

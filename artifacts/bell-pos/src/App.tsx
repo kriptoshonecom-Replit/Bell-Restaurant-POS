@@ -49,6 +49,7 @@ import { LineDialog } from '@/line-dialog';
 import { HeldAlert } from '@/held-alert';
 import { Cloche, ReadyAlert } from '@/ready-alert';
 import { errorText, money, setToken, useKept } from '@/session';
+import { applySurfaceTheme, readSurfaceTheme, saveSurfaceTheme } from '@/surface-theme';
 
 const queryClient = new QueryClient();
 
@@ -123,7 +124,7 @@ function Home() {
   const paymentMutation = useSimulatePosPayment();
   const [cardPending, setCardPending] = useState(false);
 
-  const [isDark, setIsDark] = useState(() => localStorage.getItem('bell-theme') !== 'light');
+  const [isDark, setIsDark] = useState(() => readSurfaceTheme('pos'));
   const [localTerminal, setTerminal] = useState<TerminalIdentity>(readTerminalIdentity);
   // A paired unit takes its identity from the back office.
   const node = useNode();
@@ -191,8 +192,8 @@ function Home() {
   }, [floorNotice]);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark);
-    localStorage.setItem('bell-theme', isDark ? 'dark' : 'light');
+    applySurfaceTheme(isDark);
+    saveSurfaceTheme('pos', isDark);
   }, [isDark]);
 
   useEffect(() => {

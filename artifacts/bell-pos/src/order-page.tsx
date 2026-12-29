@@ -13,17 +13,18 @@ import { errorText, money, setToken, useKept } from '@/session';
 import { useBrand } from '@/brand';
 import { Cloche } from '@/ready-alert';
 import { menuImageSrc } from '@/menu-images';
+import { applySurfaceTheme, readSurfaceTheme, saveSurfaceTheme } from '@/surface-theme';
 
 type Line = { key: string; menuItemId: string; name: string; priceCents: number; choices: string; modifierOptionIds: string[]; quantity: number };
 
 export function OrderPage() {
   const qc = useQueryClient();
   const logo = useBrand()?.logo;
-  const [isDark, setIsDark] = useState(() => localStorage.getItem('bell-theme') !== 'light');
+  const [isDark, setIsDark] = useState(() => readSurfaceTheme('web'));
   const store = useGetWebStore({ query: { queryKey: getGetWebStoreQueryKey(), refetchInterval: 60_000 } });
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark);
-    localStorage.setItem('bell-theme', isDark ? 'dark' : 'light');
+    applySurfaceTheme(isDark);
+    saveSurfaceTheme('web', isDark);
   }, [isDark]);
   useEffect(() => {
     document.title = store.data?.name ? `${store.data.name} · WEB` : 'Bell POS WEB';

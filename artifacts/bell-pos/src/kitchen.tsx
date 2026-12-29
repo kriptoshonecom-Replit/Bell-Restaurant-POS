@@ -1,11 +1,12 @@
 import { CSSProperties, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { LogOut, Settings } from 'lucide-react';
+import { LogOut, Moon, Settings, Sun } from 'lucide-react';
 import { chime, KdsSettingsDialog, useKdsSettings } from '@/kitchen-settings';
 import { useBumpKitchenItems, useListKitchenTickets, useReadyKitchenItems, useSignIn, getListKitchenTicketsQueryKey } from '@workspace/api-client-react';
 import { errorText, setToken, useKept } from '@/session';
 import { PinScreen } from '@/pin-screen';
 import { Cloche } from '@/ready-alert';
+import { applySurfaceTheme, readSurfaceTheme, saveSurfaceTheme } from '@/surface-theme';
 
 export default function Kitchen() {
   useEffect(() => {
@@ -21,6 +22,7 @@ export default function Kitchen() {
   const bump = useBumpKitchenItems();
   const ready = useReadyKitchenItems();
   const [settings, setSettings, resetSettings] = useKdsSettings();
+  const [isDark, setIsDark] = useState(() => readSurfaceTheme('kds'));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [refused, setRefused] = useState('');
   const [now, setNow] = useState(Date.now);
@@ -41,9 +43,11 @@ export default function Kitchen() {
     seen.current = new Set(tickets.data.map((ticket) => ticket.id));
     if (fresh && settings.sound) chime();
   }, [signedIn, tickets.data]);
-  // Follow the theme chosen on the terminal; dark is the default.
-  useEffect(() => { document.documentElement.classList.toggle('dark', localStorage.getItem('bell-theme') !== 'light'); }, []);
-  if (!signedIn) return <PinScreen testId="screen-kitchen-pin" eyebrow="KITCHEN DISPLAY" title="Open the pass." instruction="Enter your staff PIN or swipe your card to continue." min={4} max={8} card
+  useEffect(() => {
+    applySurfaceTheme(isDark);
+    saveSurfaceTheme('kds', isDark);
+  }, [isDark]);
+  if (!signedIn) return <PinScreen testId="screen-kitchen-pin" eyebrow="KITCHEN DISPLAY" title="Open the pass." instruction="Enter your staff PIN or swipe your card to continue." min={4} max={8} card dark={isDark} themeControl={{ testId: 'button-kds-theme', onToggle: () => setIsDark((value) => !value) }}
     busy={signIn.isPending} error={signIn.isError ? errorText(signIn.error) : refused}
     onSubmit={(code) => { setRefused(''); signIn.mutate({ data: { code } }, { onSuccess: (session) => {
       if (!session.staff.isKitchen && !session.staff.isManager) { setRefused('Only Kitchen Expediters and managers can open the kitchen display.'); return; }
@@ -75,6 +79,7 @@ export default function Kitchen() {
   return <main className="kitchen-screen">
     <header><h1>Kitchen display</h1><div className="section-tabs">{stations.map((name) => <button key={name} className={`section-tab ${station === name ? 'active' : ''}`} onClick={() => setStation(name)}>{name}</button>)}</div>
       <div className="kds-tools">
+        <button className="button small" type="button" aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`} aria-pressed={isDark} title={`Switch to ${isDark ? 'light' : 'dark'} theme`} data-testid="button-kds-theme" onClick={() => setIsDark((value) => !value)}>{isDark ? <Sun size={15} /> : <Moon size={15} />}</button>
         <button className="button small" data-testid="button-kds-settings" onClick={() => setSettingsOpen(true)}><Settings size={15} /> Settings</button>
         <button className="button small" data-testid="button-kds-sign-out" onClick={signOut}><LogOut size={15} /> Sign out</button>
       </div></header>

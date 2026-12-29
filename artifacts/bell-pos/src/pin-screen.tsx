@@ -1,22 +1,22 @@
 // The centred Bell sign-in with a dial pad, matching the staff sign-in on the terminal.
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Radio } from 'lucide-react';
+import { ArrowLeft, Moon, Radio, Sun } from 'lucide-react';
 import { useBrand } from '@/brand';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'enter'];
 
-export function PinScreen({ eyebrow, title, instruction, min, max, card = false, busy, error, onSubmit, testId }: {
+export function PinScreen({ eyebrow, title, instruction, min, max, card = false, dark, themeControl, busy, error, onSubmit, testId }: {
   eyebrow: string; title: string; instruction: string; min: number; max: number;
   /** Also take a staff card from a keyboard wedge reader, which types letters too. */
   card?: boolean;
+  dark: boolean;
+  themeControl?: { onToggle: () => void; testId: string };
   busy: boolean; error: string; onSubmit: (code: string) => void; testId: string;
 }) {
   const [code, setCode] = useState('');
   const storeLogo = useBrand()?.logo;
   // The back office sign-in keeps the Bell logo.
-  const logo = storeLogo && !window.location.pathname.endsWith('/office') ? storeLogo : `${import.meta.env.BASE_URL}bell-logo.png`;
-  // Follow the theme chosen on the terminal; dark is the default.
-  useEffect(() => { document.documentElement.classList.toggle('dark', localStorage.getItem('bell-theme') !== 'light'); }, []);
+  const logo = storeLogo && !window.location.pathname.endsWith('/office') ? storeLogo : `${import.meta.env.BASE_URL}${dark ? 'bell-logo.png' : 'bell-logo-light.png'}`;
   const limit = card ? 40 : max;
   const press = (key: string) => {
     if (busy) return;
@@ -38,6 +38,7 @@ export function PinScreen({ eyebrow, title, instruction, min, max, card = false,
   return <div className="kiosk-shell">
     <main className="kiosk-screen pin-screen" data-testid={testId}>
       <a className="kiosk-back" href={import.meta.env.BASE_URL}><ArrowLeft size={18} /> Back to POS</a>
+      {themeControl && <button type="button" className="pin-theme-toggle" aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} aria-pressed={dark} data-testid={themeControl.testId} onClick={themeControl.onToggle}>{dark ? <Sun size={17} /> : <Moon size={17} />}</button>}
       <div className="pin-card">
         <div className="pin-brand"><img src={logo} alt="Bell" /></div>
         <div className="eyebrow">{eyebrow}</div>

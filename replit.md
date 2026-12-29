@@ -48,6 +48,7 @@ The POS supports a manager-editable visual floor plan and menu, table and seat a
 
 - Brand: Bell. Slogan: “Service, answered.” Do not add ™; name clearance has not been completed.
 - Use the supplied Bell mark and orange accent over charcoal, with both dark and light themes.
+- Theme choices are independent for POS, guest WEB/account, KDS, and back office; changing one surface must not change another surface's saved theme.
 - Use the supplied Bell wordmark in the interface and Poppins as the application sans-serif font.
 - Keep table-service and quick-service POS in one product.
 - Bell is designed as multi-level enterprise software: Banner (legal entity) → Cluster (a store in that banner) → Node (a physical unit: terminal, kiosk, back-of-house computer, KDS, etc.). The POS itself is still single-store; the back office records the other stores.
