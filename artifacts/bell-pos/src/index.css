@@ -530,13 +530,13 @@ button { cursor: pointer; }
 .menu-tile:hover:not(:disabled) { border-color:hsl(var(--primary)); background:hsl(var(--primary) / .07); transform:translateY(-1px); }
 .menu-tile:active:not(:disabled) { transform:scale(.98); }
 .menu-tile:disabled { opacity:.46; cursor:not-allowed; }
-.menu-tile.has-image { display:grid; grid-template-columns:72px minmax(0,1fr); grid-template-rows:auto auto 1fr auto; column-gap:10px; }
-.menu-tile-image { grid-column:1; grid-row:1 / -1; width:72px; height:100%; min-height:100px; object-fit:cover; border-radius:7px; }
+.menu-tile.has-image { display:grid; grid-template-columns:72px minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) auto; column-gap:10px; }
+.menu-tile-image { grid-column:1; grid-row:1 / -1; width:72px; max-width:100%; min-width:0; height:100%; min-height:100px; object-fit:cover; border-radius:7px; }
 .menu-tile.has-image .menu-tile-category,.menu-tile.has-image .menu-tile-name,.menu-tile.has-image .menu-tile-description,.menu-tile.has-image .menu-tile-bottom { grid-column:2; }
 .menu-tile.has-image .menu-tile-category { align-self:start; }
 .menu-tile.has-image .menu-tile-name { margin-top:7px; }
-.menu-tile.has-image .menu-tile-description { margin-top:4px; }
-.menu-tile.has-image .menu-tile-bottom { align-self:end; }
+.menu-tile.has-image .menu-tile-description { min-width:0; margin-top:4px; }
+.menu-tile.has-image .menu-tile-bottom { min-width:0; align-self:end; }
 .menu-tile-index { position:absolute; top:10px; right:11px; color:hsl(var(--muted-foreground) / .72); font:9px var(--app-font-mono); }
 .menu-tile-category { color:hsl(var(--primary)); font:500 8px var(--app-font-mono); text-transform:uppercase; letter-spacing:.09em; padding-right:25px; }
 .menu-tile-name { margin-top:9px; max-width:100%; font-size:13px; line-height:1.25; font-weight:700; }
@@ -564,8 +564,8 @@ button { cursor: pointer; }
 @media (max-width:1120px) and (min-width:701px) {
  .app-shell:has(.order-screen) { grid-template-columns:68px minmax(0,1fr); }
  .order-workspace { grid-template-columns:minmax(270px,.38fr) minmax(0,.62fr); gap:12px; }
- .menu-grid,.menu-grid-loading { grid-template-columns:repeat(3,minmax(0,1fr)); }
- .menu-tile { min-height:114px; }
+  .menu-grid,.menu-grid-loading { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .menu-tile { min-height:126px; }
 }
 @media (max-width:700px) {
  .order-screen { height:auto; min-height:calc(100dvh - 60px); overflow:visible; padding-top:10px; }
