@@ -1,7 +1,7 @@
 // Public ordering storefront. Menu, account, and order flows use the existing Bell APIs.
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Bell, Check, ChevronDown, Clock3, MapPin, Minus, Plus, ShoppingBag, UserRound, X } from 'lucide-react';
+import { ArrowRight, Bell, Check, ChevronDown, Clock3, MapPin, Minus, Moon, Plus, ShoppingBag, Sun, UserRound, X } from 'lucide-react';
 import {
   getGetWebGuestQueryKey, getGetWebStoreQueryKey, useGetWebGuest, useGetWebStore, usePlaceWebOrder, useRegisterWebGuest, useSignInWebGuest,
   type WebItem, type WebOrderPlaced,
@@ -14,7 +14,12 @@ type Line = { key: string; menuItemId: string; name: string; priceCents: number;
 export function OrderPage() {
   const qc = useQueryClient();
   const logo = useBrand()?.logo;
+  const [isDark, setIsDark] = useState(() => localStorage.getItem('bell-theme') !== 'light');
   const store = useGetWebStore({ query: { queryKey: getGetWebStoreQueryKey(), refetchInterval: 60_000 } });
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    localStorage.setItem('bell-theme', isDark ? 'dark' : 'light');
+  }, [isDark]);
   useEffect(() => {
     document.title = store.data?.name ? `${store.data.name} · WEB` : 'Bell POS WEB';
     return () => { document.title = 'Bell POS'; };
@@ -55,7 +60,7 @@ export function OrderPage() {
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const removeOne = (key: string) => setCart((lines) => lines.flatMap((line) => line.key !== key ? [line] : line.quantity > 1 ? [{ ...line, quantity: line.quantity - 1 }] : []));
   return <main className="web-page">
-    <header className="web-topbar"><a className="web-brand" href="/order" aria-label="Bell WEB ordering"><img src={logo ?? `${import.meta.env.BASE_URL}bell-logo.png`} alt="Bell"/><span className="web-brand-rule"/><span className="web-brand-label">WEB<br/><small>ORDERING</small></span></a><div className="web-topbar-right"><span className="web-pickup-chip"><Clock3 size={15}/> Pickup in about {data.pickupMinutes} min</span><a className="web-cart-jump" href="#your-order" data-testid="link-cart"><ShoppingBag size={17}/><span>Your bag</span><b>{itemCount}</b></a></div></header>
+    <header className="web-topbar"><a className="web-brand" href="/order" aria-label="Bell WEB ordering"><img src={logo ?? `${import.meta.env.BASE_URL}bell-logo.png`} alt="Bell"/><span className="web-brand-rule"/><span className="web-brand-label">WEB<br/><small>ORDERING</small></span></a><div className="web-topbar-right"><span className="web-pickup-chip"><Clock3 size={15}/> Pickup in about {data.pickupMinutes} min</span><a className="web-cart-jump" href="#your-order" data-testid="link-cart"><ShoppingBag size={17}/><span>Your bag</span><b>{itemCount}</b></a><button type="button" className="web-theme-toggle" aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'} aria-pressed={isDark} title={isDark ? 'Switch to light theme' : 'Switch to dark theme'} data-testid="button-web-theme-toggle" onClick={() => setIsDark((dark) => !dark)}>{isDark ? <Sun size={17}/> : <Moon size={17}/>}</button></div></header>
     <section className="web-store-hero" aria-label="Store information">
       <div className="web-hero-copy"><span className="web-kicker">PICKUP • MADE FRESH</span><h1 data-testid="text-store-heading"><span>WEB</span> / {data.name}</h1>{data.headline && <p className="web-headline">{data.headline}</p>}<div className="web-store-meta">{data.address && <span><MapPin size={15}/>{data.address}</span>}{data.hours && <span><Clock3 size={15}/>{data.hours}</span>}</div></div>
       <div className="web-hero-note"><span className="web-note-mark"><Bell size={19}/></span><p>{data.about || 'Order ahead. We’ll have it ready when you arrive.'}</p>{data.phone && <a href={`tel:${data.phone}`} data-testid="link-store-phone">Questions? {data.phone}<ArrowRight size={14}/></a>}</div>
