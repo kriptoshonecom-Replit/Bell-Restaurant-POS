@@ -3,3 +3,4 @@
 - [OpenAPI body naming](openapi-codegen.md) — Give reusable inputs names distinct from operation-generated body aliases to avoid Orval export collisions.
 - [OpenAPI calendar dates](openapi-calendar-dates.md) — Use a date-shaped string pattern, not `format: date`, when generated TypeScript must preserve local calendar dates as strings.
 - [Employee announcement scope](employee-announcements.md) — Resolve pre-sign-in messages from the paired terminal's assigned store, not the store currently selected in the back office.
+- [Weekly shift planning](weekly-shift-planning.md) — Bell's employee roster uses configured shifts, explicit days off, and a recurring weekly pattern.

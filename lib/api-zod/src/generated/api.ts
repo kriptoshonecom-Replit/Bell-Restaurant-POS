@@ -1411,6 +1411,14 @@ export const getAdminScheduleResponseDateOverridesItemShiftsThirdFromRegExp = ne
 export const getAdminScheduleResponseDateOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
 export const getAdminScheduleResponseDateOverridesMax = 400;
 
+export const getAdminScheduleResponseEmployeeWeeklyScheduleOneWeekOfRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const getAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemStaffIdMin = 1;
+
+export const getAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMin = 7;
+export const getAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMax = 7;
+
+export const getAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsMax = 300;
+
 export const getAdminScheduleResponseRolesItemBreakRuleOneRoleIdMin = 1;
 
 export const getAdminScheduleResponseRolesItemBreakRuleOneDurationMinutesMin = 5;
@@ -1471,6 +1479,18 @@ export const GetAdminScheduleResponse = zod.object({
 })
 })
 })).max(getAdminScheduleResponseDateOverridesMax),
+  "employees": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "employeeWeeklySchedule": zod.union([zod.object({
+  "weekOf": zod.string().regex(getAdminScheduleResponseEmployeeWeeklyScheduleOneWeekOfRegExp),
+  "repeatWeekly": zod.boolean(),
+  "assignments": zod.array(zod.object({
+  "staffId": zod.string().min(getAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemStaffIdMin),
+  "days": zod.array(zod.enum(['unassigned', 'day_off', 'first', 'second', 'third'])).min(getAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMin).max(getAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMax)
+})).max(getAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsMax)
+}),zod.null()]),
   "roles": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -1517,6 +1537,14 @@ export const updateAdminScheduleBodyBreakRulesItemAfterHoursMultipleOf = 0.25;
 
 export const updateAdminScheduleBodyBreakRulesMax = 100;
 
+export const updateAdminScheduleBodyEmployeeWeeklyScheduleOneWeekOfRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const updateAdminScheduleBodyEmployeeWeeklyScheduleOneAssignmentsItemStaffIdMin = 1;
+
+export const updateAdminScheduleBodyEmployeeWeeklyScheduleOneAssignmentsItemDaysMin = 7;
+export const updateAdminScheduleBodyEmployeeWeeklyScheduleOneAssignmentsItemDaysMax = 7;
+
+export const updateAdminScheduleBodyEmployeeWeeklyScheduleOneAssignmentsMax = 300;
+
 
 
 export const UpdateAdminScheduleBody = zod.object({
@@ -1558,7 +1586,15 @@ export const UpdateAdminScheduleBody = zod.object({
   "roleId": zod.string().min(updateAdminScheduleBodyBreakRulesItemRoleIdMin),
   "durationMinutes": zod.int().min(updateAdminScheduleBodyBreakRulesItemDurationMinutesMin).max(updateAdminScheduleBodyBreakRulesItemDurationMinutesMax),
   "afterHours": zod.number().min(updateAdminScheduleBodyBreakRulesItemAfterHoursMin).max(updateAdminScheduleBodyBreakRulesItemAfterHoursMax).multipleOf(updateAdminScheduleBodyBreakRulesItemAfterHoursMultipleOf)
-})).max(updateAdminScheduleBodyBreakRulesMax)
+})).max(updateAdminScheduleBodyBreakRulesMax),
+  "employeeWeeklySchedule": zod.union([zod.object({
+  "weekOf": zod.string().regex(updateAdminScheduleBodyEmployeeWeeklyScheduleOneWeekOfRegExp),
+  "repeatWeekly": zod.boolean(),
+  "assignments": zod.array(zod.object({
+  "staffId": zod.string().min(updateAdminScheduleBodyEmployeeWeeklyScheduleOneAssignmentsItemStaffIdMin),
+  "days": zod.array(zod.enum(['unassigned', 'day_off', 'first', 'second', 'third'])).min(updateAdminScheduleBodyEmployeeWeeklyScheduleOneAssignmentsItemDaysMin).max(updateAdminScheduleBodyEmployeeWeeklyScheduleOneAssignmentsItemDaysMax)
+})).max(updateAdminScheduleBodyEmployeeWeeklyScheduleOneAssignmentsMax)
+}),zod.null()]).optional()
 })
 
 export const updateAdminScheduleResponseBannerDefaultsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
@@ -1586,6 +1622,14 @@ export const updateAdminScheduleResponseDateOverridesItemShiftsSecondToRegExp = 
 export const updateAdminScheduleResponseDateOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
 export const updateAdminScheduleResponseDateOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
 export const updateAdminScheduleResponseDateOverridesMax = 400;
+
+export const updateAdminScheduleResponseEmployeeWeeklyScheduleOneWeekOfRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const updateAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemStaffIdMin = 1;
+
+export const updateAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMin = 7;
+export const updateAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMax = 7;
+
+export const updateAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsMax = 300;
 
 export const updateAdminScheduleResponseRolesItemBreakRuleOneRoleIdMin = 1;
 
@@ -1647,6 +1691,18 @@ export const UpdateAdminScheduleResponse = zod.object({
 })
 })
 })).max(updateAdminScheduleResponseDateOverridesMax),
+  "employees": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "employeeWeeklySchedule": zod.union([zod.object({
+  "weekOf": zod.string().regex(updateAdminScheduleResponseEmployeeWeeklyScheduleOneWeekOfRegExp),
+  "repeatWeekly": zod.boolean(),
+  "assignments": zod.array(zod.object({
+  "staffId": zod.string().min(updateAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemStaffIdMin),
+  "days": zod.array(zod.enum(['unassigned', 'day_off', 'first', 'second', 'third'])).min(updateAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMin).max(updateAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMax)
+})).max(updateAdminScheduleResponseEmployeeWeeklyScheduleOneAssignmentsMax)
+}),zod.null()]),
   "roles": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -2110,6 +2166,14 @@ export const getOfficeStoreScheduleResponseDateOverridesItemShiftsThirdFromRegEx
 export const getOfficeStoreScheduleResponseDateOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
 export const getOfficeStoreScheduleResponseDateOverridesMax = 400;
 
+export const getOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneWeekOfRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const getOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemStaffIdMin = 1;
+
+export const getOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMin = 7;
+export const getOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMax = 7;
+
+export const getOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsMax = 300;
+
 export const getOfficeStoreScheduleResponseRolesItemBreakRuleOneRoleIdMin = 1;
 
 export const getOfficeStoreScheduleResponseRolesItemBreakRuleOneDurationMinutesMin = 5;
@@ -2170,6 +2234,18 @@ export const GetOfficeStoreScheduleResponse = zod.object({
 })
 })
 })).max(getOfficeStoreScheduleResponseDateOverridesMax),
+  "employees": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "employeeWeeklySchedule": zod.union([zod.object({
+  "weekOf": zod.string().regex(getOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneWeekOfRegExp),
+  "repeatWeekly": zod.boolean(),
+  "assignments": zod.array(zod.object({
+  "staffId": zod.string().min(getOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemStaffIdMin),
+  "days": zod.array(zod.enum(['unassigned', 'day_off', 'first', 'second', 'third'])).min(getOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMin).max(getOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMax)
+})).max(getOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsMax)
+}),zod.null()]),
   "roles": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
@@ -2220,6 +2296,14 @@ export const saveOfficeStoreScheduleBodyBreakRulesItemAfterHoursMultipleOf = 0.2
 
 export const saveOfficeStoreScheduleBodyBreakRulesMax = 100;
 
+export const saveOfficeStoreScheduleBodyEmployeeWeeklyScheduleOneWeekOfRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const saveOfficeStoreScheduleBodyEmployeeWeeklyScheduleOneAssignmentsItemStaffIdMin = 1;
+
+export const saveOfficeStoreScheduleBodyEmployeeWeeklyScheduleOneAssignmentsItemDaysMin = 7;
+export const saveOfficeStoreScheduleBodyEmployeeWeeklyScheduleOneAssignmentsItemDaysMax = 7;
+
+export const saveOfficeStoreScheduleBodyEmployeeWeeklyScheduleOneAssignmentsMax = 300;
+
 
 
 export const SaveOfficeStoreScheduleBody = zod.object({
@@ -2261,7 +2345,15 @@ export const SaveOfficeStoreScheduleBody = zod.object({
   "roleId": zod.string().min(saveOfficeStoreScheduleBodyBreakRulesItemRoleIdMin),
   "durationMinutes": zod.int().min(saveOfficeStoreScheduleBodyBreakRulesItemDurationMinutesMin).max(saveOfficeStoreScheduleBodyBreakRulesItemDurationMinutesMax),
   "afterHours": zod.number().min(saveOfficeStoreScheduleBodyBreakRulesItemAfterHoursMin).max(saveOfficeStoreScheduleBodyBreakRulesItemAfterHoursMax).multipleOf(saveOfficeStoreScheduleBodyBreakRulesItemAfterHoursMultipleOf)
-})).max(saveOfficeStoreScheduleBodyBreakRulesMax)
+})).max(saveOfficeStoreScheduleBodyBreakRulesMax),
+  "employeeWeeklySchedule": zod.union([zod.object({
+  "weekOf": zod.string().regex(saveOfficeStoreScheduleBodyEmployeeWeeklyScheduleOneWeekOfRegExp),
+  "repeatWeekly": zod.boolean(),
+  "assignments": zod.array(zod.object({
+  "staffId": zod.string().min(saveOfficeStoreScheduleBodyEmployeeWeeklyScheduleOneAssignmentsItemStaffIdMin),
+  "days": zod.array(zod.enum(['unassigned', 'day_off', 'first', 'second', 'third'])).min(saveOfficeStoreScheduleBodyEmployeeWeeklyScheduleOneAssignmentsItemDaysMin).max(saveOfficeStoreScheduleBodyEmployeeWeeklyScheduleOneAssignmentsItemDaysMax)
+})).max(saveOfficeStoreScheduleBodyEmployeeWeeklyScheduleOneAssignmentsMax)
+}),zod.null()]).optional()
 })
 
 export const saveOfficeStoreScheduleResponseBannerDefaultsFirstFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
@@ -2289,6 +2381,14 @@ export const saveOfficeStoreScheduleResponseDateOverridesItemShiftsSecondToRegEx
 export const saveOfficeStoreScheduleResponseDateOverridesItemShiftsThirdFromRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
 export const saveOfficeStoreScheduleResponseDateOverridesItemShiftsThirdToRegExp = new RegExp('^(?:[01][0-9]|2[0-3]):[0-5][0-9]$');
 export const saveOfficeStoreScheduleResponseDateOverridesMax = 400;
+
+export const saveOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneWeekOfRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+export const saveOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemStaffIdMin = 1;
+
+export const saveOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMin = 7;
+export const saveOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMax = 7;
+
+export const saveOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsMax = 300;
 
 export const saveOfficeStoreScheduleResponseRolesItemBreakRuleOneRoleIdMin = 1;
 
@@ -2350,6 +2450,18 @@ export const SaveOfficeStoreScheduleResponse = zod.object({
 })
 })
 })).max(saveOfficeStoreScheduleResponseDateOverridesMax),
+  "employees": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string()
+})),
+  "employeeWeeklySchedule": zod.union([zod.object({
+  "weekOf": zod.string().regex(saveOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneWeekOfRegExp),
+  "repeatWeekly": zod.boolean(),
+  "assignments": zod.array(zod.object({
+  "staffId": zod.string().min(saveOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemStaffIdMin),
+  "days": zod.array(zod.enum(['unassigned', 'day_off', 'first', 'second', 'third'])).min(saveOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMin).max(saveOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsItemDaysMax)
+})).max(saveOfficeStoreScheduleResponseEmployeeWeeklyScheduleOneAssignmentsMax)
+}),zod.null()]),
   "roles": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),

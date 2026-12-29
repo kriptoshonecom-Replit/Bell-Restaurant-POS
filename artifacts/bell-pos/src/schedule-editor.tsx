@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
-import type { ShiftDefaults, StoreSchedule, StoreScheduleInput, StoreScheduleRole } from "@workspace/api-client-react";
+import type { EmployeeWeeklySchedule, ShiftDefaults, StaffDayShift, StoreSchedule, StoreScheduleInput, StoreScheduleRole } from "@workspace/api-client-react";
 import { errorText } from "@/session";
+import { WeeklyStaffScheduleEditor } from "@/weekly-staff-schedule";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const WEEKDAYS_MON_FIRST = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
@@ -29,11 +30,32 @@ function dateCells(month: Date): Array<number | null> {
   });
 }
 
+function upcomingMondayKey(): string {
+  const monday = new Date();
+  monday.setHours(12, 0, 0, 0);
+  monday.setDate(monday.getDate() + (((8 - monday.getDay()) % 7) || 7));
+  return dateKey(monday);
+}
+
+function employeeScheduleFrom(schedule: StoreSchedule): EmployeeWeeklySchedule {
+  const saved = schedule.employeeWeeklySchedule;
+  const savedAssignments = new Map(saved?.assignments.map((assignment) => [assignment.staffId, assignment.days]) ?? []);
+  return {
+    weekOf: saved?.weekOf ?? upcomingMondayKey(),
+    repeatWeekly: saved?.repeatWeekly ?? true,
+    assignments: schedule.employees.map((employee) => ({
+      staffId: employee.id,
+      days: [...(savedAssignments.get(employee.id) ?? Array<StaffDayShift>(7).fill("unassigned"))],
+    })),
+  };
+}
+
 function inputFromSchedule(schedule: StoreSchedule): StoreScheduleInput {
   return {
     weeklyOverrides: schedule.weeklyOverrides.map((override) => ({ ...override, shifts: structuredClone(override.shifts) })),
     dateOverrides: schedule.dateOverrides.map((override) => ({ ...override, shifts: structuredClone(override.shifts) })),
     breakRules: schedule.roles.flatMap((role) => role.breakRule ? [structuredClone(role.breakRule)] : []),
+    employeeWeeklySchedule: employeeScheduleFrom(schedule),
   };
 }
 
@@ -121,6 +143,11 @@ export function ScheduleEditor({ initial, onSave, busy = false, roles = initial.
       ...current,
       breakRules: current.breakRules.map((rule) => rule.roleId === roleId ? { ...rule, [field]: value } : rule),
     }));
+    setNotice("");
+  };
+
+  const updateEmployeeWeeklySchedule = (employeeWeeklySchedule: EmployeeWeeklySchedule) => {
+    setDraft((current) => ({ ...current, employeeWeeklySchedule }));
     setNotice("");
   };
 
@@ -219,6 +246,16 @@ export function ScheduleEditor({ initial, onSave, busy = false, roles = initial.
         </p>
       </section>
     </div>
+
+    {draft.employeeWeeklySchedule && <WeeklyStaffScheduleEditor
+      employees={initial.employees}
+      schedule={draft.employeeWeeklySchedule}
+      bannerDefaults={initial.bannerDefaults}
+      weeklyOverrides={draft.weeklyOverrides}
+      dateOverrides={draft.dateOverrides}
+      disabled={busy}
+      onChange={updateEmployeeWeeklySchedule}
+    />}
 
     <section className="schedule-breaks" aria-label="Role break rules">
       <div className="schedule-section-head">

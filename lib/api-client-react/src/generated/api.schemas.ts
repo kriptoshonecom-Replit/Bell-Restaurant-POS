@@ -1487,6 +1487,40 @@ export interface StoreScheduleBreakRule {
   afterHours: number;
 }
 
+export type StaffDayShift = typeof StaffDayShift[keyof typeof StaffDayShift];
+
+
+export const StaffDayShift = {
+  unassigned: 'unassigned',
+  day_off: 'day_off',
+  first: 'first',
+  second: 'second',
+  third: 'third',
+} as const;
+
+export interface StaffWeeklyAssignment {
+  /** @minLength 1 */
+  staffId: string;
+  /**
+     * @minItems 7
+     * @maxItems 7
+     */
+  days: StaffDayShift[];
+}
+
+export interface EmployeeWeeklySchedule {
+  /** @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ */
+  weekOf: string;
+  repeatWeekly: boolean;
+  /** @maxItems 300 */
+  assignments: StaffWeeklyAssignment[];
+}
+
+export interface ScheduleEmployee {
+  id: string;
+  name: string;
+}
+
 export interface StoreScheduleRole {
   id: string;
   name: string;
@@ -1499,6 +1533,8 @@ export interface StoreSchedule {
   weeklyOverrides: StoreScheduleWeekdayOverride[];
   /** @maxItems 400 */
   dateOverrides: StoreScheduleDateOverride[];
+  employees: ScheduleEmployee[];
+  employeeWeeklySchedule: EmployeeWeeklySchedule | null;
   roles: StoreScheduleRole[];
 }
 
@@ -1509,6 +1545,7 @@ export interface StoreScheduleInput {
   dateOverrides: StoreScheduleDateOverride[];
   /** @maxItems 100 */
   breakRules: StoreScheduleBreakRule[];
+  employeeWeeklySchedule?: EmployeeWeeklySchedule | null;
 }
 
 export type AnnouncementPlacement = typeof AnnouncementPlacement[keyof typeof AnnouncementPlacement];

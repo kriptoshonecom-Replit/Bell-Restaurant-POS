@@ -41,10 +41,15 @@ export type ShiftWindow = { from: string; to: string };
 export type ShiftDefaults = { first: ShiftWindow; second: ShiftWindow; third: ShiftWindow };
 export type ShiftWeekdayOverride = { weekday: number; shifts: ShiftDefaults };
 export type ShiftDateOverride = { date: string; shifts: ShiftDefaults };
+export type StaffDayShift = "unassigned" | "day_off" | "first" | "second" | "third";
+export type StaffWeeklyAssignment = { staffId: string; days: StaffDayShift[] };
+export type EmployeeWeeklySchedule = { weekOf: string; repeatWeekly: boolean; assignments: StaffWeeklyAssignment[] };
+export type ScheduleEmployee = { id: string; name: string };
 export type RoleBreakRule = { roleId: string; durationMinutes: number; afterHours: number };
 export type StoreSchedule = {
   weeklyOverrides: ShiftWeekdayOverride[];
   dateOverrides: ShiftDateOverride[];
+  employeeWeeklySchedule: EmployeeWeeklySchedule | null;
   breakRules: RoleBreakRule[];
 };
 
@@ -56,6 +61,7 @@ export const DEFAULT_SHIFT_DEFAULTS: ShiftDefaults = {
 export const EMPTY_STORE_SCHEDULE: StoreSchedule = {
   weeklyOverrides: [],
   dateOverrides: [],
+  employeeWeeklySchedule: null,
   breakRules: [],
 };
 

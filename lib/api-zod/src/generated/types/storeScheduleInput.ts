@@ -5,6 +5,7 @@
  * Bell restaurant POS API
  * OpenAPI spec version: 0.1.0
  */
+import type { EmployeeWeeklySchedule } from './employeeWeeklySchedule';
 import type { StoreScheduleBreakRule } from './storeScheduleBreakRule';
 import type { StoreScheduleDateOverride } from './storeScheduleDateOverride';
 import type { StoreScheduleWeekdayOverride } from './storeScheduleWeekdayOverride';
@@ -16,4 +17,5 @@ export interface StoreScheduleInput {
   dateOverrides: StoreScheduleDateOverride[];
   /** @maxItems 100 */
   breakRules: StoreScheduleBreakRule[];
+  employeeWeeklySchedule?: EmployeeWeeklySchedule | null;
 }

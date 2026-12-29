@@ -99,21 +99,36 @@ test("banner shift defaults, store overrides and role break rules persist indepe
         third: { from: "02:00", to: "10:00" },
       },
     };
+    const nextMonday = new Date();
+    nextMonday.setHours(12, 0, 0, 0);
+    nextMonday.setDate(nextMonday.getDate() + (((8 - nextMonday.getDay()) % 7) || 7));
+    const weekOf = `${nextMonday.getFullYear()}-${String(nextMonday.getMonth() + 1).padStart(2, "0")}-${String(nextMonday.getDate()).padStart(2, "0")}`;
     const input = {
       weeklyOverrides: [weekly],
       dateOverrides: [dateOverride],
       breakRules: [{ roleId: "role-server", durationMinutes: 30, afterHours: 4.5 }],
+      employeeWeeklySchedule: {
+        weekOf,
+        repeatWeekly: true,
+        assignments: [{
+          staffId: staff,
+          days: ["first", "second", "third", "day_off", "unassigned", "first", "day_off"],
+        }],
+      },
     };
     const saved = await call(storePath, "PUT", input, adminToken);
     assert.equal(saved.status, 200);
     assert.deepEqual(saved.data.weeklyOverrides, [weekly]);
     assert.deepEqual(saved.data.dateOverrides, [dateOverride]);
+    assert.deepEqual(saved.data.employeeWeeklySchedule, input.employeeWeeklySchedule);
     assert.deepEqual(saved.data.roles.find((role) => role.id === "role-server").breakRule, input.breakRules[0]);
 
     const managerRead = await call("/admin/schedule", "GET", undefined, staffToken);
     assert.equal(managerRead.status, 200);
     assert.deepEqual(managerRead.data.weeklyOverrides, [weekly]);
     assert.deepEqual(managerRead.data.dateOverrides, [dateOverride]);
+    assert.deepEqual(managerRead.data.employeeWeeklySchedule, input.employeeWeeklySchedule);
+    assert.ok(managerRead.data.employees.some((employee) => employee.id === staff));
     assert.deepEqual(managerRead.data.roles.find((role) => role.id === "role-server").breakRule, input.breakRules[0]);
     const storedCurrent = (await pool.query("select schedule from pos_stores where id = $1", [currentStore.id])).rows[0].schedule;
     const storedSibling = (await pool.query("select schedule from pos_stores where id = $1", [siblingStore.id])).rows[0].schedule;
@@ -135,6 +150,17 @@ test("banner shift defaults, store overrides and role break rules persist indepe
     const invalidBreak = structuredClone(input);
     invalidBreak.breakRules[0].afterHours = 0;
     assert.equal((await call(storePath, "PUT", invalidBreak, adminToken)).status, 400);
+    const invalidWeekStart = structuredClone(input);
+    const notMonday = new Date(`${weekOf}T12:00:00`);
+    notMonday.setDate(notMonday.getDate() + 1);
+    invalidWeekStart.employeeWeeklySchedule.weekOf = `${notMonday.getFullYear()}-${String(notMonday.getMonth() + 1).padStart(2, "0")}-${String(notMonday.getDate()).padStart(2, "0")}`;
+    assert.equal((await call(storePath, "PUT", invalidWeekStart, adminToken)).status, 400);
+    const duplicateEmployee = structuredClone(input);
+    duplicateEmployee.employeeWeeklySchedule.assignments.push(structuredClone(duplicateEmployee.employeeWeeklySchedule.assignments[0]));
+    assert.equal((await call(storePath, "PUT", duplicateEmployee, adminToken)).status, 400);
+    const unknownEmployee = structuredClone(input);
+    unknownEmployee.employeeWeeklySchedule.assignments[0].staffId = "not-an-active-employee";
+    assert.equal((await call(storePath, "PUT", unknownEmployee, adminToken)).status, 400);
   } finally {
     if (currentStore && currentSchedule) {
       await pool.query("update pos_stores set schedule = $2::jsonb where id = $1", [currentStore.id, JSON.stringify(currentSchedule)]);
