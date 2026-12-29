@@ -227,16 +227,22 @@ export function OrderPage() {
 
 const ROWS = 4;
 const phone = window.matchMedia('(max-width:700px)');
+const tablet = window.matchMedia('(min-width:701px) and (max-width:1100px)');
+const columnsForViewport = () => phone.matches ? 1 : tablet.matches ? 2 : 3;
 
 /** One category as paged grids on larger screens and a horizontal card row on phones. */
 function MenuPages({ items, onAdd }: { items: WebItem[]; onAdd: (item: WebItem) => void }) {
-  const [columns, setColumns] = useState(phone.matches ? 1 : 3);
+  const [columns, setColumns] = useState(columnsForViewport);
   const [page, setPage] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const change = () => { setColumns(phone.matches ? 1 : 3); setPage(0); track.current?.scrollTo({ left: 0 }); };
+    const change = () => { setColumns(columnsForViewport()); setPage(0); track.current?.scrollTo({ left: 0 }); };
     phone.addEventListener('change', change);
-    return () => phone.removeEventListener('change', change);
+    tablet.addEventListener('change', change);
+    return () => {
+      phone.removeEventListener('change', change);
+      tablet.removeEventListener('change', change);
+    };
   }, []);
   const size = columns === 1 ? Math.max(items.length, 1) : columns * ROWS;
   const pages = Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
