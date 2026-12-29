@@ -1284,7 +1284,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/StoreSettings" }
+            schema: { $ref: "#/components/schemas/StoreSettingsInput" }
       responses:
         "200":
           description: OK
@@ -2961,6 +2961,28 @@ components:
       properties:
         locals: { type: object, additionalProperties: true }
         banner: { type: object, additionalProperties: true }
+        posMenuIds:
+          type: ["array", "null"]
+          items: { type: string }
+          maxItems: 100
+        availableMenus: { type: array, items: { $ref: "#/components/schemas/StoreMenuOption" } }
+      required: [locals, banner, posMenuIds, availableMenus]
+    StoreMenuOption:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        active: { type: boolean }
+        source: { type: string, enum: [store, banner] }
+      required: [id, name, active, source]
+    StoreSettingsInput:
+      type: object
+      properties:
+        locals: { type: object, additionalProperties: true }
+        posMenuIds:
+          type: ["array", "null"]
+          items: { type: string }
+          maxItems: 100
       required: [locals]
     NodeInput:
       type: object

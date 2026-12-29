@@ -1722,9 +1722,20 @@ export const GetStoreSettingsParams = zod.object({
   "storeId": zod.coerce.string()
 })
 
+export const getStoreSettingsResponsePosMenuIdsMax = 100;
+
+
+
 export const GetStoreSettingsResponse = zod.object({
   "locals": zod.record(zod.string(), zod.unknown()),
-  "banner": zod.record(zod.string(), zod.unknown()).optional()
+  "banner": zod.record(zod.string(), zod.unknown()),
+  "posMenuIds": zod.array(zod.string()).max(getStoreSettingsResponsePosMenuIdsMax).nullable(),
+  "availableMenus": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "active": zod.boolean(),
+  "source": zod.enum(['store', 'banner'])
+}))
 })
 
 
@@ -1735,9 +1746,13 @@ export const SaveStoreSettingsParams = zod.object({
   "storeId": zod.coerce.string()
 })
 
+export const saveStoreSettingsBodyPosMenuIdsMax = 100;
+
+
+
 export const SaveStoreSettingsBody = zod.object({
   "locals": zod.record(zod.string(), zod.unknown()),
-  "banner": zod.record(zod.string(), zod.unknown()).optional()
+  "posMenuIds": zod.array(zod.string()).max(saveStoreSettingsBodyPosMenuIdsMax).nullish()
 })
 
 export const SaveStoreSettingsResponse = zod.object({

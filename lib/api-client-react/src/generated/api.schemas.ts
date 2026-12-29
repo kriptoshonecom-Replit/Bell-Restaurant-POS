@@ -697,9 +697,41 @@ export type StoreSettingsLocals = { [key: string]: unknown };
 
 export type StoreSettingsBanner = { [key: string]: unknown };
 
+export type StoreMenuOptionSource = typeof StoreMenuOptionSource[keyof typeof StoreMenuOptionSource];
+
+
+export const StoreMenuOptionSource = {
+  store: 'store',
+  banner: 'banner',
+} as const;
+
+export interface StoreMenuOption {
+  id: string;
+  name: string;
+  active: boolean;
+  source: StoreMenuOptionSource;
+}
+
 export interface StoreSettings {
   locals: StoreSettingsLocals;
-  banner?: StoreSettingsBanner;
+  banner: StoreSettingsBanner;
+  /**
+     * @maxItems 100
+     * @nullable
+     */
+  posMenuIds: string[] | null;
+  availableMenus: StoreMenuOption[];
+}
+
+export type StoreSettingsInputLocals = { [key: string]: unknown };
+
+export interface StoreSettingsInput {
+  locals: StoreSettingsInputLocals;
+  /**
+     * @maxItems 100
+     * @nullable
+     */
+  posMenuIds?: string[] | null;
 }
 
 export type NodeInputConfig = { [key: string]: unknown };

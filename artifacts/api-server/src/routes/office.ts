@@ -8,6 +8,7 @@ import { db, posBanners, posFloors, posNodes, posOrders, posStaff, posTables, ty
 import { defaultArea, problem, SETTINGS, type Locals } from "@workspace/db/store-settings";
 import { adminSignIn, audit, credentialHash, isAdmin, randomUUID, Refusal, requireStaff, staffOf } from "../lib/auth";
 import { activeStatuses, storeTaxBps } from "../lib/orders";
+import { menuOptionsForStore } from "../lib/menu";
 import { resetStaffPin } from "../lib/credentials";
 import { ensureFloors } from "../lib/floors";
 import { bannerOf, currentStore, lookOf, type Look } from "../lib/banner";
@@ -260,12 +261,23 @@ router.post("/office/banners/:bannerId", async (req, res): Promise<void> => {
 
 router.get("/office/stores/:storeId/settings", async (req, res): Promise<void> => {
   const store = await findStore(String(req.params.storeId));
-  res.json({ locals: await localsOf(store), banner: (await bannerOf(store))?.settings ?? {} });
+  res.json({
+    locals: await localsOf(store),
+    banner: (await bannerOf(store))?.settings ?? {},
+    posMenuIds: store.posMenuIds,
+    availableMenus: await menuOptionsForStore(store),
+  });
 });
 
 router.post("/office/stores/:storeId/settings", async (req, res): Promise<void> => {
-  const { locals } = valid(SaveStoreSettingsBody.safeParse(req.body));
+  const { locals, posMenuIds } = valid(SaveStoreSettingsBody.safeParse(req.body));
   const store = await findStore(String(req.params.storeId));
+  if (posMenuIds !== undefined && posMenuIds !== null) {
+    const available = new Set((await menuOptionsForStore(store)).map((menu) => menu.id));
+    if (new Set(posMenuIds).size !== posMenuIds.length || posMenuIds.some((id) => !available.has(id))) {
+      throw new Refusal("Choose only menus available to this store or its banner.", 400);
+    }
+  }
   for (const [key, value] of Object.entries(locals)) {
     const custom = key.startsWith("area:") && key.length > 5 && key.length <= 45;
     const def = SETTINGS.find((entry) => entry.id === key) ?? (custom ? { kind: "area" as const, label: key.slice(5), locked: false } : null);
@@ -278,7 +290,13 @@ router.post("/office/stores/:storeId/settings", async (req, res): Promise<void> 
   const others = await db.select().from(posStores).where(eq(posStores.bannerId, store.bannerId));
   if (others.some((other) => other.id !== store.id && other.name.toLowerCase() === name.toLowerCase())) throw new Refusal("Another store already has this name.");
   const settings = Object.fromEntries(Object.entries(locals).filter(([key]) => !(COLUMNS as readonly string[]).includes(key)));
-  await db.update(posStores).set({ name, address: String(locals.address).trim(), phone: String(locals.phone).trim(), settings }).where(eq(posStores.id, store.id));
+  await db.update(posStores).set({
+    name,
+    address: String(locals.address).trim(),
+    phone: String(locals.phone).trim(),
+    settings,
+    ...(posMenuIds !== undefined ? { posMenuIds } : {}),
+  }).where(eq(posStores.id, store.id));
   if (store.isCurrent) {
     await setTax(String(locals["tax-rate"] ?? bannerRate(await bannerOf(store))), String(res.locals.actor));
   }

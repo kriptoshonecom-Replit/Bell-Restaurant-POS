@@ -33,7 +33,7 @@ import { roleAllows, rolePermissions, roleSummaries, listRoles } from "../lib/ro
 import { releasePending } from "../lib/stripe";
 import { chooseModifiers, priceOf } from "../lib/modifiers";
 import { ensureFloors } from "../lib/floors";
-import { sellable, storeMenu } from "../lib/menu";
+import { sellable, storePosMenu } from "../lib/menu";
 import { currentTipChoices } from "../lib/banner";
 import { currentQuickOrderModes } from "../lib/service-areas";
 import { ensureDemoData } from "../lib/demo-data";
@@ -114,7 +114,7 @@ router.get("/pos/bootstrap", async (_req, res): Promise<void> => {
   const staff = staffOf(res);
   const shift = await shiftOf(res);
   const floors = await ensureFloors();
-  const setup = await storeMenu();
+  const setup = await storePosMenu();
   const menus = setup.menus.filter((entry) => entry.active);
   const categories = setup.categories.filter((entry) => menus.some((menu) => menu.id === entry.menuId));
   const [tables, orders, payments, activity, owners, taxBps, quickOrderModes] = await Promise.all([

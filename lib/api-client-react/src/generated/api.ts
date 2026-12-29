@@ -102,6 +102,7 @@ import type {
   StaffRecord,
   StaffRolesInput,
   StoreSettings,
+  StoreSettingsInput,
   StripeSettingsInput,
   StripeWebhookEvent,
   TableGroupInput,
@@ -5328,14 +5329,14 @@ export const getSaveStoreSettingsUrl = (storeId: string,) => {
  * @summary saveStoreSettings
  */
 export const saveStoreSettings = async (storeId: string,
-    storeSettings: StoreSettings, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
+    storeSettingsInput: StoreSettingsInput, options?: Parameters<typeof customFetch>[1]): Promise<Message> => {
 
   return customFetch<Message>(getSaveStoreSettingsUrl(storeId),
   {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(storeSettings)
+    body: JSON.stringify(storeSettingsInput)
   }
 );}
 
@@ -5373,9 +5374,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type SaveStoreSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof saveStoreSettings>>>
-    export type SaveStoreSettingsMutationBody = BodyType<StoreSettings>
+    export type SaveStoreSettingsMutationBody = BodyType<StoreSettingsInput>
     export type SaveStoreSettingsMutationError = ErrorType<ApiError>
-    export type SaveStoreSettingsMutationVariables = {storeId: string;data: BodyType<StoreSettings>}
+    export type SaveStoreSettingsMutationVariables = {storeId: string;data: BodyType<StoreSettingsInput>}
 
     /** @summary saveStoreSettings */
 export const useSaveStoreSettings = <TError = ErrorType<ApiError>,

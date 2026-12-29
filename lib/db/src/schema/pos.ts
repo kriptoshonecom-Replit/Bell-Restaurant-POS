@@ -351,6 +351,8 @@ export const posStores = pgTable("pos_stores", {
   phone: text("phone").notNull().default(""),
   // Only what this store overrides; everything else is inherited from the banner.
   settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}),
+  // null means this store has not restricted the POS menu list.
+  posMenuIds: text("pos_menu_ids").array(),
   // Store look: colours and logo. Empty means the standard Bell look.
   brand: jsonb("brand").$type<{ primary?: string | null; base?: string | null; logo?: string | null }>().notNull().default({}),
   // This store's permitted changes to banner menu items.

@@ -105,6 +105,36 @@ export async function storeMenu() {
   return { ...menu, items, editable, sharedCategories: shared, store };
 }
 
+/** Menu sources an administrator can assign to a particular store. */
+export async function menuOptionsForStore(store: Pick<typeof posStores.$inferSelect, "bannerId" | "isCurrent">) {
+  const all = await ensureMenu();
+  return all.menus
+    .filter((menu) => menu.bannerId === store.bannerId || (store.isCurrent && menu.bannerId === null))
+    .map((menu) => ({
+      id: menu.id,
+      name: menu.name,
+      active: menu.active,
+      source: menu.bannerId === null ? "store" as const : "banner" as const,
+    }));
+}
+
+/** Main POS menu data is restricted by the store's optional menu assignment. */
+export async function storePosMenu() {
+  const setup = await storeMenu();
+  const assigned = setup.store?.posMenuIds;
+  const menus = setup.menus.filter((menu) => menu.active && (assigned == null || assigned.includes(menu.id)));
+  const menuIds = new Set(menus.map((menu) => menu.id));
+  const categories = setup.categories.filter((category) => menuIds.has(category.menuId));
+  const categoryIds = new Set(categories.map((category) => category.id));
+  return {
+    ...setup,
+    menus,
+    categories,
+    items: setup.items.filter((item) => item.categoryId && categoryIds.has(item.categoryId)),
+    sharedCategories: new Set([...setup.sharedCategories].filter((categoryId) => categoryIds.has(categoryId))),
+  };
+}
+
 /** Ids of the menus online guests see: the manager's choice among the active ones, or all of them. */
 export function onlineMenuIds(setup: Awaited<ReturnType<typeof storeMenu>>): Set<string> {
   const chosen = setup.store?.web.menuIds ?? [];
@@ -112,4 +142,4 @@ export function onlineMenuIds(setup: Awaited<ReturnType<typeof storeMenu>>): Set
 }
 
 /** The item as this store sells it, or nothing when it is hidden or not on its menus. */
-export const sellable = async (id: string) => (await storeMenu()).items.find((item) => item.id === id && item.available);
+export const sellable = async (id: string) => (await storePosMenu()).items.find((item) => item.id === id && item.available);

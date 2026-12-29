@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CornerDownRight, Lock, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { getGetFloorPlanQueryKey, useGetFloorPlan, useGetStoreSettings, useSaveStoreSettings, getGetStoreSettingsQueryKey } from "@workspace/api-client-react";
+import type { StoreMenuOption } from "@workspace/api-client-react";
 import { ORDER_TYPES, problem, SETTINGS as BASE, TIMES, type Locals, type SettingDef as Def, type SettingValue as Val } from "@workspace/db/store-settings";
 import { errorText } from "@/session";
 import { Select, Shell, Switch } from "./shell";
@@ -17,6 +18,7 @@ const SECTIONS = [
   { id: "Service charge", note: "Added to the bill before tips" },
   { id: "Tips", note: "What guests see when they pay" },
   { id: "Service areas", note: "Parts of this store that take orders" },
+  { id: "POS menus", note: "Menus available on the main POS order screen" },
 ];
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -77,14 +79,28 @@ export function Control({ def, value, onChange }: { def: Def; value: Val; onChan
 export function StoreSettings(props: PageProps) {
   const settings = useGetStoreSettings(props.store.id, { query: { queryKey: getGetStoreSettingsQueryKey(props.store.id), gcTime: 0, refetchOnWindowFocus: false } });
   if (!settings.data) return <Shell {...props} page="StoreSettings"><p className="muted">{settings.isError ? errorText(settings.error) : "Loading settings…"}</p></Shell>;
-  return <SettingsForm key={props.store.id} {...props} initial={settings.data.locals as Locals} fromBanner={(settings.data.banner ?? {}) as Locals} />;
+  return <SettingsForm
+    key={props.store.id}
+    {...props}
+    initial={settings.data.locals as Locals}
+    fromBanner={(settings.data.banner ?? {}) as Locals}
+    initialPosMenuIds={settings.data.posMenuIds}
+    availableMenus={settings.data.availableMenus}
+  />;
 }
 
-function SettingsForm({ initial, fromBanner, ...props }: PageProps & { initial: Locals; fromBanner: Locals }) {
+function SettingsForm({ initial, fromBanner, initialPosMenuIds, availableMenus, ...props }: PageProps & {
+  initial: Locals;
+  fromBanner: Locals;
+  initialPosMenuIds: string[] | null;
+  availableMenus: StoreMenuOption[];
+}) {
   const { banner, store, go, refresh } = props;
   const floorPlan = useGetFloorPlan({ query: { queryKey: getGetFloorPlanQueryKey(), enabled: store.current, gcTime: 0 } });
   const [saved, setSaved] = useState<Locals>(initial);
   const [draft, setDraft] = useState<Locals>(initial);
+  const [savedPosMenuIds, setSavedPosMenuIds] = useState<string[] | null>(initialPosMenuIds);
+  const [draftPosMenuIds, setDraftPosMenuIds] = useState<string[] | null>(initialPosMenuIds);
   const [filter, setFilter] = useState<Origin | "all">("all");
   const [active, setActive] = useState(SECTIONS[0].id);
   const [adding, setAdding] = useState(false);
@@ -104,9 +120,15 @@ function SettingsForm({ initial, fromBanner, ...props }: PageProps & { initial: 
 
   const originOf = (d: Def): Origin => (d.locked ? "locked" : d.id in draft ? "local" : "inherited");
   const count = (o: Origin) => defs.filter((d) => originOf(d) === o).length;
-  const changed = [...new Set([...Object.keys(saved), ...Object.keys(draft)])].filter((k) => !same(saved[k], draft[k])).length;
+  const changed = [...new Set([...Object.keys(saved), ...Object.keys(draft)])].filter((k) => !same(saved[k], draft[k])).length
+    + (same(savedPosMenuIds, draftPosMenuIds) ? 0 : 1);
   const invalid = defs.some((d) => d.id in draft && problem(d, draft[d.id]));
   const dirty = changed > 0;
+  const availableMenuIds = new Set(availableMenus.map((menu) => menu.id));
+  const missingAssignedMenus = draftPosMenuIds?.filter((id) => !availableMenuIds.has(id)).length ?? 0;
+  const activeAssignedMenus = draftPosMenuIds === null
+    ? availableMenus.filter((menu) => menu.active).length
+    : availableMenus.filter((menu) => menu.active && draftPosMenuIds.includes(menu.id)).length;
 
   useEffect(() => {
     if (!dirty) return;
@@ -139,8 +161,11 @@ function SettingsForm({ initial, fromBanner, ...props }: PageProps & { initial: 
 
   const save = () => {
     setError("");
-    saving.mutate({ storeId: store.id, data: { locals: draft } }, {
-      onSuccess: () => { setSaved(draft); setJustSaved(true); refresh(); },
+    const cleanPosMenuIds = draftPosMenuIds === null
+      ? null
+      : draftPosMenuIds.filter((id) => availableMenuIds.has(id));
+    saving.mutate({ storeId: store.id, data: { locals: draft, posMenuIds: cleanPosMenuIds } }, {
+      onSuccess: () => { setSaved(draft); setSavedPosMenuIds(cleanPosMenuIds); setDraftPosMenuIds(cleanPosMenuIds); setJustSaved(true); refresh(); },
       onError: (e) => setError(errorText(e)),
     });
   };
@@ -191,6 +216,24 @@ function SettingsForm({ initial, fromBanner, ...props }: PageProps & { initial: 
           {SECTIONS.map((s) => {
             const inSection = defs.filter((d) => d.section === s.id);
             const local = inSection.filter((d) => originOf(d) === "local").length;
+            if (s.id === "POS menus") {
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-current={active === s.id ? "true" : undefined}
+                  disabled={filter !== "all" && filter !== "local"}
+                  onClick={() => {
+                    setActive(s.id);
+                    holdUntil.current = performance.now() + 900;
+                    document.querySelector(`[data-section="${s.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  {s.id}
+                  {draftPosMenuIds !== null && <span className="mono">{draftPosMenuIds.length}</span>}
+                </button>
+              );
+            }
             return (
               <button
                 key={s.id}
@@ -233,6 +276,7 @@ function SettingsForm({ initial, fromBanner, ...props }: PageProps & { initial: 
           </div>
 
           {SECTIONS.map((s) => {
+            if (s.id === "POS menus") return null;
             const rows = defs.filter((d) => d.section === s.id && (filter === "all" || originOf(d) === filter));
             if (!rows.length) return null;
             return (
@@ -328,6 +372,54 @@ function SettingsForm({ initial, fromBanner, ...props }: PageProps & { initial: 
               </section>
             );
           })}
+          {(filter === "all" || filter === "local") && <section className="bo-panel bo-menu-assignment" data-section="POS menus" aria-label="POS menus">
+            <div className="bo-sechead">
+              <h2>POS menu assignment</h2>
+              <p>Online ordering has its own menu selection.</p>
+            </div>
+            <div className="bo-menu-controls">
+              <div className="bo-label">
+                Show all active menus
+                <small>Otherwise, choose which available menus this store can use on the POS.</small>
+              </div>
+              <Switch
+                on={draftPosMenuIds === null}
+                label="Show all active menus"
+                text={draftPosMenuIds === null ? "All active menus" : "Selected menus"}
+                onChange={(all) => setDraftPosMenuIds(all ? null : availableMenus.filter((menu) => menu.active).map((menu) => menu.id))}
+              />
+              <span className="bo-origin local"><Pencil size={15} /> Set locally</span>
+            </div>
+            {activeAssignedMenus === 0 && <p className="bo-menu-warning" role="status">
+              No active menus are assigned. The POS will not show any menu items.
+            </p>}
+            {draftPosMenuIds !== null && <>
+              {missingAssignedMenus > 0 && <p className="bo-menu-warning" role="status">
+                {missingAssignedMenus} assigned {missingAssignedMenus === 1 ? "menu is" : "menus are"} no longer available to this store and will be removed when you save.
+              </p>}
+              {availableMenus.length === 0
+                ? <p className="bo-menu-empty">No store or banner menus are available.</p>
+                : availableMenus.map((menu) => (
+                  <label className="bo-menu-choice" key={menu.id}>
+                    <input
+                      type="checkbox"
+                      aria-label={`Allow ${menu.name} on the POS`}
+                      checked={draftPosMenuIds.includes(menu.id)}
+                      onChange={(event) => {
+                        const checked = event.currentTarget.checked;
+                        setDraftPosMenuIds((current) => {
+                          const selected = current ?? availableMenus.filter((entry) => entry.active).map((entry) => entry.id);
+                          return checked ? [...selected, menu.id] : selected.filter((id) => id !== menu.id);
+                        });
+                      }}
+                    />
+                    <span className="bo-menu-choice-name">{menu.name}</span>
+                    <span className="bo-menu-source">{menu.source === "banner" ? "Banner menu" : "Store menu"}</span>
+                    {!menu.active && <span className="bo-menu-inactive">Inactive · hidden on POS</span>}
+                  </label>
+                ))}
+            </>}
+          </section>}
           {filter === "all" && <StoreBrand storeId={store.id} />}
         </div>
       </div>
