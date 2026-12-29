@@ -1,10 +1,10 @@
 import { FormEvent, useState } from 'react';
-import { BookOpen, Contact, Globe, ChefHat, X } from 'lucide-react';
+import { BookOpen, Contact, ChefHat, X } from 'lucide-react';
 import {
   getGetPosBootstrapQueryKey,
   useCreateDevice, useCreateStaff, useGetAdminOverview, useResetStaffPin, useSetDeviceActive, useSetStaffActive, useTestDevice, useUpdateSettings,
 } from '@workspace/api-client-react';
-import type { DeviceInputKind } from '@workspace/api-client-react';
+import type { DeviceInputKind, PosTable } from '@workspace/api-client-react';
 import type { ReportData } from '@workspace/db/report';
 import { ReportsPanel } from '@/reports';
 import { TipsPanel } from '@/tips';
@@ -12,6 +12,8 @@ import { CustomizationPanel } from '@/customization';
 import { ClosedChecksPanel } from '@/closed-checks';
 import { StaffPinResetDialog, type ResettableStaff } from '@/staff-pin-reset';
 import { ProviderSettingsPanel } from '@/provider-settings';
+import { WebSettingsPanel } from '@/web-settings';
+import { TablePanel } from '@/table-manager';
 import { errorText, useKept } from '@/session';
 
 const kinds: Record<DeviceInputKind, string> = {
@@ -20,9 +22,10 @@ const kinds: Record<DeviceInputKind, string> = {
 
 type TerminalIdentity = { id: string; name: string };
 
-export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTerminalChange, onOpenPage }: {
+export function ManagerScreen({ tables, onClose, onDayClosed, terminal, paired, onTerminalChange, onOpenPage }: {
   paired: boolean;
-  onOpenPage: (page: 'menu' | 'web' | 'guests') => void;
+  tables: PosTable[];
+  onOpenPage: (page: 'menu' | 'guests') => void;
   onClose: () => void;
   onDayClosed: (report: { name: string; data: ReportData }) => void;
   terminal: TerminalIdentity;
@@ -36,7 +39,7 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
   const deviceActive = useSetDeviceActive();
   const testDevice = useTestDevice();
   const resetPin = useResetStaffPin();
-  const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'devices' | 'staff' | 'store' | 'brand' | 'terminal' | 'payments' | 'email'>('managerTab', 'reports');
+  const [tab, setTab] = useKept<'reports' | 'tips' | 'checks' | 'devices' | 'staff' | 'tables' | 'store' | 'brand' | 'terminal' | 'online' | 'payments' | 'email'>('managerTab', 'reports');
   const [message, setMessage] = useState('');
   const [resetStaff, setResetStaff] = useState<ResettableStaff | null>(null);
   const [resetPinError, setResetPinError] = useState('');
@@ -72,12 +75,11 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
         <div><h2 id="manager-title">Manage store</h2><div className="manager-links">
           <a className="button small" data-testid="link-kitchen" href={`${import.meta.env.BASE_URL}kitchen`} target="_blank" rel="noreferrer"><ChefHat size={15} /> Open the kitchen display</a>
           <button type="button" className="button small" data-testid="button-open-menu" onClick={() => onOpenPage('menu')}><BookOpen size={15} /> Menu management</button>
-          <button type="button" className="button small" data-testid="button-open-web" onClick={() => onOpenPage('web')}><Globe size={15} /> Online ordering page</button>
           <button type="button" className="button small" data-testid="button-open-guests" onClick={() => onOpenPage('guests')}><Contact size={15} /> Guest CRM</button>
         </div></div>
         <button className="close-button" data-testid="button-close-manager" aria-label="Close" onClick={onClose}><X size={15} /></button>
       </div>
-      <div className="section-tabs">{(['reports', 'tips', 'checks', 'devices', 'staff', 'store', 'brand', 'terminal', 'payments', 'email'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'store' ? 'Tax' : name === 'brand' ? 'Customization' : name === 'payments' ? 'Payments' : name === 'email' ? 'Email' : 'Terminal'}</button>)}</div>
+      <div className="section-tabs">{(['reports', 'tips', 'checks', 'devices', 'staff', 'tables', 'store', 'brand', 'terminal', 'online', 'payments', 'email'] as const).map((name) => <button key={name} className={`section-tab ${tab === name ? 'active' : ''}`} data-testid={`manager-tab-${name}`} onClick={() => { setTab(name); setMessage(''); }}>{name === 'reports' ? 'Reports' : name === 'tips' ? 'Tips' : name === 'checks' ? 'Closed checks' : name === 'devices' ? 'Devices' : name === 'staff' ? 'Staff' : name === 'tables' ? 'Table management' : name === 'store' ? 'Tax' : name === 'brand' ? 'Customization' : name === 'online' ? 'Online ordering' : name === 'payments' ? 'Payments' : name === 'email' ? 'Email' : 'Terminal'}</button>)}</div>
       {message && <div className="status-message" role="status" data-testid="manager-message">{message}</div>}
       {overview.isError && <div className="error-banner" role="alert">{errorText(overview.error)}</div>}
 
@@ -132,6 +134,10 @@ export function ManagerScreen({ onClose, onDayClosed, terminal, paired, onTermin
         <input className="field-input" aria-label="Tax rate percent" placeholder="Tax rate %" type="number" min={0} max={40} step={0.01} required data-testid="input-tax-rate" value={tax} onChange={(event) => setTax(event.target.value)} />
         <button className="button primary" data-testid="button-save-tax">Save tax rate</button>
       </form>}
+
+      {tab === 'tables' && <TablePanel live={tables} />}
+
+      {tab === 'online' && <WebSettingsPanel />}
 
       {tab === 'payments' && <ProviderSettingsPanel key="stripe" provider="stripe" />}
 

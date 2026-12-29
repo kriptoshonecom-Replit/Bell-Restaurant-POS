@@ -15,7 +15,7 @@ import { chooseModifiers } from "./modifiers";
 import { loadOrder, storeTaxBps } from "./orders";
 import { failure, testStripe } from "./stripe";
 import { providerSecret, stripePublishableKey } from "./providers";
-import { storeMenu } from "./menu";
+import { storeMenu, onlineMenuIds } from "./menu";
 import type { Guest } from "./guests";
 import { validateWebPaymentMethod } from "./web-saved-cards";
 
@@ -65,7 +65,7 @@ export async function webCardPaymentsEnabled(): Promise<boolean> {
 export async function webOrderLineDrafts(input: WebLineInput[]): Promise<WebLineDraft[]> {
   const setup = await storeMenu();
   const groups = await db.select().from(posProductGroups);
-  const activeMenus = new Set(setup.menus.filter((menu) => menu.active).map((menu) => menu.id));
+  const activeMenus = onlineMenuIds(setup);
   const onSale = new Set(setup.categories.filter((category) => activeMenus.has(category.menuId)).map((category) => category.id));
   return input.map((line) => {
     const item = setup.items.find((entry) => entry.id === line.menuItemId && entry.available && onSale.has(entry.categoryId!));

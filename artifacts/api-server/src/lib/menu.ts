@@ -69,5 +69,11 @@ export async function storeMenu() {
   return { ...menu, items, editable, sharedCategories: shared, store };
 }
 
+/** Ids of the menus online guests see: the manager's choice among the active ones, or all of them. */
+export function onlineMenuIds(setup: Awaited<ReturnType<typeof storeMenu>>): Set<string> {
+  const chosen = setup.store?.web.menuIds ?? [];
+  return new Set(setup.menus.filter((menu) => menu.active && (!chosen.length || chosen.includes(menu.id))).map((menu) => menu.id));
+}
+
 /** The item as this store sells it, or nothing when it is hidden or not on its menus. */
 export const sellable = async (id: string) => (await storeMenu()).items.find((item) => item.id === id && item.available);

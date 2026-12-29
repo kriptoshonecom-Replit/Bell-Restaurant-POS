@@ -2426,7 +2426,8 @@ components:
         about: { type: string, maxLength: 500 }
         hours: { type: string, maxLength: 200 }
         pickupMinutes: { type: integer, minimum: 5, maximum: 240 }
-      required: [published, headline, about, hours, pickupMinutes]
+        menuIds: { type: array, items: { type: string }, maxItems: 100, description: "Menus shown to online guests. Empty means all active menus." }
+      required: [published, headline, about, hours, pickupMinutes, menuIds]
     WebOption:
       type: object
       properties:

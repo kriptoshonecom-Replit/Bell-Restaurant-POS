@@ -392,6 +392,8 @@
 .saved-card-info { flex:1; font-size:12px; text-transform:capitalize; }
 .account-empty { display:grid; justify-items:start; gap:5px; color:var(--web-muted); font-size:11px; }
 .account-empty p { margin:0; }
+.web-menus { display:grid; gap:4px; min-width:0; margin:6px 0; padding:10px 12px; border:1px solid hsl(var(--border)); border-radius:8px; }
+.web-menus legend { padding:0 4px; font-size:11px; font-weight:800; }
 .account-empty .web-text-button { display:inline-flex; align-items:center; gap:5px; }
 .setup-card-box { margin-top:12px; }
 .setup-card-head { display:flex; gap:8px; align-items:center; margin-bottom:10px; font-size:10px; }
@@ -496,4 +498,30 @@
   .web-payment-box { padding:12px; }
   .web-card-start { justify-content:flex-start; }
   .web-card-start > span { margin-left:auto; }
+}
+
+/* Menu pages: four rows each, swiped sideways. */
+.web-menu-track { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; padding-top:4px; scrollbar-width:none; overscroll-behavior-x:contain; }
+.web-menu-track::-webkit-scrollbar { display:none; }
+.web-page .web-menu-track > .web-product-grid { flex:0 0 100%; grid-template-columns:repeat(3,minmax(0,1fr)); align-content:start; scroll-snap-align:start; }
+.web-page .web-menu-track .web-product-card { min-width:0; min-height:165px; padding:12px; overflow-wrap:anywhere; }
+.web-page .web-menu-track .web-product-content { padding:14px 0 11px; }
+.web-page .web-menu-track .web-product-content h3 { font-size:18px; }
+.web-page .web-menu-track .web-product-bottom { gap:6px; flex-wrap:wrap; }
+.web-pager { display:flex; justify-content:center; align-items:center; gap:10px; margin-top:16px; }
+.web-pager-arrow { display:grid; place-items:center; width:38px; height:38px; border:1px solid var(--web-line); border-radius:50%; background:var(--web-card); color:var(--web-ink); cursor:pointer; }
+.web-pager-arrow:disabled { opacity:.35; cursor:default; }
+.web-pager-dot { width:11px; height:11px; padding:0; border:0; border-radius:50%; background:var(--web-muted); opacity:.5; cursor:pointer; }
+.web-pager-dot.active { background:var(--web-orange); opacity:1; }
+/* Tablets: the bag sits under the menu so three columns have room. */
+@media(min-width:701px) and (max-width:1000px) {
+  .web-page .web-layout { grid-template-columns:minmax(0,1fr); }
+  .web-page .web-sidebar { position:static; }
+}
+@media(max-width:700px) {
+  .web-page .web-menu-track > .web-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .account-history-row { grid-template-columns:minmax(0,1fr) auto; row-gap:6px; }
+  .account-history-row .account-order-number { grid-area:1 / 1; }
+  .account-history-row .account-amount { grid-area:1 / 2; align-self:start; }
+  .account-history-row .account-order-summary,.account-history-row .account-status { grid-column:1 / -1; }
 }

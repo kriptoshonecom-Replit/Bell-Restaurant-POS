@@ -19,4 +19,9 @@ export interface WebSettings {
      * @maximum 240
      */
   pickupMinutes: number;
+  /**
+     * Menus shown to online guests. Empty means all active menus.
+     * @maxItems 100
+     */
+  menuIds: string[];
 }

@@ -2524,6 +2524,8 @@ export const getWebSettingsResponseHoursMax = 200;
 export const getWebSettingsResponsePickupMinutesMin = 5;
 export const getWebSettingsResponsePickupMinutesMax = 240;
 
+export const getWebSettingsResponseMenuIdsMax = 100;
+
 
 
 export const GetWebSettingsResponse = zod.object({
@@ -2531,7 +2533,8 @@ export const GetWebSettingsResponse = zod.object({
   "headline": zod.string().max(getWebSettingsResponseHeadlineMax),
   "about": zod.string().max(getWebSettingsResponseAboutMax),
   "hours": zod.string().max(getWebSettingsResponseHoursMax),
-  "pickupMinutes": zod.int().min(getWebSettingsResponsePickupMinutesMin).max(getWebSettingsResponsePickupMinutesMax)
+  "pickupMinutes": zod.int().min(getWebSettingsResponsePickupMinutesMin).max(getWebSettingsResponsePickupMinutesMax),
+  "menuIds": zod.array(zod.string()).max(getWebSettingsResponseMenuIdsMax).describe('Menus shown to online guests. Empty means all active menus.')
 })
 
 
@@ -2547,6 +2550,8 @@ export const saveWebSettingsBodyHoursMax = 200;
 export const saveWebSettingsBodyPickupMinutesMin = 5;
 export const saveWebSettingsBodyPickupMinutesMax = 240;
 
+export const saveWebSettingsBodyMenuIdsMax = 100;
+
 
 
 export const SaveWebSettingsBody = zod.object({
@@ -2554,7 +2559,8 @@ export const SaveWebSettingsBody = zod.object({
   "headline": zod.string().max(saveWebSettingsBodyHeadlineMax),
   "about": zod.string().max(saveWebSettingsBodyAboutMax),
   "hours": zod.string().max(saveWebSettingsBodyHoursMax),
-  "pickupMinutes": zod.int().min(saveWebSettingsBodyPickupMinutesMin).max(saveWebSettingsBodyPickupMinutesMax)
+  "pickupMinutes": zod.int().min(saveWebSettingsBodyPickupMinutesMin).max(saveWebSettingsBodyPickupMinutesMax),
+  "menuIds": zod.array(zod.string()).max(saveWebSettingsBodyMenuIdsMax).describe('Menus shown to online guests. Empty means all active menus.')
 })
 
 export const SaveWebSettingsResponse = zod.object({

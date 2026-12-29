@@ -1,14 +1,14 @@
 // Table list for managers. Uses the same saved plan as Floor design.
 import { FormEvent, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { getGetFloorPlanQueryKey, getGetPosBootstrapQueryKey, useGetFloorPlan, useSaveFloorPlan } from '@workspace/api-client-react';
 import type { PlanTable, PosTable } from '@workspace/api-client-react';
 import { errorText } from '@/session';
 
 const SHAPES: Record<PlanTable['shape'], string> = { round: 'Circle', square: 'Square', rectangle: 'Rectangle' };
 
-export function TableManager({ live, onClose }: { live: PosTable[]; onClose: () => void }) {
+export function TablePanel({ live }: { live: PosTable[] }) {
   const qc = useQueryClient();
   const plan = useGetFloorPlan({ query: { queryKey: getGetFloorPlanQueryKey(), gcTime: 0, refetchOnWindowFocus: false } });
   const save = useSaveFloorPlan();
@@ -65,12 +65,8 @@ export function TableManager({ live, onClose }: { live: PosTable[]; onClose: () 
     return table.reserved ? 'Reserved' : 'Available';
   };
 
-  return <div className="shade" role="presentation">
-    <section className="dialog manager-dialog" role="dialog" aria-modal="true" aria-labelledby="tables-title" data-testid="dialog-tables">
-      <div className="dialog-head">
-        <div><h2 id="tables-title">Table management</h2><div className="dialog-copy">{plan.data ? `${plan.data.tables.length} tables on ${floors.length} floors` : 'Loading tables…'}</div></div>
-        <button className="close-button" data-testid="button-close-tables" aria-label="Close" onClick={onClose}><X size={15} /></button>
-      </div>
+  return <div data-testid="panel-tables">
+      <div className="dialog-copy">{plan.data ? `${plan.data.tables.length} tables on ${floors.length} floors` : 'Loading tables…'}</div>
       {message && <div className="status-message" role="status" data-testid="tables-message">{message}</div>}
       {plan.isError && <div className="error-banner" role="alert">{errorText(plan.error)}</div>}
 
@@ -98,6 +94,5 @@ export function TableManager({ live, onClose }: { live: PosTable[]; onClose: () 
         </div>)}
         {!tables.length && <p className="dialog-copy">No tables on this floor yet.</p>}
       </>}
-    </section>
   </div>;
 }

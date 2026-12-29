@@ -122,9 +122,10 @@ router.post("/pos/orders/:orderId/terminal-payment", requireStaff, async (req, r
     const intent = await stripe.paymentIntents.create({
       amount: amount + body.data.tipCents,
       currency,
-      allowed_payment_method_types: ["card_present"],
-      // Held now, charged once the tip is known (Tips screen or end of day).
-      capture_method: "manual",
+      // "card" lets the sandbox approval below fall back to a Stripe test card.
+      allowed_payment_method_types: ["card_present", "card"],
+      // Charged at once, tip included.
+      capture_method: "automatic",
       metadata: { orderId: order.id, shiftId: shift.id, staffId: staffOf(res).id, tipCents: String(body.data.tipCents) },
     });
     // Clear any abandoned request so the single test reader is free.
@@ -158,6 +159,12 @@ router.post("/pos/terminal-payments/:paymentIntentId/present", requireStaff, asy
     for (let attempt = 0; attempt < 6 && result.status === "waiting"; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 500));
       result = await toDto(await stripe.paymentIntents.retrieve(params.data.paymentIntentId));
+    }
+    // Stripe's simulated reader declines some totals by their cents (for example .05), whatever
+    // the card. For "approve", complete the same sandbox payment with Stripe's test Visa instead.
+    if (body.data.card === "approve" && result.status === "declined" && !pending.livemode) {
+      await stripe.terminal.readers.cancelAction(reader).catch(() => undefined);
+      result = await toDto(await stripe.paymentIntents.confirm(pending.id, { payment_method: "pm_card_visa" }));
     }
     res.json(result);
   } catch (error) {

@@ -1,19 +1,32 @@
 // Manage store → the online ordering page: what it says and whether it is open.
 import { FormEvent, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
-import { getGetWebSettingsQueryKey, useGetWebSettings, useSaveWebSettings, type WebSettings } from '@workspace/api-client-react';
+import { getGetMenuSetupQueryKey, getGetWebSettingsQueryKey, useGetMenuSetup, useGetWebSettings, useSaveWebSettings, type WebSettings } from '@workspace/api-client-react';
 import { errorText } from '@/session';
 
-export function WebSettingsPage({ onBack }: { onBack: () => void }) {
+export function WebSettingsPanel() {
   const settings = useGetWebSettings({ query: { queryKey: getGetWebSettingsQueryKey(), gcTime: 0, refetchOnWindowFocus: false } });
-  return <div className="guest-page">
-    <div className="design-row">
-      <button type="button" className="button" data-testid="button-web-back" onClick={onBack}><ArrowLeft size={16} /> Floor</button>
-      <h1>Online ordering page</h1>
-    </div>
+  return <>
     {settings.isError && <div className="error-banner" role="alert">{errorText(settings.error)}</div>}
-    {settings.data && <WebForm initial={settings.data} />}
-  </div>;
+    {settings.data ? <WebForm initial={settings.data} /> : !settings.isError && <div className="dialog-copy">Loading settings…</div>}
+  </>;
+}
+
+/** Which menus guests see. All ticked is stored as "all", so new menus appear by themselves. */
+function OnlineMenus({ chosen, onChange }: { chosen: string[]; onChange: (menuIds: string[]) => void }) {
+  const setup = useGetMenuSetup({ query: { queryKey: [...getGetMenuSetupQueryKey(), 'store'] } });
+  if (setup.isError) return <div className="error-banner" role="alert">{errorText(setup.error)}</div>;
+  if (!setup.data) return <div className="dialog-copy">Loading menus…</div>;
+  const menus = setup.data.menus.filter((menu) => menu.active);
+  const shown = menus.filter((menu) => !chosen.length || chosen.includes(menu.id)).map((menu) => menu.id);
+  const toggle = (id: string, on: boolean) => {
+    const next = on ? [...shown, id] : shown.filter((entry) => entry !== id);
+    onChange(next.length === menus.length ? [] : next);
+  };
+  return <fieldset className="web-menus">
+    <legend>Menus guests see online</legend>
+    {menus.map((menu) => <label className="web-check" key={menu.id}><input type="checkbox" data-testid={`web-menu-${menu.id}`} checked={shown.includes(menu.id)} disabled={shown.length === 1 && shown[0] === menu.id} onChange={(event) => toggle(menu.id, event.target.checked)} /> {menu.name}</label>)}
+    <div className="dialog-copy">At least one menu stays on. Only items marked available are shown.</div>
+  </fieldset>;
 }
 
 function WebForm({ initial }: { initial: WebSettings }) {
@@ -33,7 +46,8 @@ function WebForm({ initial }: { initial: WebSettings }) {
     <label className="field-label">About<textarea className="field-input" maxLength={500} value={draft.about} onChange={(event) => set({ about: event.target.value })} /></label>
     <label className="field-label">Opening hours<textarea className="field-input" maxLength={200} placeholder="Mon–Fri 11–22" value={draft.hours} onChange={(event) => set({ hours: event.target.value })} /></label>
     <label className="field-label">Ready for pickup in (minutes)<input className="field-input" data-testid="web-pickup" type="number" min={5} max={240} required value={draft.pickupMinutes || ''} onChange={(event) => set({ pickupMinutes: Number(event.target.value) })} /></label>
-    <div className="dialog-copy">The page shows your store name, address, phone and the menu items that are available. Guests create a profile and pay at pickup. Orders wait in Quick Orders View until someone sends them to the kitchen.</div>
+    <OnlineMenus chosen={draft.menuIds} onChange={(menuIds) => set({ menuIds })} />
+    <div className="dialog-copy">The page shows your store name, address, phone and the menu items that are available. Guests create a profile, then pay online or at pickup. Orders wait in Quick Orders View until someone sends them to the kitchen.</div>
     <button className="button primary" data-testid="button-save-web" disabled={save.isPending}>Save</button>
     {message && <div className="status-message" role="status">{message}</div>}
     {live && <div className="dialog-copy">Page address: <a href={address} target="_blank" rel="noreferrer">{address}</a></div>}

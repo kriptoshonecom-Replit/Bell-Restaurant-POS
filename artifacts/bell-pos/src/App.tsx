@@ -7,7 +7,7 @@ import NotFound from '@/pages/not-found';
 import {
   ArrowLeft, BadgeCheck, Banknote, Check, ChefHat, ChevronDown, Clock3, CreditCard, ArrowRightLeft, Eye, Gift, Heart, Link2,
   LockKeyhole, LogOut, Minus, Moon, Plus, Printer, Radio, ReceiptText, Search, ShoppingBag, Sun, Trash2,
-  Unlink, Utensils, Users, X, PencilRuler, Table2 } from 'lucide-react';
+  Unlink, Utensils, Users, X, PencilRuler } from 'lucide-react';
 import {
   getGetPosBootstrapQueryKey, getGetTableOrderQueryKey,
   useAddPosOrderItem, useCreateQuickOrder, useGetPosBootstrap, useGetTableOrder,
@@ -28,7 +28,6 @@ import { ApprovalDialog, type Approval } from '@/approval-dialog';
 import { ManagerScreen } from '@/manager';
 import { QuickOrderDialog, type QuickMode } from '@/quick-order';
 import { GuestManager } from '@/guests';
-import { WebSettingsPage } from '@/web-settings';
 import { OrderPage } from '@/order-page';
 import { AccountPage } from '@/account-page';
 import { Screensaver, WelcomeClock } from '@/screensaver';
@@ -40,7 +39,6 @@ import { BrandTheme, useBrand } from '@/brand';
 import Office from '@/office';
 import { FloorDesigner } from '@/floor-designer';
 import { MenuManagement } from '@/menu-manager';
-import { TableManager } from '@/table-manager';
 import '@/floor.css';
 import { ElementArt, elementStyle, FloorStage, tableStyle } from '@/floor';
 import { NodeHeartbeat, PairUnit, useNode } from '@/node';
@@ -149,7 +147,6 @@ function Home() {
   const [quickOrderId, setQuickOrderId] = useKept<string | null>('quickOrderId', null);
   const [approval, setApproval] = useState<Approval | null>(null);
   const [managerOpen, setManagerOpen] = useKept('managerOpen', false);
-  const [tablesOpen, setTablesOpen] = useKept('tablesOpen', false);
   const [split, setSplit] = useState<'full' | 'equal' | 'seat' | 'items'>('full');
   const [paySeat, setPaySeat] = useState(1);
   const [payItemIds, setPayItemIds] = useState<string[]>([]);
@@ -170,7 +167,9 @@ function Home() {
   const [section, setSection] = useKept('section', '');
   const [notice, setNotice] = useState('');
   const [menuSearch, setMenuSearch] = useState('');
-  const [screen, setScreen] = useKept<'floor' | 'order' | 'design' | 'menu' | 'guests' | 'web'>('screen', 'floor');
+  const [screen, setScreen] = useKept<'floor' | 'order' | 'design' | 'menu' | 'guests'>('screen', 'floor');
+  // A tab left on the former online ordering screen goes back to the floor.
+  useEffect(() => { if ((screen as string) === 'web') setScreen('floor'); }, [screen, setScreen]);
   const [openLineId, setOpenLineId] = useState<string | null>(null);
   const duplicateMutation = useDuplicateOrderItem();
   const [pin, setPin] = useState('');
@@ -947,7 +946,6 @@ function Home() {
             <button className="floor-quick-action" data-testid="button-table-transfer" onClick={openTransfer}><ArrowRightLeft size={19} /><span>Table<br />transfer</span></button>
             <button className="floor-quick-action" data-testid="button-change-role" onClick={beginRoleChange}><Users size={19} /><span>Change<br />role</span></button>
             {staff?.isManager && <button className="floor-quick-action" data-testid="button-floor-design" onClick={() => { cancelTableSelection(); setScreen('design'); }}><PencilRuler size={19} /><span>Floor<br />design</span></button>}
-            {staff?.isManager && <button className="floor-quick-action" data-testid="button-tables" onClick={() => { cancelTableSelection(); setTablesOpen(true); }}><Table2 size={19} /><span>Table<br />management</span></button>}
             {staff?.isManager && <button className="floor-quick-action" data-testid="button-manage" onClick={() => setManagerOpen(true)}><BadgeCheck size={19} /><span>Manage<br />store</span></button>}
             <button className="floor-quick-action" data-testid="button-clock-out" onClick={beginClockOut}><LogOut size={19} /><span>Clock<br />out</span></button>
             <button className="floor-quick-action danger" data-testid="button-lock-exit-rail" onClick={lockTerminal}><LockKeyhole size={19} /><span>Lock /<br />exit</span></button>
@@ -961,7 +959,6 @@ function Home() {
 
         {screen === 'menu' && staff?.isManager && <div className="design-page"><MenuManagement onBack={() => setScreen('floor')} /></div>}
         {screen === 'guests' && staff?.isManager && <div className="design-page"><GuestManager onBack={() => setScreen('floor')} /></div>}
-        {screen === 'web' && staff?.isManager && <div className="design-page"><WebSettingsPage onBack={() => setScreen('floor')} /></div>}
 
         {screen === 'order' && currentOrder && <section className="order-screen" data-testid="order-entry-screen">
           <header className="order-screen-head">
@@ -1053,8 +1050,7 @@ function Home() {
       </section></div>}
 
       {approval && currentOrder && <ApprovalDialog approval={approval} order={currentOrder} onClose={() => setApproval(null)} onDone={(message) => { setApproval(null); setNotice(message); refreshOrder(); }} />}
-      {tablesOpen && staff?.isManager && kioskStep === 'floor' && <TableManager live={tables} onClose={() => setTablesOpen(false)} />}
-      {managerOpen && staff?.isManager && <ManagerScreen
+      {managerOpen && staff?.isManager && <ManagerScreen tables={tables}
         onClose={() => { setManagerOpen(false); refreshOrder(); }}
         onDayClosed={(report) => { signOut(); setStatement(report); }}
         terminal={terminal}

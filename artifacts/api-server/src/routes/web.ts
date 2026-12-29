@@ -53,7 +53,7 @@ import {
   removeWebPaymentMethod,
   setWebDefaultPaymentMethod,
 } from "../lib/web-saved-cards";
-import { storeMenu } from "../lib/menu";
+import { onlineMenuIds, storeMenu } from "../lib/menu";
 import { activeStatuses, loadOrder } from "../lib/orders";
 import { webPickupStatus } from "../lib/web-order-status";
 
@@ -72,6 +72,7 @@ const settingsOf = (store: typeof posStores.$inferSelect) => ({
   about: store.web.about ?? "",
   hours: store.web.hours ?? "",
   pickupMinutes: store.web.pickupMinutes ?? 20,
+  menuIds: store.web.menuIds ?? [],
 });
 
 const manager: RequestHandler = (req, res, next) => {
@@ -91,7 +92,10 @@ router.get("/admin/web", manager, async (_req, res): Promise<void> => {
 router.put("/admin/web", manager, async (req, res): Promise<void> => {
   const body = valid(SaveWebSettingsBody.safeParse(req.body));
   const store = await currentStore();
-  const web = { published: body.published, headline: body.headline.trim(), about: body.about.trim(), hours: body.hours.trim(), pickupMinutes: body.pickupMinutes };
+  const web = { published: body.published, headline: body.headline.trim(), about: body.about.trim(), hours: body.hours.trim(), pickupMinutes: body.pickupMinutes, menuIds: [] as string[] };
+  const known = new Set((await storeMenu()).menus.map((menu) => menu.id));
+  web.menuIds = [...new Set(body.menuIds)].filter((id) => known.has(id));
+  if (body.menuIds.length && !web.menuIds.length) throw new Refusal("Choose at least one menu that still exists.");
   await db.update(posStores).set({ web }).where(eq(posStores.id, store.id));
   await audit(staffOf(res).id, "web-page", store.id, web.published ? "published" : "off");
   res.json({ message: web.published ? "Saved. The ordering page is live." : "Saved. The ordering page is off." });
@@ -124,7 +128,7 @@ router.get("/web/store", async (_req, res): Promise<void> => {
     return;
   }
   const setup = await storeMenu();
-  const menus = new Set(setup.menus.filter((menu) => menu.active).map((menu) => menu.id));
+  const menus = onlineMenuIds(setup);
   const categories = new Map(setup.categories.filter((category) => menus.has(category.menuId)).map((category) => [category.id, category.name]));
   res.json({
     ...settings,

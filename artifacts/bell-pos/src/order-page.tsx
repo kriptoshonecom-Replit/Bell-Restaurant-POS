@@ -1,9 +1,9 @@
 // Public ordering storefront. Menu, account, and order flows use the existing Bell APIs.
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
-import { ArrowRight, Bell, Check, Clock3, CreditCard, LockKeyhole, MapPin, Minus, Moon, Plus, ShoppingBag, Sun, UserRound, X } from 'lucide-react';
+import { ArrowRight, Bell, Check, ChevronLeft, ChevronRight, Clock3, CreditCard, LockKeyhole, MapPin, Minus, Moon, Plus, ShoppingBag, Sun, UserRound, X } from 'lucide-react';
 import {
   getGetWebCardCheckoutQueryKey, getGetWebGuestQueryKey, getGetWebStoreQueryKey, useCancelWebCardCheckout, useConfirmWebCardCheckout,
   useCreateWebCardCheckout, useGetWebCardCheckout, useGetWebGuest, useGetWebStore, usePlaceWebOrder, useRegisterWebGuest, useSignInWebGuest,
@@ -184,11 +184,7 @@ export function OrderPage() {
         <section className="web-catalog" aria-label="Menu items">
           {categories.map((category) => <section className={`web-category-section ${activeCategory === category ? 'is-active' : ''}`} key={category} aria-label={category}>
             <div className="web-category-title"><span>{category}</span><i/></div>
-            <div className="web-product-grid">{data.items.filter((item) => item.category === category).map((item) => <article className="web-product-card" key={item.id} data-testid={`card-product-${item.id}`}>
-              <div className="web-product-index"><span>FROM THE KITCHEN</span><span>{String(data.items.filter((entry) => entry.category === category).findIndex((entry) => entry.id === item.id) + 1).padStart(2, '0')}</span></div>
-              <div className="web-product-content"><h3 data-testid={`text-product-${item.id}`}>{item.name}</h3>{item.description && <p>{item.description}</p>}</div>
-              <div className="web-product-bottom"><strong data-testid={`text-price-${item.id}`}>{money(item.priceCents)}</strong><button type="button" className="web-add-button" aria-label={`Add ${item.name}`} onClick={() => item.modifierGroups.length ? setChoosing(item) : add(item, [])} data-testid={`button-add-${item.id}`}><Plus size={17}/><span>Add</span></button></div>
-            </article>)}</div>
+            <MenuPages items={data.items.filter((item) => item.category === category)} onAdd={(item) => item.modifierGroups.length ? setChoosing(item) : add(item, [])}/>
           </section>)}
           {!data.items.length && <div className="web-empty-menu" data-testid="status-empty-menu"><span className="web-kicker">MENU IN THE WORKS</span><h3>Something good is coming.</h3><p>Check back a little later to see what’s cooking.</p></div>}
         </section>
@@ -226,6 +222,38 @@ export function OrderPage() {
     {choosing && <Choices item={choosing} onClose={() => setChoosing(null)} onAdd={(ids) => { add(choosing, ids); setChoosing(null); }}/ >}
     <footer className="web-footer"><span>GOOD FOOD, GOOD PEOPLE.</span><span>POWERED BY <b>BELL</b> · WEB ORDERING</span></footer>
   </main>;
+}
+
+const ROWS = 4;
+const phone = window.matchMedia('(max-width:700px)');
+
+/** One category as swipeable pages of four rows: two columns on phones, three otherwise. */
+function MenuPages({ items, onAdd }: { items: WebItem[]; onAdd: (item: WebItem) => void }) {
+  const [columns, setColumns] = useState(phone.matches ? 2 : 3);
+  const [page, setPage] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const change = () => { setColumns(phone.matches ? 2 : 3); setPage(0); track.current?.scrollTo({ left: 0 }); };
+    phone.addEventListener('change', change);
+    return () => phone.removeEventListener('change', change);
+  }, []);
+  const size = columns * ROWS;
+  const pages = Array.from({ length: Math.ceil(items.length / size) }, (_, index) => items.slice(index * size, (index + 1) * size));
+  const go = (to: number) => track.current?.scrollTo({ left: to * (track.current.clientWidth + 12), behavior: 'smooth' });
+  return <>
+    <div className="web-menu-track" ref={track} onScroll={(event) => setPage(Math.round(event.currentTarget.scrollLeft / (event.currentTarget.clientWidth + 12)))}>
+      {pages.map((entries, pageIndex) => <div className="web-product-grid" key={pageIndex}>{entries.map((item, index) => <article className="web-product-card" key={item.id} data-testid={`card-product-${item.id}`}>
+        <div className="web-product-index"><span>FROM THE KITCHEN</span><span>{String(pageIndex * size + index + 1).padStart(2, '0')}</span></div>
+        <div className="web-product-content"><h3 data-testid={`text-product-${item.id}`}>{item.name}</h3>{item.description && <p>{item.description}</p>}</div>
+        <div className="web-product-bottom"><strong data-testid={`text-price-${item.id}`}>{money(item.priceCents)}</strong><button type="button" className="web-add-button" aria-label={`Add ${item.name}`} onClick={() => onAdd(item)} data-testid={`button-add-${item.id}`}><Plus size={17}/><span>Add</span></button></div>
+      </article>)}</div>)}
+    </div>
+    {pages.length > 1 && <nav className="web-pager" aria-label="Menu pages">
+      <button type="button" className="web-pager-arrow" aria-label="Previous page" disabled={page === 0} onClick={() => go(page - 1)}><ChevronLeft size={17}/></button>
+      {pages.map((_, index) => <button type="button" key={index} className={`web-pager-dot ${index === page ? 'active' : ''}`} aria-label={`Page ${index + 1} of ${pages.length}`} aria-current={index === page} onClick={() => go(index)}/>)}
+      <button type="button" className="web-pager-arrow" aria-label="Next page" disabled={page === pages.length - 1} onClick={() => go(page + 1)}><ChevronRight size={17}/></button>
+    </nav>}
+  </>;
 }
 
 function ProfileForm({ onSignedIn }: { onSignedIn: (token: string) => void }) {

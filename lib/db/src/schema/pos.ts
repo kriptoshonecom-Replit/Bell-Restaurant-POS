@@ -339,7 +339,7 @@ export const posStores = pgTable("pos_stores", {
   // This store's permitted changes to banner menu items.
   menuOverrides: jsonb("menu_overrides").$type<Record<string, { priceCents: number; available: boolean }>>().notNull().default({}),
   // The online ordering page.
-  web: jsonb("web").$type<{ published?: boolean; headline?: string; about?: string; hours?: string; pickupMinutes?: number }>().notNull().default({}),
+  web: jsonb("web").$type<{ published?: boolean; headline?: string; about?: string; hours?: string; pickupMinutes?: number; menuIds?: string[] }>().notNull().default({}),
   // The one store this Bell installation takes orders for.
   isCurrent: boolean("is_current").notNull().default(false),
 });
